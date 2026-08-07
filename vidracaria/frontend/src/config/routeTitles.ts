@@ -1,0 +1,27 @@
+export const ROUTE_TITLES: Array<{ pattern: RegExp; title: string }> = [
+  { pattern: /^\/$/, title: 'Dashboard' },
+  { pattern: /^\/dashboard/, title: 'Dashboard' },
+  { pattern: /^\/clients/, title: 'Clientes' },
+  { pattern: /^\/budgets/, title: 'Orçamentos' },
+  { pattern: /^\/kanban/, title: 'Kanban (Produção)' },
+  { pattern: /^\/production/, title: 'Produção' },
+  { pattern: /^\/schedule/, title: 'Agenda' },
+  { pattern: /^\/installs/, title: 'Instalação' },
+  { pattern: /^\/finance/, title: 'Financeiro' },
+  { pattern: /^\/config/, title: 'Configurações' },
+  { pattern: /^\/admin/, title: 'Administração' },
+  { pattern: /^\/team/, title: 'Equipe Técnica' },
+  { pattern: /^\/users/, title: 'Usuários' },
+  { pattern: /^\/privacy/, title: 'Privacidade' },
+  { pattern: /^\/purchases/, title: 'Compras' },
+  { pattern: /^\/visits/, title: 'Medição' },
+  { pattern: /^\/gdpr/, title: 'LGPD' },
+  { pattern: /^\/backup/, title: 'Backup' },
+  { pattern: /^\/health/, title: 'Saúde do Sistema' },
+  { pattern: /^\/profile/, title: 'Meu Perfil' },
+];
+
+export function getPageTitle(pathname: string): string {
+  const route = ROUTE_TITLES.find(r => r.pattern.test(pathname));
+  return route?.title || 'Vidraçaria OS';
+}

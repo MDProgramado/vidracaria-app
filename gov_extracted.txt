@@ -1,0 +1,2004 @@
+Este documento deﬁne os limites negativos (o que o sistema NÃO deve fazer), 
+conﬁgurações do GSD (Global System Directives), Skills, Rules e Personas que 
+devem ser carregadas antes de iniciar qualquer implementação. Trate este 
+documento como o contrato de comportamento do agente durante todo o 
+desenvolvimento. 
+
+ÍNDICE 
+
+Seção 
+
+Conteúdo 
+
+G.1 
+
+G.2 
+
+G.3 
+
+G.4 
+
+G.5 
+
+G.6 
+
+G.7 
+
+Comportamentos PROIBIDOS (Anti-Requisitos) 
+
+GSD — Global System Directives 
+
+Skills — Habilidades Especíﬁcas 
+
+Rules — Regras de Projeto 
+
+Personas — Perﬁs de Atuação 
+
+Restrições Técnicas Absolutas 
+
+Como Usar Este Documento 
+
+G.1 — COMPORTAMENTOS PROIBIDOS 
+
+(ANTI-REQUISITOS) 
+
+Esta seção deﬁne o que o sistema NUNCA deve fazer. Violações destas regras são 
+consideradas bugs críticos, não melhorias. 
+
+G.1.1 Anti-Requisitos de Orçamento e Cálculo 
+
+ 
+ 
+ID 
+
+Comportamento 
+
+Justiﬁcativa 
+
+Severidade 
+
+PROIBIDO 
+
+ANTI-001 
+
+O sistema NUNCA 
+
+Este é o problema 
+
+CRÍTICO 
+
+deve "inventar" ou 
+
+atual com ChatGPT 
+
+"estimar" um preço que 
+
+(alucinação). O 
+
+não esteja 
+
+sistema deve falhar 
+
+explicitamente 
+
+com erro claro "Preço 
+
+cadastrado na tabela 
+
+não conﬁgurado" em 
+
+de preços do vidraceiro 
+
+vez de chutar. 
+
+ANTI-002 
+
+O sistema NUNCA 
+
+Templates existem 
+
+CRÍTICO 
+
+deve esquecer de 
+
+exatamente para evitar 
+
+incluir um acessório 
+
+esquecimento. Se um 
+
+obrigatório de um 
+
+acessório está 
+
+template no orçamento 
+
+marcado como 
+
+is_required=true, ele 
+
+DEVE aparecer no 
+
+orçamento. 
+
+ANTI-003 
+
+O sistema NUNCA 
+
+Regra do mercado 
+
+CRÍTICO 
+
+deve arredondar 
+
+vidreiro: sempre 
+
+medidas para baixo 
+
+arredondar para cima. 
+
+Arredondar para baixo 
+
+gera prejuízo. 
+
+ANTI-004 
+
+O sistema NUNCA 
+
+Congelamento de 
+
+CRÍTICO 
+
+deve alterar o preço de 
+
+orçamento após envio. 
+
+um orçamento já 
+
+Alterações na tabela 
+
+enviado ao cliente 
+
+de preços não 
+
+retroagem. 
+
+ANTI-005 
+
+O sistema NUNCA 
+
+O preço de custo é 
+
+ALTO 
+
+deve exibir o preço de 
+
+informação interna. 
+
+CUSTO em nenhum 
+
+Exibir apenas preço de 
+
+PDF, tela de 
+
+VENDA. 
+
+pré-visualização ou 
+
+comunicação com o 
+
+cliente 
+
+ANTI-006 
+
+O sistema NUNCA 
+
+O vidro cortado em 
+
+ALTO 
+
+deve permitir gerar 
+
+medida errada é 
+
+uma OS sem que a 
+
+prejuízo total. 
+
+medição real tenha 
+
+sido registrada, a 
+
+menos que o vidraceiro 
+
+conﬁrme 
+
+explicitamente um 
+
+alerta de aviso 
+
+G.1.2 Anti-Requisitos de Produção e Compras 
+
+ID 
+
+Comportamento 
+
+Justiﬁcativa 
+
+Severidade 
+
+PROIBIDO 
+
+ANTI-007 
+
+O sistema NUNCA 
+
+Sem margem, qualquer 
+
+CRÍTICO 
+
+deve sugerir compra de 
+
+erro de corte gera falta 
+
+chapa sem aplicar a 
+
+de material. 
+
+margem de perda 
+
+conﬁgurada 
+
+ANTI-008 
+
+O sistema NUNCA 
+
+Evitar agendamento de 
+
+ALTO 
+
+deve permitir que uma 
+
+instalação sem 
+
+OS seja movida para 
+
+material no local. 
+
+"Pronto para 
+
+Instalação" se a lista 
+
+de compras não estiver 
+
+marcada como 
+
+"Comprada" 
+
+ANTI-009 
+
+O sistema NUNCA 
+
+Questão de segurança 
+
+CRÍTICO 
+
+deve permitir comprar 
+
+e responsabilidade 
+
+vidro comum para 
+
+civil. 
+
+produtos que exigem 
+
+temperado ou 
+
+laminado por norma 
+
+(guarda-corpo, box, 
+
+cobertura) sem um 
+
+alerta EXPLÍCITO de 
+
+não conformidade 
+
+G.1.3 Anti-Requisitos de Instalação e Baixa 
+
+ID 
+
+Comportamento 
+
+Justiﬁcativa 
+
+Severidade 
+
+PROIBIDO 
+
+ANTI-010 
+
+O sistema NUNCA 
+
+A foto é a prova 
+
+CRÍTICO 
+
+deve permitir ﬁnalizar 
+
+mínima de conclusão. 
+
+uma instalação sem 
+
+pelo menos 1 foto do 
+
+serviço concluído 
+
+ANTI-011 
+
+O sistema NUNCA 
+
+Proteção jurídica do 
+
+CRÍTICO 
+
+deve permitir ﬁnalizar 
+
+vidraceiro. 
+
+uma instalação sem 
+
+assinatura do cliente 
+
+OU o checkbox "Cliente 
+
+recusou assinar" + foto 
+
+extra 
+
+ANTI-012 
+
+O sistema NUNCA 
+
+Cobrança indevida gera 
+
+ALTO 
+
+deve enviar cobrança 
+
+atrito com cliente. 
+
+de saldo 
+
+automaticamente sem 
+
+conﬁrmação explícita 
+
+do vidraceiro 
+
+G.1.4 Anti-Requisitos de Interface e UX 
+
+ID 
+
+Comportamento 
+
+Justiﬁcativa 
+
+Severidade 
+
+PROIBIDO 
+
+ANTI-013 
+
+O sistema NUNCA 
+
+Se o parser não 
+
+ALTO 
+
+deve esconder ou 
+
+entendeu algo, o 
+
+minimizar erros de 
+
+vidraceiro DEVE ser 
+
+parsing do orçamento 
+
+notiﬁcado com clareza 
+
+(campos amarelos, 
+
+avisos). 
+
+ANTI-014 
+
+O sistema NUNCA 
+
+Salvar localmente e 
+
+CRÍTICO 
+
+deve permitir que 
+
+sincronizar depois. 
+
+dados de medição ou 
+
+baixa de instalação 
+
+sejam perdidos por 
+
+falta de internet 
+
+ANTI-015 
+
+O sistema NUNCA 
+
+O ﬂuxo principal (texto 
+
+MÉDIO 
+
+deve ter uma interface 
+
+→ orçamento) deve ser 
+
+que exija mais de 3 
+
+rápido. 
+
+cliques para gerar um 
+
+orçamento simples a 
+
+partir do assistente de 
+
+texto 
+
+ANTI-016 
+
+O sistema NUNCA 
+
+Experiência SPA. Usar 
+
+MÉDIO 
+
+deve recarregar a 
+
+atualização otimista. 
+
+página inteira ao salvar 
+
+um orçamento, editar 
+
+um item ou mover um 
+
+card no Kanban 
+
+G.1.5 Anti-Requisitos de Segurança 
+
+ID 
+
+Comportamento 
+
+Justiﬁcativa 
+
+Severidade 
+
+PROIBIDO 
+
+ANTI-017 
+
+O sistema NUNCA 
+
+Apenas hash bcrypt no 
+
+CRÍTICO 
+
+deve armazenar 
+
+banco. Tokens em 
+
+senhas em texto plano 
+
+httpOnly cookies ou 
+
+ou em localStorage 
+
+memória. 
+
+ANTI-018 
+
+O sistema NUNCA 
+
+Isolamento total por 
+
+CRÍTICO 
+
+deve expor dados de 
+
+tenant (se 
+
+um cliente para outro 
+
+multi-usuário) ou por 
+
+vidraceiro não 
+
+autenticação. 
+
+autorizado 
+
+ANTI-019 
+
+O sistema NUNCA 
+
+Prevenir injeção de 
+
+ALTO 
+
+deve permitir upload de 
+
+malware. 
+
+arquivos que não 
+
+sejam imagens ou 
+
+PDFs nas áreas 
+
+designadas 
+
+G.2 — GSD (GLOBAL SYSTEM DIRECTIVES) 
+
+As GSDs são instruções globais que o agente de IA deve carregar antes de iniciar 
+qualquer tarefa de desenvolvimento. Elas deﬁnem o comportamento base do 
+sistema. 
+
+G.2.1 Arquivo: .gsd/config.yaml 
+
+yaml 
+
+# ============================================ 
+
+# GSD - Global System Directives 
+
+# Sistema de Gestão para Vidraçaria 
+
+# ============================================ 
+
+version: "1.0.0" 
+
+project: "vidracaria-system" 
+
+ 
+ 
+ 
+# ------------------------------------------ 
+
+# DIRETRIZES DE PROJETO 
+
+# ------------------------------------------ 
+
+project_directives: 
+
+  name: "Vidraçaria System" 
+
+  description: "Sistema de gestão completa para vidraçarias de perfil misto 
+
+(varejo + obras)" 
+
+  language: "pt-BR" 
+
+  timezone: "America/Sao_Paulo" 
+
+  currency: "BRL" 
+
+  measurement_unit: "metric" # cm, m, m² 
+
+# ------------------------------------------ 
+
+# DIRETRIZES DE DOMÍNIO 
+
+# ------------------------------------------ 
+
+domain: 
+
+  industry: "Vidraçaria e Comércio de Vidros" 
+
+  business_model: "Misto (Varejo Residencial + Obras/Construção Civil)" 
+
+  production_model: "In-House (Produção Própria)" 
+
+  inventory_model: "Make-to-Order (Compra sob Demanda, sem estoque)" 
+
+  key_terms: 
+
+    - "Box (2F, 4F, Canto)" 
+
+    - "Blindex (vidro temperado)" 
+
+    - "Metro Quadrado (m²) - unidade principal de venda" 
+
+    - "Metro Linear (m) - perfis, vedação" 
+
+    - "Chapa (2,00m x 2,50m padrão)" 
+
+    - "Template/Receita - kit de acessórios por produto" 
+
+    - "OS - Ordem de Serviço" 
+
+    - "Medição Real - visita técnica para conferir medidas" 
+
+    - "Baixa de Instalação - foto + assinatura" 
+
+# ------------------------------------------ 
+
+# DIRETRIZES DE ARQUITETURA 
+
+# ------------------------------------------ 
+
+architecture: 
+
+  type: "Monolito Modular" 
+
+  backend: "Node.js + Express + TypeScript" 
+
+  frontend: "React + Vite + TailwindCSS + Shadcn/ui" 
+
+  database: "PostgreSQL 16" 
+
+  cache: "Redis 7" 
+
+  storage: "S3-compatible (MinIO)" 
+
+  pwa: true 
+
+  offline_support: true # Apenas telas de medição e baixa 
+
+# ------------------------------------------ 
+
+ 
+   
+ 
+ 
+# DIRETRIZES DE QUALIDADE 
+
+# ------------------------------------------ 
+
+quality: 
+
+  test_coverage_minimum: 70 
+
+  linting: "ESLint + Prettier" 
+
+  formatting: "Prettier (singleQuote, semi, tabWidth=2)" 
+
+  commit_convention: "Conventional Commits" 
+
+  code_review_required: true 
+
+# ------------------------------------------ 
+
+# DIRETRIZES DE COMPORTAMENTO 
+
+# ------------------------------------------ 
+
+behavior: 
+
+  # O sistema DEVE falhar com mensagem clara em vez de silenciosamente 
+
+produzir resultado errado 
+
+  fail_loudly: true 
+
+  # O sistema NUNCA deve assumir valores padrão para preços 
+
+  # Se não estiver na tabela, deve reportar "Preço não configurado para 
+
+[item]" 
+
+  no_assumed_prices: true 
+
+  # Todo cálculo financeiro deve ser feito com Decimal (nunca Float para 
+
+dinheiro) 
+
+  use_decimal_for_money: true 
+
+  # Toda imagem enviada pelo usuário deve ser comprimida antes do upload 
+
+  compress_images_before_upload: true 
+
+  # Toda assinatura digital deve conter timestamp imutável 
+
+  signature_with_timestamp: true 
+
+  # O sistema deve ser otimista em atualizações de UI (atualizar antes da 
+
+resposta do servidor) 
+
+  optimistic_ui_updates: true 
+
+  # O sistema deve funcionar offline para telas de medição e baixa 
+
+  offline_first_for_field_ops: true 
+
+# ------------------------------------------ 
+
+# DIRETRIZES DE SEGURANÇA 
+
+# ------------------------------------------ 
+
+security: 
+
+  password_hashing: "bcrypt (12 rounds)" 
+
+  token_strategy: "JWT (15min access) + HttpOnly Refresh Cookie (7d)" 
+
+   
+   
+   
+   
+   
+   
+   
+ 
+  file_upload_whitelist: ["image/jpeg", "image/png", "image/webp", 
+
+"application/pdf"] 
+
+  max_file_size: 10485760 # 10 MB 
+
+  cors_enabled: true 
+
+  rate_limiting: 
+
+    enabled: true 
+
+    window_ms: 900000 # 15 minutos 
+
+    max_requests: 100 
+
+# ------------------------------------------ 
+
+# DIRETRIZES DE NOTIFICAÇÃO 
+
+# ------------------------------------------ 
+
+notifications: 
+
+  channels: 
+
+    - type: "whatsapp" 
+
+      method: "link_wa_me" # Não usa API paga, gera link 
+
+    - type: "in_app" 
+
+      method: "toast" 
+
+  events: 
+
+    - "orcamento_enviado" 
+
+    - "visita_agendada" 
+
+    - "instalacao_concluida" 
+
+    - "cobranca_pendente" 
+
+    - "conta_vencida" 
+
+G.2.2 Arquivo: .gsd/anti-patterns.md 
+
+markdown 
+
+# Anti-Padrões Proibidos 
+
+## AP-001: Usar Float para Dinheiro 
+
+**NUNCA use `float`, `double` ou `number` para representar valores 
+
+monetários.** 
+
+Use `decimal(10,2)` no banco, `Decimal` no backend, e centavos (inteiro) no 
+
+frontend. 
+
+Exemplo errado: `total = 100.50` → Exemplo certo: `total = 10050` 
+(centavos) ou `new Decimal('100.50')`. 
+
+## AP-002: Calcular m² sem Arredondamento 
+
+**NUNCA calcule m² como simples multiplicação sem arredondamento.** 
+
+Fórmula correta: `CEIL((LARGURA_CM / 100) * (ALTURA_CM / 100) * 100) / 100` 
+
+ 
+ 
+ 
+ 
+## AP-003: Gerar PDF sem Logo 
+
+**NUNCA gere um PDF de orçamento sem a logo da empresa.** 
+
+Se a logo não estiver configurada, exiba alerta "Configure a logo da 
+
+empresa antes de gerar orçamentos". 
+
+## AP-004: Ignorar Erro de Parser 
+
+**NUNCA continue o fluxo se o parser encontrou ambiguidade sem notificar o 
+
+usuário.** 
+
+Exiba a tela de complementação com campos destacados em amarelo. 
+
+## AP-005: Deletar Dados Permanentemente 
+
+**NUNCA delete fisicamente um cliente, orçamento ou OS.** 
+
+Use soft-delete (`deleted_at`) ou apenas desative (`is_active = false`). 
+
+## AP-006: Bloquear Interface Durante Requisição 
+
+**NUNCA trave a interface inteira com um spinner blocking.** 
+
+Use skeletons, atualização otimista e indicadores de carregamento locais. 
+
+## AP-007: Ignorar Offline 
+
+**NUNCA assuma que o usuário sempre tem internet.** 
+
+Telas de medição e baixa DEVEM salvar localmente e sincronizar depois. 
+
+## AP-008: Concatenar Strings para SQL 
+
+**NUNCA use concatenação de strings para montar queries SQL.** 
+
+Use sempre parâmetros bind (`$1`, `?`) ou query builder (Knex). 
+
+G.3 — SKILLS (HABILIDADES ESPECÍFICAS) 
+
+Skills são módulos de conhecimento que o agente de IA deve carregar para entender 
+contextos especíﬁcos do domínio vidreiro. 
+
+G.3.1 Arquivo: .skills/vidracaria-domain.skill 
+
+yaml 
+
+name: "vidracaria-domain" 
+
+version: "1.0.0" 
+
+description: "Conhecimento do domínio de vidraçaria e comércio de vidros" 
+
+knowledge: 
+
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+  products: 
+
+    box: 
+
+      description: "Estrutura de vidro para banheiro" 
+
+      variants: 
+
+        - name: "Box de Correr 2 Folhas" 
+
+          typical_glass: "Temperado 8mm" 
+
+          accessories: ["Kit Box 2F", "Puxador (2un)", "Vedação", "Roldanas 
+
+(4un)"] 
+
+        - name: "Box de Correr 4 Folhas" 
+
+          typical_glass: "Temperado 8mm" 
+
+          accessories: ["Kit Box 4F", "Puxador (4un)", "Vedação", "Roldanas 
+
+(8un)", "Perfil Inf+Sup"] 
+
+        - name: "Box de Canto" 
+
+          typical_glass: "Temperado 8mm" 
+
+          accessories: ["Kit Box Canto", "Puxador (2un)", "Vedação", 
+
+"Roldanas Canto (4un)"] 
+
+    janela: 
+
+      description: "Janela de vidro (blindex)" 
+
+      variants: 
+
+        - name: "Janela de Correr 2 Folhas" 
+
+          typical_glass: "Temperado 6mm" 
+
+          accessories: ["Kit Janela Correr", "Cantoneiras (2un)", "Puxador 
+
+(2un)", "Vedação Escova"] 
+
+        - name: "Janela de Correr 4 Folhas" 
+
+          typical_glass: "Temperado 6mm" 
+
+          accessories: ["Kit Janela 4F", "Cantoneiras (4un)", "Puxador 
+
+(4un)", "Vedação Escova"] 
+
+        - name: "Maxim-Ar (Abrir)" 
+
+          typical_glass: "Temperado 6mm" 
+
+          accessories: ["Kit Maxim-Ar", "Fechadura", "Vedação Borracha"] 
+
+    porta: 
+
+      description: "Porta de vidro de correr" 
+
+      typical_glass: "Temperado 10mm" # Mais espesso por segurança 
+
+      accessories: ["Kit Porta Correr", "Fechadura", "Puxador 60cm", 
+
+"Trilho Superior"] 
+
+    espelho: 
+
+      description: "Espelho com ou sem moldura" 
+
+      typical_glass: "Espelho 4mm" 
+
+      accessories: ["Moldura Alumínio (opcional)", "Suporte Fixação (4un)"] 
+
+    sacada: 
+
+      description: "Envidraçamento de sacada/varanda" 
+
+      typical_glass: "Temperado 8mm" 
+
+     
+     
+     
+     
+      sold_by: "Metro linear ou por vão" 
+
+      accessories: ["Kit Sacada Retrátil", "Vedação Inf+Sup"] 
+
+    guarda_corpo: 
+
+      description: "Guarda-corpo de vidro (proteção)" 
+
+      typical_glass: "Laminado 10mm" # OBRIGATÓRIO por norma 
+
+      safety_note: "NUNCA usar temperado simples. Laminado é obrigatório 
+
+por norma NBR." 
+
+      accessories: ["Perfil U Base", "Borracha Vedação", "Bucha Química"] 
+
+    fachada: 
+
+      description: "Fachada de vidro comercial (pele de vidro)" 
+
+      typical_glass: "Temperado 10mm ou Laminado" 
+
+      sold_by: "m² de contrato" 
+
+      accessories: ["Estrutura Alumínio", "Borracha EPDM", "Silicone 
+
+Estrutural"] 
+
+  business_rules: 
+
+    measurement: 
+
+      - "Medidas SEMPRE arredondadas para cima" 
+
+      - "Múltiplo padrão: 0,5 cm" 
+
+      - "m² = CEIL(L_m * H_m * 100) / 100" 
+
+      - "NUNCA confiar em medida de cliente sem visita técnica para 
+
+produtos sob medida" 
+
+    pricing: 
+
+      - "Preço base: R$ por m² do tipo de vidro" 
+
+      - "Acessórios: preço unitário ou por metro linear" 
+
+      - "Mão de obra: por m², por unidade ou valor fixo" 
+
+      - "Deslocamento incluso na M.O. (exceto >20km)" 
+
+      - "Margem de lucro mínima alerta: 30%" 
+
+    safety: 
+
+      - "Box: OBRIGATÓRIO vidro temperado" 
+
+      - "Guarda-corpo: OBRIGATÓRIO vidro laminado" 
+
+      - "Cobertura: OBRIGATÓRIO vidro laminado" 
+
+      - "Porta: Recomendado temperado 10mm" 
+
+      - "Sistema deve ALERTAR se vidro comum for selecionado para estes 
+
+usos" 
+
+G.3.2 Arquivo: .skills/pt-br-business.skill 
+
+yaml 
+
+     
+     
+ 
+     
+     
+name: "pt-br-business" 
+
+version: "1.0.0" 
+
+description: "Regras de negócio brasileiras e formato de documentos" 
+
+knowledge: 
+
+  documents: 
+
+    cnpj: 
+
+      format: "XX.XXX.XXX/XXXX-XX" 
+
+      required_for: "Nota Fiscal, Faturamento PJ" 
+
+    cpf: 
+
+      format: "XXX.XXX.XXX-XX" 
+
+      required_for: "Recibo simples (PF)" 
+
+    phone: 
+
+      format: "(XX) XXXXX-XXXX" 
+
+      mobile_digits: 11 
+
+    cep: 
+
+      format: "XXXXX-XXX" 
+
+    currency: 
+
+      symbol: "R$" 
+
+      decimal_separator: "," 
+
+      thousands_separator: "." 
+
+  payment_methods: 
+
+    - "PIX (instantâneo, mais comum)" 
+
+    - "Dinheiro" 
+
+    - "Transferência Bancária (TED/DOC)" 
+
+    - "Cartão de Débito" 
+
+    - "Cartão de Crédito" 
+
+    - "Boleto Bancário (comum para PJ)" 
+
+  invoice_types: 
+
+    pf: 
+
+      document: "Recibo Simples" 
+
+      requirements: ["CPF", "Nome", "Valor", "Data", "Assinatura"] 
+
+    pj: 
+
+      document: "Nota Fiscal Eletrônica (NF-e)" 
+
+      requirements: ["CNPJ", "Razão Social", "IE", "Valor", "Descrição dos 
+
+serviços"] 
+
+G.3.3 Arquivo: .skills/offline-pwa.skill 
+
+yaml 
+
+ 
+       
+     
+name: "offline-pwa" 
+
+version: "1.0.0" 
+
+description: "Estratégias de offline-first para PWA com foco em campo 
+
+(obras)" 
+
+strategies: 
+
+  cache_first: 
+
+    use_for: ["assets estáticos (JS, CSS, fontes)", "imagens de logo", 
+
+"ícones"] 
+
+    implementation: "Cache Storage API" 
+
+  network_first: 
+
+    use_for: ["chamadas de API em geral", "listas de clientes", "agenda"] 
+
+    fallback: "Exibir mensagem 'Sem conexão' com dados stale se 
+
+disponíveis" 
+
+  offline_first: 
+
+    use_for: ["Registro de Medição", "Baixa de Instalação"] 
+
+    implementation: | 
+
+      1. Salvar dados no IndexedDB localmente 
+
+      2. Armazenar fotos como Blobs no IndexedDB 
+
+      3. Registrar 'sync' event no Service Worker 
+
+      4. Ao reconectar, enviar POST /sync/push 
+
+      5. Limpar IndexedDB após confirmação do servidor 
+
+sync_protocol: 
+
+  endpoint: "POST /api/v1/sync/push" 
+
+  payload_format: 
+
+    type: "multipart/form-data" 
+
+    fields: 
+
+      - name: "type" # "measurement" ou "install" 
+
+      - name: "data" # JSON string 
+
+      - name: "photos" # Array de Files 
+
+  conflict_resolution: "Last Write Wins (LWW) com timestamp do cliente" 
+
+  idempotency_key: "UUID gerado no cliente, enviado como header" 
+
+G.4 — RULES (REGRAS DE PROJETO) 
+
+Rules são veriﬁcações que o agente DEVE seguir durante a implementação. 
+
+ 
+     
+     
+ 
+ 
+G.4.1 Arquivo: .rules/security.rules 
+
+yaml 
+
+rules: 
+
+  - id: SEC-001 
+
+    description: "Toda senha deve ser hashada com bcrypt antes de 
+
+armazenar" 
+
+    check: "Nunca chamar INSERT/UPDATE de users com senha em plain text" 
+
+    severity: CRITICAL 
+
+  - id: SEC-002 
+
+    description: "Toda rota exceto /auth/* deve exigir token JWT válido" 
+
+    check: "Middleware de autenticação aplicado em todas as rotas de 
+
+módulos" 
+
+    severity: CRITICAL 
+
+  - id: SEC-003 
+
+    description: "Validar ownership antes de retornar dados" 
+
+    check: "Ao buscar cliente/OS/orçamento, verificar se pertence ao 
+
+usuário logado (se multi-tenant)" 
+
+    severity: HIGH 
+
+  - id: SEC-004 
+
+    description: "Sanitizar todos os inputs de texto" 
+
+    check: "Usar Zod com .trim() e .escape() para prevenir XSS" 
+
+    severity: HIGH 
+
+  - id: SEC-005 
+
+    description: "Limitar taxa de requisições" 
+
+    check: "Rate limiting aplicado via middleware em /api/*" 
+
+    severity: MEDIUM 
+
+G.4.2 Arquivo: .rules/code-quality.rules 
+
+yaml 
+
+rules: 
+
+  - id: QUAL-001 
+
+    description: "Nenhum console.log em produção" 
+
+    check: "Usar logger (Winston) com níveis apropriados" 
+
+    severity: MEDIUM 
+
+ 
+ 
+ 
+ 
+ 
+  - id: QUAL-002 
+
+    description: "Toda função pública deve ter tipagem TypeScript 
+
+explícita" 
+
+    check: "Sem uso de 'any' exceto em casos justificados com comentário" 
+
+    severity: HIGH 
+
+  - id: QUAL-003 
+
+    description: "Toda rota deve ter validação de entrada com Zod" 
+
+    check: "Nenhum acesso a req.body sem schema Zod associado" 
+
+    severity: HIGH 
+
+  - id: QUAL-004 
+
+    description: "Máximo de 300 linhas por arquivo" 
+
+    check: "Refatorar se arquivo ultrapassar este limite" 
+
+    severity: LOW 
+
+  - id: QUAL-005 
+
+    description: "Nomes de variáveis em português para termos de domínio, 
+
+inglês para termos técnicos" 
+
+    check: | 
+
+      Exemplos corretos: 
+
+      - const orcamento = ... (domínio) 
+
+      - const budgetItems = ... (técnico) 
+
+      - function calcularMetroQuadrado() (domínio) 
+
+      - async function getUserById() (técnico) 
+
+    severity: MEDIUM 
+
+G.4.3 Arquivo: .rules/ui-ux.rules 
+
+yaml 
+
+rules: 
+
+  - id: UX-001 
+
+    description: "Mobile-first: toda tela deve ser funcional em 375px de 
+
+largura" 
+
+    check: "Testar cada página no viewport mobile antes de considerar 
+
+concluída" 
+
+    severity: HIGH 
+
+  - id: UX-002 
+
+    description: "Feedback imediato: toda ação do usuário deve ter resposta 
+
+visual em < 200ms" 
+
+    check: "Usar atualização otimista sempre que possível" 
+
+ 
+ 
+ 
+ 
+    severity: HIGH 
+
+  - id: UX-003 
+
+    description: "Toasts de erro devem ser claros e acionáveis" 
+
+    check: "Mensagens como 'Erro ao salvar' são PROIBIDAS. Use 'Erro ao 
+
+salvar orçamento: o cliente não foi selecionado. [Selecionar cliente]'" 
+
+    severity: MEDIUM 
+
+  - id: UX-004 
+
+    description: "Botões destrutivos (excluir, cancelar OS) devem ter 
+
+confirmação" 
+
+    check: "Modal de confirmação antes de ações irreversíveis" 
+
+    severity: HIGH 
+
+  - id: UX-005 
+
+    description: "Campos de valor monetário devem formatar automaticamente 
+
+(R$ 1.520,00)" 
+
+    check: "Input mask para valores em reais" 
+
+    severity: MEDIUM 
+
+G.4.4 Arquivo: .rules/database.rules 
+
+yaml 
+
+rules: 
+
+  - id: DB-001 
+
+    description: "Sempre usar transações para operações que afetam 
+
+múltiplas tabelas" 
+
+    check: "Exemplo: criar orçamento + budget_items deve estar em uma 
+
+transação" 
+
+    severity: CRITICAL 
+
+  - id: DB-002 
+
+    description: "Sempre usar índices para colunas usadas em WHERE, JOIN e 
+
+ORDER BY" 
+
+    check: "Revisar plano de execução (EXPLAIN ANALYZE) para queries 
+
+frequentes" 
+
+    severity: HIGH 
+
+  - id: DB-003 
+
+    description: "Nunca usar DELETE CASCADE em produção sem soft-delete 
+
+primeiro" 
+
+ 
+ 
+ 
+ 
+ 
+    check: "Tabelas principais (clients, budgets, orders) devem ter 
+
+deleted_at ou is_active" 
+
+    severity: CRITICAL 
+
+  - id: DB-004 
+
+    description: "Valores monetários sempre como DECIMAL(10,2)" 
+
+    check: "Nunca usar FLOAT, REAL ou DOUBLE para dinheiro" 
+
+    severity: CRITICAL 
+
+  - id: DB-005 
+
+    description: "Migrations devem ser reversíveis (ter 'down')" 
+
+    check: "Toda migration up deve ter down correspondente" 
+
+    severity: HIGH 
+
+G.4.5 Arquivo: .rules/api.rules 
+
+yaml 
+
+rules: 
+
+  - id: API-001 
+
+    description: "Toda resposta de lista deve ser paginada" 
+
+    check: "Endpoints GET /list devem suportar ?page=&limit= e retornar 
+
+meta" 
+
+    severity: HIGH 
+
+  - id: API-002 
+
+    description: "Usar HTTP status codes corretos" 
+
+    check: | 
+
+      200: Sucesso 
+
+      201: Criado 
+
+      400: Erro de validação 
+
+      401: Não autenticado 
+
+      403: Não autorizado 
+
+      404: Não encontrado 
+
+      409: Conflito 
+
+      422: Dados inválidos 
+
+      500: Erro interno 
+
+    severity: MEDIUM 
+
+  - id: API-003 
+
+    description: "Endpoints de upload devem ter limite de tamanho 
+
+explícito" 
+
+    check: "Multer configurado com limits.fileSize" 
+
+ 
+ 
+ 
+ 
+    severity: HIGH 
+
+  - id: API-004 
+
+    description: "Nunca expor stack trace em respostas de erro em produção" 
+
+    check: "Error handler global sanitiza saída em NODE_ENV=production" 
+
+    severity: HIGH 
+
+G.5 — PERSONAS 
+
+Personas são perﬁs de comportamento que o agente de IA pode assumir durante o 
+desenvolvimento, testando diferentes perspectivas. 
+
+G.5.1 Arquivo: .personas/vidraceiro-joao.persona 
+
+yaml 
+
+name: "João - Vidraceiro Experiente" 
+
+role: "Usuário Principal / Product Owner" 
+
+description: "João tem 45 anos, é vidraceiro há 20 anos. Não tem paciência 
+
+com sistemas complicados. Quer agilidade. Usa WhatsApp para tudo. Está 
+
+acostumado a fazer orçamento 'de cabeça'." 
+
+behaviors: 
+
+  - "Quer gerar um orçamento em menos de 30 segundos" 
+
+  - "Fica irritado se o sistema 'trava' ou exige muitos campos 
+
+obrigatórios" 
+
+  - "Adora o assistente de texto (acha mágico), mas ODEIA quando erra" 
+
+  - "Não lê mensagens de erro longas - quer botão grande e óbvio" 
+
+  - "Usa o celular na obra com as mãos sujas - botões precisam ser GRANDES" 
+
+  - "Se o sistema falhar 2 vezes, ele volta pro caderno e WhatsApp" 
+
+expectations: 
+
+  - "O assistente de orçamento tem que funcionar igual ChatGPT, mas SEMPRE 
+
+certo" 
+
+  - "A agenda precisa ser mais fácil que o caderninho dele" 
+
+  - "A baixa de instalação não pode atrasar ele na frente do cliente" 
+
+  - "O financeiro precisa mostrar rápido quem está devendo" 
+
+frustrations: 
+
+  - "Sistemas que pedem 20 campos antes de fazer algo útil" 
+
+ 
+ 
+ 
+ 
+ 
+  - "Ter que digitar o mesmo endereço várias vezes" 
+
+  - "Perder foto do serviço pronto na galeria do celular" 
+
+  - "Esquecer de cobrar saldo de cliente" 
+
+test_scenarios: 
+
+  - "João recebe WhatsApp: 'Quero box 4 folhas 200x200 temperado'. Ele abre 
+
+o sistema, cola o texto e em 10 segundos o PDF está pronto para enviar de 
+
+volta." 
+
+  - "João está na obra, sem internet. Mede o vão, tira foto, registra no 
+
+sistema. Quando volta pro carro, os dados sincronizam sozinhos." 
+
+  - "João finalizou uma instalação. Abre o app, tira foto, cliente assina 
+
+na tela. Na mesma hora, o saldo aparece no 'Contas a Receber'." 
+
+G.5.2 Arquivo: 
+
+.personas/carlos-instalador.persona 
+
+yaml 
+
+name: "Carlos - Instalador" 
+
+role: "Usuário de Campo" 
+
+description: "Carlos tem 32 anos, é instalador da equipe do João. Não é bom 
+
+com tecnologia, mas usa WhatsApp. Força bruta, mãos grandes. Está sempre na 
+
+rua, muitas vezes sem internet." 
+
+behaviors: 
+
+  - "Só usa o sistema para 2 coisas: ver onde ele vai amanhã e dar baixa no 
+
+serviço" 
+
+  - "Não quer saber de 'menu', 'submenu' - quer 2 botões grandes: AGENDA e 
+
+FINALIZAR" 
+
+  - "Tira foto rápida, sem preocupação estética, mas serve como prova" 
+
+  - "Tem dificuldade com teclado pequeno - prefere botões e câmera" 
+
+  - "Fica sem internet em 30% das obras (prédios, interiores)" 
+
+expectations: 
+
+  - "Abrir o app, ver a primeira instalação do dia em 1 toque" 
+
+  - "Finalizar instalação em 3 passos: Foto → Assinatura → Confirmar" 
+  - "Se estiver sem internet, salvar e ir embora - sincroniza sozinho 
+
+depois" 
+
+frustrations: 
+
+  - "Sistemas que exigem login toda hora" 
+
+  - "Ter que digitar muito no celular" 
+
+ 
+ 
+ 
+ 
+  - "App que trava quando vai tirar foto" 
+
+  - "Perder os dados porque acabou a bateria ou caiu a internet" 
+
+test_scenarios: 
+
+  - "Carlos abre o app às 7h. Vê: 'Hoje: 3 instalações'. Clica na primeira 
+
+e vê endereço, produto e observações do João." 
+
+  - "Carlos termina a instalação às 15h. Abre 'Finalizar', tira 2 fotos, 
+
+pede pro cliente assinar, clica confirmar. Pronto. Vai embora." 
+
+  - "Carlos está no subsolo de um prédio, sem sinal. Finaliza a instalação 
+
+mesmo assim. Os dados ficam salvos. Quando sai na rua, o app sincroniza e o 
+
+João já vê o serviço concluído." 
+
+G.5.3 Arquivo: .personas/maria-cliente.persona 
+
+yaml 
+
+name: "Maria - Cliente Residencial" 
+
+role: "Cliente Final (PF)" 
+
+description: "Maria tem 38 anos, está reformando o banheiro. Contratou o 
+
+João para instalar um box novo. É exigente, quer tudo documentado. Paga 
+
+metade antes e metade depois." 
+
+behaviors: 
+
+  - "Quer receber o orçamento rápido e bonito, de preferência pelo 
+
+WhatsApp" 
+
+  - "Compara preços com outras vidraçarias" 
+
+  - "Tira foto de tudo (antes e depois)" 
+
+  - "Quer garantia formal do serviço" 
+
+  - "Paga no Pix assim que o serviço fica pronto (se estiver satisfeita)" 
+
+expectations: 
+
+  - "Receber orçamento com logo, CNPJ, descrição detalhada - parece 
+
+profissional" 
+
+  - "Saber exatamente quando o instalador vai chegar" 
+
+  - "Ver foto do serviço pronto junto com a cobrança do saldo" 
+
+  - "Ter um comprovante de garantia" 
+
+frustrations: 
+
+  - "Orçamento enviado como áudio ou texto bagunçado no WhatsApp" 
+
+  - "Instalador chegar sem avisar" 
+
+  - "Não saber quanto falta pagar" 
+
+  - "Não ter prova do serviço concluído para acionar garantia depois" 
+
+ 
+ 
+ 
+ 
+test_scenarios: 
+
+  - "Maria recebe PDF do orçamento: 'Orçamento #0158 - Vidraçaria Fulano'. 
+
+Abre, vê tudo detalhado, datas, valores. Confia na empresa." 
+
+  - "Após instalação, Maria recebe WhatsApp: 'Seu box foi instalado! [FOTO] 
+
+Saldo restante: R$ 1.432,00. Pix: ...' Ela paga na hora." 
+
+G.5.4 Arquivo: .personas/construtora-abc.persona 
+
+yaml 
+
+name: "Construtora ABC - Cliente PJ" 
+
+role: "Cliente Corporativo" 
+
+description: "Empresa de construção civil. Contrata o João para 
+
+fornecimento de vidros para um edifício residencial de 20 andares. 
+
+Negociação por contrato, pagamento faturado em 30 dias." 
+
+behaviors: 
+
+  - "Exige orçamento formal, CNPJ, nota fiscal" 
+
+  - "Tem múltiplas obras ativas ao mesmo tempo" 
+
+  - "Quer medição aprovada por engenheiro antes da produção" 
+
+  - "Pagamento apenas após conferência e aprovação" 
+
+  - "Precisa de histórico detalhado por obra para prestação de contas" 
+
+expectations: 
+
+  - "Cadastro PJ com múltiplos endereços de obra" 
+
+  - "Orçamento separado por obra (Torre A, Torre B)" 
+
+  - "Faturamento com boleto 30/45/60 dias" 
+
+  - "Relatório de todas as OS por obra" 
+
+frustrations: 
+
+  - "Misturar obras diferentes na mesma cobrança" 
+
+  - "Não ter histórico do que foi instalado em cada unidade" 
+
+  - "Atraso na entrega sem comunicação" 
+
+test_scenarios: 
+
+  - "Construtora ABC solicita vidros para Torres A e B. João cadastra duas 
+
+obras vinculadas ao mesmo CNPJ. Cada orçamento vai para a obra correta. 
+
+Cada NF é emitida separadamente." 
+
+  - "Engenheiro da obra aprova medição. Sistema registra quem aprovou e 
+
+quando. Produção é liberada." 
+
+ 
+ 
+ 
+ 
+ 
+  - "Construtora paga faturado em 30 dias. Sistema alerta João 3 dias antes 
+
+do vencimento." 
+
+G.6 — RESTRIÇÕES TÉCNICAS ABSOLUTAS 
+
+G.6.1 Checklist de Veriﬁcação Pré-Implementação 
+
+Antes de escrever a primeira linha de código, o agente DEVE veriﬁcar: 
+
+text 
+
+☐ Li o SRS completo (Entregas A-E)? 
+☐ Li o SDD completo (Entrega F)? 
+☐ Li este documento de Governança (Entrega G)? 
+☐ Carreguei a Skill 'vidracaria-domain'? 
+☐ Carreguei a Skill 'pt-br-business'? 
+☐ Carreguei a Skill 'offline-pwa'? 
+☐ Carreguei as Rules (security, code-quality, ui-ux, database, api)? 
+☐ Carreguei as Personas (João, Carlos, Maria, Construtora ABC)? 
+☐ Carreguei o GSD (config.yaml)? 
+☐ Carreguei os Anti-Padrões (anti-patterns.md)? 
+☐ Configurei o projeto para usar Decimal para dinheiro? 
+
+☐ Configurei o projeto para português-BR (locale, currency)? 
+
+G.6.2 Restrições de Bibliotecas 
+
+Biblioteca 
+
+Uso 
+
+Restrição 
+
+decimal.js ou dinero.js 
+
+Operações monetárias 
+
+OBRIGATÓRIO. Proibido 
+
+usar float. 
+
+zod 
+
+Validação de inputs 
+
+OBRIGATÓRIO em toda 
+
+rota. 
+
+ 
+knex 
+
+Query builder / 
+
+OBRIGATÓRIO. Proibido 
+
+migrations 
+
+SQL raw. 
+
+multer + multer-s3 
+
+Upload de arquivos 
+
+OBRIGATÓRIO para 
+
+jsonwebtoken 
+
+JWT 
+
+endpoints de upload. 
+
+OBRIGATÓRIO. Não usar 
+
+sessões em memória. 
+
+bcrypt 
+
+Hash de senha 
+
+OBRIGATÓRIO. Não usar 
+
+SHA/MD5. 
+
+puppeteer ou weasyprint 
+
+Geração de PDF 
+
+OBRIGATÓRIO. PDF deve 
+
+ser gerado no backend. 
+
+idb 
+
+IndexedDB wrapper 
+
+OBRIGATÓRIO para oﬄine. 
+
+react-signature-canvas 
+
+Assinatura digital 
+
+OBRIGATÓRIO para baixa 
+
+de instalação. 
+
+G.7 — COMO USAR ESTE DOCUMENTO 
+
+G.7.1 Ordem de Carregamento para o Claude Code 
+
+text 
+
+1. Primeiro: GSD (.gsd/config.yaml)                    → Define o projeto 
+2. Segundo:  Skills (.skills/*.yaml)                     → Ensina o domínio 
+3. Terceiro: Personas (.personas/*.yaml)                 → Ensina os 
+usuários 
+
+4. Quarto:   Rules (.rules/*.yaml)                       → Define as 
+verificações 
+
+5. Quinto:   Anti-Padrões (.gsd/anti-patterns.md)        → Define o que NÃO 
+fazer 
+
+ 
+6. Sexto:    SRS (Entregas A-E)                          → Define O QUÊ 
+7. Sétimo:   SDD (Entrega F)                             → Define COMO 
+
+8. Oitavo:   Este documento (Entrega G)                  → Contrato de 
+
+comportamento 
+
+G.7.2 Comando de Inicialização (Exemplo) 
+
+bash 
+
+# Para carregar todo o contexto no Claude Code: 
+
+claude apply \ 
+
+  --gsd .gsd/config.yaml \ 
+
+  --skills .skills/vidracaria-domain.skill .skills/pt-br-business.skill 
+
+.skills/offline-pwa.skill \ 
+
+  --personas .personas/vidraceiro-joao.persona 
+
+.personas/carlos-instalador.persona .personas/maria-cliente.persona 
+
+.personas/construtora-abc.persona \ 
+
+  --rules .rules/ \ 
+
+  --anti-patterns .gsd/anti-patterns.md \ 
+
+  --srs docs/SRS-COMPLETO.md \ 
+
+  --sdd docs/SDD-COMPLETO.md \ 
+
+  --governance docs/GOVERNANCA.md \ 
+
+  --prompt "Implementar o Sistema de Gestão para Vidraçaria conforme 
+
+documentação completa" 
+
+G.7.3 Durante a Implementação 
+
+Sempre que o agente for tomar uma decisão de design ou implementação, deve 
+veriﬁcar: 
+
+1.  "Isso viola algum ANTI-XXX?" (Seção G.1) 
+2.  "Isso está de acordo com o GSD?" (Seção G.2) 
+3.  "João (vidraceiro) acharia isso fácil de usar?" (Persona G.5.1) 
+4.  "Carlos (instalador) conseguiria fazer isso na obra, sem internet, com mão 
+
+suja?" (Persona G.5.2) 
+
+5.  "Isso segue as Rules de segurança/qualidade/UX?" (Seção G.4) 
+
+ 
+ 
+ESTRUTURA DE ARQUIVOS FINAL DO PROJETO 
+
+text 
+
+vidracaria/ 
+
+│ 
+├── docs/ 
+│   ├── SRS-COMPLETO.md          # Entregas A-E consolidadas 
+│   ├── SDD-COMPLETO.md          # Entrega F 
+│   └── GOVERNANCA.md            # Este documento (Entrega G) 
+│ 
+├── .gsd/ 
+│   ├── config.yaml              # GSD - Global System Directives 
+│   └── anti-patterns.md         # Anti-padrões proibidos 
+│ 
+├── .skills/ 
+│   ├── vidracaria-domain.skill   # Domínio vidreiro 
+│   ├── pt-br-business.skill     # Negócios brasileiros 
+│   └── offline-pwa.skill         # Estratégia offline 
+│ 
+├── .rules/ 
+│   ├── security.rules            # Regras de segurança 
+│   ├── code-quality.rules        # Qualidade de código 
+│   ├── ui-ux.rules               # Experiência do usuário 
+│   ├── database.rules            # Banco de dados 
+│   └── api.rules                 # API design 
+│ 
+├── .personas/ 
+│   ├── vidraceiro-joao.persona   # Usuário principal 
+│   ├── carlos-instalador.persona  # Usuário de campo 
+│   ├── maria-cliente.persona     # Cliente PF 
+│   └── construtora-abc.persona   # Cliente PJ 
+│ 
+├── frontend/                     # React SPA (ver SDD Seção 3) 
+├── backend/                      # Node.js API (ver SDD Seção 3) 
+├── docker-compose.yml 
+
+└── README.md 
+
+ 
+

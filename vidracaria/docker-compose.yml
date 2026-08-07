@@ -1,0 +1,90 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: vidracaria-db
+    restart: always
+    environment:
+      POSTGRES_DB: ${DB_NAME:-vidracaria}
+      POSTGRES_USER: ${DB_USER:-vidracaria_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-vidracaria_secure_pass_2024}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-vidracaria_user}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: vidracaria-backend
+    restart: always
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3333
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-vidracaria}
+      DB_USER: ${DB_USER:-vidracaria_user}
+      DB_PASSWORD: ${DB_PASSWORD:-vidracaria_secure_pass_2024}
+      DATABASE_URL: postgres://${DB_USER:-vidracaria_user}:${DB_PASSWORD:-vidracaria_secure_pass_2024}@postgres:5432/${DB_NAME:-vidracaria}
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:-CHANGE_ME_IN_PRODUCTION_32_CHARS_MIN_KEY}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-CHANGE_ME_REFRESH_IN_PRODUCTION_SECURE_KEY}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost}
+    volumes:
+      - uploads:/app/uploads
+    ports:
+      - "3333:3333"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: vidracaria-frontend
+    restart: always
+    depends_on:
+      - backend
+    ports:
+      - "80:80"
+
+  # Backup automático do banco de dados
+  db-backup:
+    image: postgres:16-alpine
+    container_name: vidracaria-backup
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGUSER: ${DB_USER:-vidracaria_user}
+      PGPASSWORD: ${DB_PASSWORD:-vidracaria_secure_pass_2024}
+      PGDATABASE: ${DB_NAME:-vidracaria}
+    volumes:
+      - backups:/backups
+    entrypoint: >
+      /bin/sh -c "
+        pg_dump -Fc > /backups/vidracaria_$$(date +%Y%m%d_%H%M%S).dump
+        echo 'Backup concluído com sucesso!'
+        ls -la /backups/
+      "
+    profiles:
+      - backup
+
+volumes:
+  pgdata:
+    driver: local
+  uploads:
+    driver: local
+  backups:
+    driver: local

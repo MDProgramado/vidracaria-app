@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env.production
+.env.staging
+.env.development
+backups/
+logs/
+coverage/
+.DS_Store

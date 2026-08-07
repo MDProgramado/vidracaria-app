@@ -1,0 +1,645 @@
+--- PAGE 1 ---
+Instruções para o Claude Code
+Este documento define a estrutura de dados e os templates padrão que devem vir
+pré-configurados ou ser facilmente cadastráveis no sistema. Cada template é uma
+"receita" que o motor de orçamento consulta ao interpretar o texto livre do
+vidraceiro. As fórmulas de quantidade usam variáveis L (largura em metros), H
+(altura em metros), NF (número de folhas).
+1. ESTRUTURA DE DADOS DO TEMPLATE
+1.1 Modelo Conceitual (Entidade-Relacionamento Simplificado)
+TEMPLATE TEMPLATE_ITEM
+id (PK) id (PK)
+nome template_id (FK)
+categoria tipo (VIDRO/ACESSORIO/MO)
+vidro_padrao_id (FK) produto_id (FK)
+vidro_editavel (bool) quantidade_formula
+ativo (bool) quantidade_tipo
+created_at (FIXO/METRO_LINEAR/POR_M2/POR_FOLHA
+updated_at )
+quantidade_valor
+ordem
+obrigatorio (bool)
+1.2 Tipos de Fórmula de Quantidade (quantidade_tipo)
+Tipo Descrição Fórmula no Sistema Exemplo de Uso
+FIXO Quantidade não = 4 roldanas para box
+varia com medidas quantidade_valor 2 folhas
+METRO_LINEA Calculado pelo = (L + H) * Vedação: (L + H) *
+R perímetro ou multiplicador 2
+medida linear
+--- PAGE 2 ---
+METRO_QUADR Calculado pela área = (L * H) * Parafusos por m²
+ADO multiplicador
+POR_FOLHA Multiplica pelo = NF * Puxadores (1 por
+número de folhas quantidade_valor folha)
+POR_FOLHA_M Metade das folhas = NF / 2 Roldanas em portas
+ETADE (para portas de deslizantes
+correr)
+1.3 Categorias de Template
+text
+categoria ENUM:
+- BOX
+- JANELA
+- PORTA
+- ESPELHO
+- TAMPO_MESA
+- SACADA
+- FACHADA
+- GUARDA_CORPO
+- COBERTURA
+- DIVISORIA
+- OUTRO
+2. TEMPLATES PADRÃO PRÉ-CONFIGURADOS
+2.1 TEMPLATE: Box de Correr 2 Folhas
+ID: TP-001 | NOME: Box de Correr 2 Folhas | CATEGORIA: BOX
+TIPO PRODUTO QTD TIPO QTD OBRIG
+VIDRO Temperado 8mm L*H METRO_QUAD SIM
+--- PAGE 3 ---
+ACES Kit Box 2 Folhas 1 FIXO SIM
+ACES Puxador Cromado 2 POR_FOLHA SIM
+M.O. Instalação de Box L*H METRO_QUAD NÃO
+2.2 TEMPLATE: Box de Correr 4 Folhas
+text
+┌─────────────────────────────────────────────────────────────┐
+│ TEMPLATE ID: TP-002 │
+│ NOME: Box de Correr 4 Folhas │
+│ CATEGORIA: BOX │
+│ VIDRO PADRÃO: Temperado 8mm │
+│ VIDRO EDITÁVEL: TRUE │
+│ │
+│ PALAVRAS-CHAVE: │
+│ "box 4 folhas", "box correr 4", "box grande" │
+│ │
+│ ITENS: │
+│ ┌──────┬────────────────────┬──────────┬───────────┬──────┐ │
+│ │VIDRO │ Conforme seleção │ L*H │ METRO_QUAD│ SIM │ │
+│ ├──────┼────────────────────┼──────────┼───────────┼──────┤ │
+│ │ACES │ Kit Box 4 Folhas │ 1 │ FIXO │ SIM │ │
+│ │ACES │ Puxador Cromado │ 4 │ POR_FOLHA │ SIM │ │
+│ │ACES │ Perfil Inferior │ 1 │ FIXO │ SIM │ │
+│ │ACES │ Perfil Superior │ 1 │ FIXO │ SIM │ │
+│ │ACES │ Vedação Fina │ (L+H)*2 │ METRO_LIN │ SIM │ │
+│ │ACES │ Roldana Box │ 8 │ FIXO │ SIM │ │
+│ │ACES │ Silicone Transp. │ 1 │ FIXO │ NÃO │ │
+│ │ACES │ Parafuso Fixação │ 16 │ FIXO │ NÃO │ │
+│ ├──────┼────────────────────┼──────────┼───────────┼──────┤ │
+│ │M.O. │ Instalação de Box │ L*H │ METRO_QUAD│ NÃO │ │
+│ └──────┴────────────────────┴──────────┴───────────┴──────┘ │
+└─────────────────────────────────────────────────────────────┘
+2.3 TEMPLATE: Box de Canto 2 Folhas (Abertura Lateral)
+text
+--- PAGE 4 ---
+┌─────────────────────────────────────────────────────────────┐
+│ TEMPLATE ID: TP-003 │
+│ NOME: Box de Canto 2 Folhas │
+│ CATEGORIA: BOX │
+│ VIDRO PADRÃO: Temperado 8mm │
+│ │
+│ PALAVRAS-CHAVE: │
+│ "box canto", "box de canto", "box canto 2 folhas" │
+│ │
+│ OBSERVAÇÃO: Para Box de Canto, o cliente normalmente informa│
+│ duas medidas (L1 x L2). O parser deve capturar isso. │
+│ │
+│ ITENS: │
+│ ┌──────┬────────────────────┬──────────┬───────────┬──────┐ │
+│ │VIDRO │ Conforme seleção │ L1*H + │ METRO_QUAD│ SIM │ │
+│ │ │ │ L2*H │ │ │ │
+│ ├──────┼────────────────────┼──────────┼───────────┼──────┤ │
+│ │ACES │ Kit Box Canto │ 1 │ FIXO │ SIM │ │
+│ │ACES │ Puxador Cromado │ 2 │ POR_FOLHA │ SIM │ │
+│ │ACES │ Vedação │ (L1+L2+ │ METRO_LIN │ SIM │ │
+│ │ │ │ H)*2 │ │ │ │
+│ │ACES │ Roldana Box Canto │ 4 │ FIXO │ SIM │ │
+│ │ACES │ Silicone │ 1 │ FIXO │ NÃO │ │
+│ │ACES │ Parafuso │ 12 │ FIXO │ NÃO │ │
+│ ├──────┼────────────────────┼──────────┼───────────┼──────┤ │
+│ │M.O. │ Instalação Box │ L1*H + │ METRO_QUAD│ NÃO │ │
+│ │ │ Canto │ L2*H │ │ │ │
+│ └──────┴────────────────────┴──────────┴───────────┴──────┘ │
+└─────────────────────────────────────────────────────────────┘
+2.4 TEMPLATE: Janela de Correr 2 Folhas (Blindex)
+text
+┌─────────────────────────────────────────────────────────────┐
+│ TEMPLATE ID: TP-004 │
+│ NOME: Janela de Correr 2 Folhas │
+│ CATEGORIA: JANELA │
+│ VIDRO PADRÃO: Temperado 6mm │
+│ │
+│ PALAVRAS-CHAVE: │
+│ "janela", "janela correr", "janela 2 folhas", │
+--- PAGE 5 ---
+│ "janela blindex", "janela de correr" │
+│ │
+│ ITENS: │
+│ ┌──────┬────────────────────┬──────────┬───────────┬──────┐ │
+│ │VIDRO │ Conforme seleção │ L*H │ METRO_QUAD│ SIM │ │
+│ ├──────┼────────────────────┼──────────┼───────────┼──────┤ │
+│ │ACES │ Kit Janela Correr │ 1 │ FIXO │ SIM │ │
+│ │ACES │ Cantoneira Alum. │ 2 │ FIXO │ SIM │ │
+│ │ACES │ Puxador Janela │ 2 │ POR_FOLHA │ SIM │ │
+│ │ACES │ Vedação Escova │ (L+H)*2 │ METRO_LIN │ SIM │ │
+│ │ACES │ Roldana Janela │ 4 │ FIXO │ SIM │ │
+│ │ACES │ Silicone │ 1 │ FIXO │ NÃO │ │
+│ │ACES │ Parafuso │ 10 │ FIXO │ NÃO │ │
+│ ├──────┼────────────────────┼──────────┼───────────┼──────┤ │
+│ │M.O. │ Instalação Janela │ L*H │ METRO_QUAD│ NÃO │ │
+│ └──────┴────────────────────┴──────────┴───────────┴──────┘ │
+└─────────────────────────────────────────────────────────────┘
+2.5 TEMPLATE: Janela de Correr 4 Folhas
+text
+┌─────────────────────────────────────────────────────────────┐
+│ TEMPLATE ID: TP-005 │
+│ NOME: Janela de Correr 4 Folhas │
+│ CATEGORIA: JANELA │
+│ VIDRO PADRÃO: Temperado 6mm │
+│ │
+│ PALAVRAS-CHAVE: │
+│ "janela 4 folhas", "janela blindex 4", "janela grande" │
+│ │
+│ ITENS: │
+│ ┌──────┬────────────────────┬──────────┬───────────┬──────┐ │
+│ │VIDRO │ Conforme seleção │ L*H │ METRO_QUAD│ SIM │ │
+│ ├──────┼────────────────────┼──────────┼───────────┼──────┤ │
+│ │ACES │ Kit Janela 4F │ 1 │ FIXO │ SIM │ │
+│ │ACES │ Cantoneira Alum. │ 4 │ FIXO │ SIM │ │
+│ │ACES │ Puxador Janela │ 4 │ POR_FOLHA │ SIM │ │
+│ │ACES │ Vedação Escova │ (L+H)*2 │ METRO_LIN │ SIM │ │
+│ │ACES │ Roldana Janela │ 8 │ FIXO │ SIM │ │
+│ │ACES │ Silicone │ 2 │ FIXO │ NÃO │ │
+│ │ACES │ Parafuso │ 20 │ FIXO │ NÃO │ │
+--- PAGE 6 ---
+│ ├──────┼────────────────────┼──────────┼───────────┼──────┤ │
+│ │M.O. │ Instalação Janela │ L*H │ METRO_QUAD│ NÃO │ │
+│ └──────┴────────────────────┴──────────┴───────────┴──────┘ │
+└─────────────────────────────────────────────────────────────┘
+2.6 TEMPLATE: Janela de Abrir (Maxim-Ar)
+text
+┌─────────────────────────────────────────────────────────────┐
+│ TEMPLATE ID: TP-006 │
+│ NOME: Janela de Abrir 1 Folha │
+│ CATEGORIA: JANELA │
+│ VIDRO PADRÃO: Temperado 6mm │
+│ │
+│ PALAVRAS-CHAVE: │
+│ "janela abrir", "maxim-ar", "maximar", "janela maxim" │
+│ │
+│ ITENS: │
+│ ┌──────┬────────────────────┬──────────┬───────────┬──────┐ │
+│ │VIDRO │ Conforme seleção │ L*H │ METRO_QUAD│ SIM │ │
+│ ├──────┼────────────────────┼──────────┼───────────┼──────┤ │
+│ │ACES │ Kit Maxim-Ar │ 1 │ FIXO │ SIM │ │
+│ │ACES │ Fechadura Janela │ 1 │ FIXO │ SIM │ │
+│ │ACES │ Vedação Borracha │ (L+H)*2 │ METRO_LIN │ SIM │ │
+│ │ACES │ Silicone │ 1 │ FIXO │ NÃO │ │
+│ │ACES │ Parafuso │ 8 │ FIXO │ NÃO │ │
+│ ├──────┼────────────────────┼──────────┼───────────┼──────┤ │
+│ │M.O. │ Instalação Janela │ L*H │ METRO_QUAD│ NÃO │ │
+│ └──────┴────────────────────┴──────────┴───────────┴──────┘ │
+└─────────────────────────────────────────────────────────────┘
+2.7 TEMPLATE: Porta de Correr de Vidro (1 Folha)
+text
+┌─────────────────────────────────────────────────────────────┐
+│ TEMPLATE ID: TP-007 │
+│ NOME: Porta de Correr Vidro 1 Folha │
+--- PAGE 7 ---
+│ CATEGORIA: PORTA │
+│ VIDRO PADRÃO: Temperado 10mm │
+│ │
+│ PALAVRAS-CHAVE: │
+│ "porta correr", "porta de correr", "porta vidro", │
+│ "porta blindex", "porta de vidro correr" │
+│ │
+│ OBSERVAÇÃO: Portas exigem vidro mais espesso (10mm) e │
+│ ferragens específicas. O vidraceiro pode alterar. │
+│ │
+│ ITENS: │
+│ ┌──────┬────────────────────┬──────────┬───────────┬──────┐ │
+│ │VIDRO │ Conforme seleção │ L*H │ METRO_QUAD│ SIM │ │
+│ ├──────┼────────────────────┼──────────┼───────────┼──────┤ │
+│ │ACES │ Kit Porta Correr │ 1 │ FIXO │ SIM │ │
+│ │ACES │ Fechadura Porta │ 1 │ FIXO │ SIM │ │
+│ │ACES │ Puxador Porta │ 1 │ FIXO │ SIM │ │
+│ │ACES │ Trilho Superior │ L │ METRO_LIN │ SIM │ │
+│ │ACES │ Vedação Porta │ (L+H)*2 │ METRO_LIN │ SIM │ │
+│ │ACES │ Roldana Porta │ 2 │ FIXO │ SIM │ │
+│ │ACES │ Parafuso │ 12 │ FIXO │ NÃO │ │
+│ ├──────┼────────────────────┼──────────┼───────────┼──────┤ │
+│ │M.O. │ Instalação Porta │ 1 │ FIXO │ NÃO │ │
+│ └──────┴────────────────────┴──────────┴───────────┴──────┘ │
+└─────────────────────────────────────────────────────────────┘
+2.8 TEMPLATE: Espelho com Moldura
+text
+┌─────────────────────────────────────────────────────────────┐
+│ TEMPLATE ID: TP-008 │
+│ NOME: Espelho com Moldura │
+│ CATEGORIA: ESPELHO │
+│ VIDRO PADRÃO: Espelho 4mm │
+│ │
+│ PALAVRAS-CHAVE: │
+│ "espelho", "espelho moldura", "espelho banheiro", │
+│ "espelho sala" │
+│ │
+│ ITENS: │
+│ ┌──────┬────────────────────┬──────────┬───────────┬──────┐ │
+--- PAGE 8 ---
+│ │VIDRO │ Conforme seleção │ L*H │ METRO_QUAD│ SIM │ │
+│ ├──────┼────────────────────┼──────────┼───────────┼──────┤ │
+│ │ACES │ Moldura Alumínio │ (L+H)*2 │ METRO_LIN │ NÃO │ │
+│ │ACES │ Suporte Fixação │ 4 │ FIXO │ SIM │ │
+│ │ACES │ Bucha + Parafuso │ 4 │ FIXO │ SIM │ │
+│ │ACES │ Silicone │ 1 │ FIXO │ NÃO │ │
+│ ├──────┼────────────────────┼──────────┼───────────┼──────┤ │
+│ │M.O. │ Instalação Espelho │ 1 │ FIXO │ NÃO │ │
+│ └──────┴────────────────────┴──────────┴───────────┴──────┘ │
+└─────────────────────────────────────────────────────────────┘
+2.9 TEMPLATE: Tampo de Mesa de Vidro
+text
+┌─────────────────────────────────────────────────────────────┐
+│ TEMPLATE ID: TP-009 │
+│ NOME: Tampo de Mesa Vidro │
+│ CATEGORIA: TAMPO_MESA │
+│ VIDRO PADRÃO: Temperado 8mm │
+│ │
+│ PALAVRAS-CHAVE: │
+│ "tampo", "tampo mesa", "mesa vidro", "tampo de vidro" │
+│ │
+│ OBSERVAÇÃO: Tampo geralmente tem borda lapidada (biselada). │
+│ O sistema deve considerar acréscimo de lapidação no preço. │
+│ │
+│ ITENS: │
+│ ┌──────┬────────────────────┬──────────┬───────────┬──────┐ │
+│ │VIDRO │ Conforme seleção │ L*H │ METRO_QUAD│ SIM │ │
+│ ├──────┼────────────────────┼──────────┼───────────┼──────┤ │
+│ │ACES │ Borda Biselada │ (L+H)*2 │ METRO_LIN │ NÃO │ │
+│ │ACES │ Suporte Mesa (4un) │ 1 │ FIXO │ NÃO │ │
+│ ├──────┼────────────────────┼──────────┼───────────┼──────┤ │
+│ │M.O. │ Entrega Tampo │ 1 │ FIXO │ NÃO │ │
+│ └──────┴────────────────────┴──────────┴───────────┴──────┘ │
+└─────────────────────────────────────────────────────────────┘
+--- PAGE 9 ---
+2.10 TEMPLATE: Envidraçamento de Sacada
+text
+┌─────────────────────────────────────────────────────────────┐
+│ TEMPLATE ID: TP-010 │
+│ NOME: Envidraçamento de Sacada │
+│ CATEGORIA: SACADA │
+│ VIDRO PADRÃO: Temperado 8mm │
+│ │
+│ PALAVRAS-CHAVE: │
+│ "sacada", "envidraçamento", "fechamento sacada", │
+│ "sacada vidro", "varanda" │
+│ │
+│ OBSERVAÇÃO: Normalmente vendido por metro linear de sacada. │
+│ O sistema deve suportar entrada de múltiplos vãos. │
+│ │
+│ ITENS: │
+│ ┌──────┬────────────────────┬──────────┬───────────┬──────┐ │
+│ │VIDRO │ Conforme seleção │ L*H*QTD │ METRO_QUAD│ SIM │ │
+│ │ │ (por vão) │ (por vão)│ │ │ │
+│ ├──────┼────────────────────┼──────────┼───────────┼──────┤ │
+│ │ACES │ Kit Sacada Retrátil│ QTD_VÃOS │ POR_FOLHA │ SIM │ │
+│ │ACES │ Vedação Inferior │ L*QTD │ METRO_LIN │ SIM │ │
+│ │ACES │ Vedação Superior │ L*QTD │ METRO_LIN │ SIM │ │
+│ │ACES │ Fechadura Sacada │ QTD_VÃOS │ POR_FOLHA │ SIM │ │
+│ │ACES │ Silicone │ QTD_VÃOS │ POR_FOLHA │ NÃO │ │
+│ ├──────┼────────────────────┼──────────┼───────────┼──────┤ │
+│ │M.O. │ Instalação Sacada │ L*H*QTD │ METRO_QUAD│ NÃO │ │
+│ └──────┴────────────────────┴──────────┴───────────┴──────┘ │
+└─────────────────────────────────────────────────────────────┘
+2.11 TEMPLATE: Guarda-Corpo de Vidro
+text
+┌─────────────────────────────────────────────────────────────┐
+│ TEMPLATE ID: TP-011 │
+│ NOME: Guarda-Corpo de Vidro │
+│ CATEGORIA: GUARDA_CORPO │
+│ VIDRO PADRÃO: Laminado 10mm │
+│ │
+--- PAGE 10 ---
+│ PALAVRAS-CHAVE: │
+│ "guarda corpo", "guarda-corpo", "parapeito vidro", │
+│ "proteção vidro" │
+│ │
+│ OBSERVAÇÃO: Vidro laminado obrigatório por norma de │
+│ segurança. Vendas geralmente por metro linear. │
+│ │
+│ ITENS: │
+│ ┌──────┬────────────────────┬──────────┬───────────┬──────┐ │
+│ │VIDRO │ Conforme seleção │ L*H │ METRO_QUAD│ SIM │ │
+│ │ │ (Laminado 10mm) │ (por peça)│ │ │
+│ ├──────┼────────────────────┼──────────┼───────────┼──────┤ │
+│ │ACES │ Perfil U Base │ L │ METRO_LIN │ SIM │ │
+│ │ACES │ Borracha Vedação │ L*2 │ METRO_LIN │ SIM │ │
+│ │ACES │ Parafuso Fixação │ L/0.5 │ METRO_LIN │ SIM │ │
+│ │ACES │ Bucha Química │ L/0.5 │ METRO_LIN │ SIM │ │
+│ ├──────┼────────────────────┼──────────┼───────────┼──────┤ │
+│ │M.O. │ Instalação G.Corpo │ L │ METRO_LIN │ NÃO │ │
+│ └──────┴────────────────────┴──────────┴───────────┴──────┘ │
+└─────────────────────────────────────────────────────────────┘
+2.12 TEMPLATE: Fachada de Vidro (Comercial)
+text
+┌─────────────────────────────────────────────────────────────┐
+│ TEMPLATE ID: TP-012 │
+│ NOME: Fachada de Vidro Comercial │
+│ CATEGORIA: FACHADA │
+│ VIDRO PADRÃO: Temperado 10mm │
+│ │
+│ PALAVRAS-CHAVE: │
+│ "fachada", "fachada vidro", "fachada comercial", │
+│ "pele de vidro" │
+│ │
+│ OBSERVAÇÃO: Projeto estrutural. Venda geralmente B2B. │
+│ Pode não ter acessórios "de prateleira". │
+│ │
+│ ITENS: │
+│ ┌──────┬────────────────────┬──────────┬───────────┬──────┐ │
+│ │VIDRO │ Conforme seleção │ L*H*QTD │ METRO_QUAD│ SIM │ │
+│ ├──────┼────────────────────┼──────────┼───────────┼──────┤ │
+--- PAGE 11 ---
+│ │ACES │ Estrutura Alumínio │ L*H*QTD │ METRO_QUAD│ NÃO │ │
+│ │ACES │ Borracha EPDM │ L*H*QTD │ METRO_LIN │ SIM │ │
+│ │ACES │ Silicone Estrutural│ QTD_VÃOS │ POR_FOLHA │ SIM │ │
+│ │ACES │ Parafuso Estrutural│ QTD_VÃOS*8│POR_FOLHA │ SIM │ │
+│ ├──────┼────────────────────┼──────────┼───────────┼──────┤ │
+│ │M.O. │ Instalação Fachada │ L*H*QTD │ METRO_QUAD│ NÃO │ │
+│ └──────┴────────────────────┴──────────┴───────────┴──────┘ │
+└─────────────────────────────────────────────────────────────┘
+2.13 TEMPLATE: Divisória de Vidro (Ambiente Interno)
+text
+┌─────────────────────────────────────────────────────────────┐
+│ TEMPLATE ID: TP-013 │
+│ NOME: Divisória de Vidro │
+│ CATEGORIA: DIVISORIA │
+│ VIDRO PADRÃO: Temperado 8mm │
+│ │
+│ PALAVRAS-CHAVE: │
+│ "divisoria", "divisória vidro", "divisória ambiente", │
+│ "painel vidro" │
+│ │
+│ ITENS: │
+│ ┌──────┬────────────────────┬──────────┬───────────┬──────┐ │
+│ │VIDRO │ Conforme seleção │ L*H │ METRO_QUAD│ SIM │ │
+│ ├──────┼────────────────────┼──────────┼───────────┼──────┤ │
+│ │ACES │ Perfil U Piso │ L │ METRO_LIN │ SIM │ │
+│ │ACES │ Perfil U Teto │ L │ METRO_LIN │ SIM │ │
+│ │ACES │ Borracha Vedação │ L*2 │ METRO_LIN │ SIM │ │
+│ │ACES │ Parafuso │ 8 │ FIXO │ SIM │ │
+│ │ACES │ Silicone │ 1 │ FIXO │ NÃO │ │
+│ ├──────┼────────────────────┼──────────┼───────────┼──────┤ │
+│ │M.O. │ Instalação Divis. │ L │ METRO_LIN │ NÃO │ │
+│ └──────┴────────────────────┴──────────┴───────────┴──────┘ │
+└─────────────────────────────────────────────────────────────┘
+2.14 TEMPLATE: Cobertura de Vidro (Telhado)
+--- PAGE 12 ---
+text
+┌─────────────────────────────────────────────────────────────┐
+│ TEMPLATE ID: TP-014 │
+│ NOME: Cobertura/Telhado de Vidro │
+│ CATEGORIA: COBERTURA │
+│ VIDRO PADRÃO: Laminado 8mm │
+│ │
+│ PALAVRAS-CHAVE: │
+│ "cobertura", "telhado vidro", "claraboia", │
+│ "cobertura vidro", "teto vidro" │
+│ │
+│ OBSERVAÇÃO: Vidro laminado obrigatório. Cuidado com │
+│ inclinação e escoamento. │
+│ │
+│ ITENS: │
+│ ┌──────┬────────────────────┬──────────┬───────────┬──────┐ │
+│ │VIDRO │ Conforme seleção │ L*H*QTD │ METRO_QUAD│ SIM │ │
+│ ├──────┼────────────────────┼──────────┼───────────┼──────┤ │
+│ │ACES │ Estrutura Alumínio │ L*QTD │ METRO_LIN │ SIM │ │
+│ │ACES │ Borracha Vedação │ L*H*QTD*2│METRO_LIN │ SIM │ │
+│ │ACES │ Silicone Estrutural│ QTD │ POR_FOLHA │ SIM │ │
+│ │ACES │ Calha Alumínio │ L │ METRO_LIN │ NÃO │ │
+│ ├──────┼────────────────────┼──────────┼───────────┼──────┤ │
+│ │M.O. │ Instalação Cobert. │ L*H*QTD │ METRO_QUAD│ NÃO │ │
+│ └──────┴────────────────────┴──────────┴───────────┴──────┘ │
+└─────────────────────────────────────────────────────────────┘
+3. MAPEAMENTO DE PALAVRAS-CHAVE PARA
+TEMPLATES
+3.1 Tabela de Gatilhos do Parser
+Esta tabela define como o parser associa o texto livre do vidraceiro ao template
+correto. A busca deve ser feita por palavra-chave principal e refinada por
+modificadores.
+Palavra-Chave Modificador Template Template Nome
+Principal ID
+--- PAGE 13 ---
+box 2 folhas OU sem TP-001 Box de Correr 2
+menção de qtd Folhas
+box 4 folhas TP-002 Box de Correr 4
+Folhas
+box canto OU L TP-003 Box de Canto 2
+Folhas
+janela correr E (2 folhas TP-004 Janela Correr 2
+OU sem menção) Folhas
+janela correr E 4 folhas TP-005 Janela Correr 4
+Folhas
+janela abrir OU maxim TP-006 Janela de Abrir
+porta correr OU deslizar TP-007 Porta Correr Vidro
+espelho moldura OU sem TP-008 Espelho com
+menção Moldura
+tampo mesa OU vidro TP-009 Tampo de Mesa
+sacada envidraçar OU TP-010 Envidraçamento
+fechar Sacada
+guarda-corpo vidro OU proteção TP-011 Guarda-Corpo
+Vidro
+fachada vidro OU comercial TP-012 Fachada Comercial
+--- PAGE 14 ---
+divisoria / vidro OU ambiente TP-013 Divisória de Vidro
+divisória
+cobertura / vidro OU sem TP-014 Cobertura de Vidro
+telhado menção
+3.2 Algoritmo de Correspondência (Pseudo-código)
+text
+função encontrarTemplate(texto):
+texto_normalizado = texto.lower().trim()
+// 1. Identificar palavra-chave principal
+palavra_principal = null
+for palavra in ["box", "janela", "porta", "espelho", "tampo",
+"sacada", "guarda-corpo", "guarda corpo",
+"fachada", "divisoria", "divisória",
+"cobertura", "telhado"]:
+if palavra in texto_normalizado:
+palavra_principal = palavra
+break
+if palavra_principal == null:
+return null // Nenhum template encontrado
+// 2. Identificar modificadores
+modificadores = []
+if "4 folhas" in texto_normalizado: modificadores.push("4F")
+if "2 folhas" in texto_normalizado: modificadores.push("2F")
+if "canto" in texto_normalizado: modificadores.push("CANTO")
+if "correr" in texto_normalizado: modificadores.push("CORRER")
+if "abrir" in texto_normalizado OR "maxim" in texto_normalizado:
+modificadores.push("ABRIR")
+if "moldura" in texto_normalizado: modificadores.push("MOLDURA")
+// 3. Cruzar com tabela de mapeamento
+template = tabela_mapeamento.buscar(palavra_principal, modificadores)
+return template
+--- PAGE 15 ---
+4. CONFIGURAÇÃO INICIAL DO SISTEMA (SEED DATA)
+4.1 Tabela de Preços de Vidro Padrão (Sugestão)
+O sistema deve vir com uma tabela vazia, mas sugerir ao vidraceiro no primeiro
+acesso estes tipos como ponto de partida:
+text
+┌─────────────────────────┬───────────┬──────────┬───────────┬───────────┐
+│ Nome │ Categoria │ Espessura│ Custo/m² │ Venda/m² │
+├─────────────────────────┼───────────┼──────────┼───────────┼───────────┤
+│ Comum Incolor 4mm │ Comum │ 4mm │ R$ 45,00 │ R$ 80,00 │
+│ Comum Incolor 6mm │ Comum │ 6mm │ R$ 65,00 │ R$ 110,00 │
+│ Comum Incolor 8mm │ Comum │ 8mm │ R$ 90,00 │ R$ 150,00 │
+│ Temperado Verde 6mm │ Temperado │ 6mm │ R$ 130,00 │ R$ 280,00 │
+│ Temperado Verde 8mm │ Temperado │ 8mm │ R$ 180,00 │ R$ 380,00 │
+│ Temperado Verde 10mm │ Temperado │ 10mm │ R$ 240,00 │ R$ 460,00 │
+│ Temperado Verde 12mm │ Temperado │ 12mm │ R$ 310,00 │ R$ 580,00 │
+│ Laminado Incolor 8mm │ Laminado │ 8mm │ R$ 220,00 │ R$ 420,00 │
+│ Laminado Incolor 10mm │ Laminado │ 10mm │ R$ 280,00 │ R$ 520,00 │
+│ Laminado Incolor 12mm │ Laminado │ 12mm │ R$ 350,00 │ R$ 640,00 │
+│ Duplo/Insulado 6mm │ Duplo │ 6mm │ R$ 280,00 │ R$ 520,00 │
+│ Espelho Cristal 4mm │ Espelho │ 4mm │ R$ 90,00 │ R$ 160,00 │
+│ Serigrafado 8mm │ Serigraf. │ 8mm │ R$ 250,00 │ R$ 480,00 │
+└─────────────────────────┴───────────┴──────────┴───────────┴───────────┘
+Nota: Estes valores são ilustrativos. O sistema deve permitir importação via
+CSV/planilha.
+4.2 Acessórios Padrão (Sugestão)
+text
+┌──────────────────────────┬───────────────┬────────┬───────────┬───────────┐
+│ Nome │ Categoria │ Unid. │ Custo │ Venda
+│
+├──────────────────────────┼───────────────┼────────┼───────────┼───────────┤
+│ Kit Box 2 Folhas │ Kit Completo │ un │ R$ 140,00 │ R$ 280,00
+│
+--- PAGE 16 ---
+│ Kit Box 4 Folhas │ Kit Completo │ un │ R$ 200,00 │ R$ 390,00
+│
+│ Kit Box Canto │ Kit Completo │ un │ R$ 180,00 │ R$ 350,00
+│
+│ Kit Janela Correr │ Kit Completo │ un │ R$ 160,00 │ R$ 310,00
+│
+│ Kit Janela 4 Folhas │ Kit Completo │ un │ R$ 230,00 │ R$ 440,00
+│
+│ Kit Maxim-Ar │ Kit Completo │ un │ R$ 120,00 │ R$ 230,00
+│
+│ Kit Porta Correr │ Kit Completo │ un │ R$ 250,00 │ R$ 480,00
+│
+│ Puxador Cromado Box │ Puxador │ un │ R$ 18,00 │ R$ 35,00
+│
+│ Puxador Alumínio Janela │ Puxador │ un │ R$ 22,00 │ R$ 42,00
+│
+│ Puxador Porta 60cm │ Puxador │ un │ R$ 45,00 │ R$ 85,00
+│
+│ Perfil Inferior Box │ Perfil │ un │ R$ 45,00 │ R$ 90,00
+│
+│ Perfil Superior Box │ Perfil │ un │ R$ 45,00 │ R$ 90,00
+│
+│ Trilho Superior Porta │ Perfil │ m │ R$ 35,00 │ R$ 68,00
+│
+│ Perfil U Base GC │ Perfil │ m │ R$ 28,00 │ R$ 55,00
+│
+│ Cantoneira Alumínio │ Perfil │ un │ R$ 22,00 │ R$ 45,00
+│
+│ Vedação Fina Box │ Vedação │ m │ R$ 4,00 │ R$ 8,00
+│
+│ Vedação Escova Janela │ Vedação │ m │ R$ 5,00 │ R$ 10,00
+│
+│ Vedação Borracha Porta │ Vedação │ m │ R$ 6,00 │ R$ 12,00
+│
+│ Borracha EPDM Fachada │ Vedação │ m │ R$ 8,00 │ R$ 16,00
+│
+│ Roldana Box Simples │ Roldana │ un │ R$ 12,00 │ R$ 25,00
+│
+│ Roldana Box Canto │ Roldana │ un │ R$ 15,00 │ R$ 30,00
+│
+│ Roldana Janela │ Roldana │ un │ R$ 10,00 │ R$ 20,00
+│
+│ Roldana Porta │ Roldana │ un │ R$ 20,00 │ R$ 40,00
+│
+│ Fechadura Porta Vidro │ Fechadura │ un │ R$ 60,00 │ R$ 115,00
+│
+--- PAGE 17 ---
+│ Fechadura Janela │ Fechadura │ un │ R$ 35,00 │ R$ 68,00
+│
+│ Silicone Transparente │ Silicone │ un │ R$ 12,00 │ R$ 22,00
+│
+│ Silicone Estrutural │ Silicone │ un │ R$ 25,00 │ R$ 48,00
+│
+│ Parafuso de Fixação │ Parafuso │ un │ R$ 0,50 │ R$ 1,20
+│
+│ Bucha Plástica │ Bucha │ un │ R$ 0,20 │ R$ 0,50
+│
+│ Bucha Química │ Bucha │ un │ R$ 3,00 │ R$ 6,50
+│
+│ Suporte Fixação Espelho │ Suporte │ un │ R$ 5,00 │ R$ 10,00
+│
+│ Moldura Alumínio │ Moldura │ m │ R$ 15,00 │ R$ 30,00
+│
+│ Borda Biselada │ Acabamento │ m │ R$ 25,00 │ R$ 50,00
+│
+└──────────────────────────┴───────────────┴────────┴───────────┴───────────┘
+4.3 Mão de Obra Padrão (Sugestão)
+text
+┌────────────────────────────────────┬──────────────┬──────────────┐
+│ Nome do Serviço │ Cobrança │ Valor Base │
+├────────────────────────────────────┼──────────────┼──────────────┤
+│ Instalação de Box │ Por m² │ R$ 120,00 │
+│ Instalação de Box Canto │ Valor Fixo │ R$ 380,00 │
+│ Instalação de Janela │ Por m² │ R$ 90,00 │
+│ Instalação de Porta │ Valor Fixo │ R$ 350,00 │
+│ Instalação de Espelho │ Valor Fixo │ R$ 80,00 │
+│ Instalação de Tampo │ Valor Fixo │ R$ 60,00 │
+│ Instalação de Sacada │ Por m² │ R$ 110,00 │
+│ Instalação de Guarda-Corpo │ Por m linear │ R$ 90,00 │
+│ Instalação de Fachada │ Por m² │ R$ 150,00 │
+│ Instalação de Divisória │ Por m linear │ R$ 80,00 │
+│ Instalação de Cobertura │ Por m² │ R$ 180,00 │
+│ Visita Técnica (Medição) │ Valor Fixo │ R$ 50,00 │
+│ Deslocamento Adicional (>20km) │ Por km │ R$ 3,50 │
+└────────────────────────────────────┴──────────────┴──────────────┘
+--- PAGE 18 ---
+Nota: O campo "Deslocamento Adicional" existe como exceção à REG-001
+(deslocamento incluso na M.O.), caso o vidraceiro queira cobrar à parte em obras
+muito distantes.
+5. VARIÁVEIS DO SISTEMA PARA CÁLCULO
+5.1 Parâmetros Globais Configuráveis
+Parâmetro Valor Padrão Descrição
+ARREDONDAMENTO_CM 0,5 cm Arredondamento de medidas
+lineares (múltiplo)
+ARREDONDAMENTO_M2_CASAS 2 Casas decimais no m²
+ARREDONDAMENTO_M2_TIPO ceil ceil (sempre para cima),
+round, floor
+MARGEM_PERDA_CORTE_PADRAO 10% Margem de perda padrão para
+lista de compras
+CHAPA_PADRAO_LARGURA 2,00 m Largura padrão da chapa
+comprada
+CHAPA_PADRAO_ALTURA 2,50 m Altura padrão da chapa
+comprada
+CHAPA_PADRAO_M2 5,00 m² m² da chapa padrão
+(calculado)
+VALOR_MINIMO_ORCAMENTO R$ 50,00 Alerta se orçamento abaixo
+deste valor
+--- PAGE 19 ---
+MARGEM_LUCRO_MINIMA 30% Alerta se margem do vidro
+abaixo disso
+VALIDADE_ORCAMENTO_PADRAO 7 dias Validade padrão de novos
+orçamentos
+PRAZO_EXECUCAO_PADRAO 7 dias úteis Prazo de execução sugerido
+5.2 Fórmulas Importantes
+text
+METRO_QUADRADO(L, H):
+L_metros = ARREDONDAR(L / 100, ARREDONDAMENTO_CM)
+H_metros = ARREDONDAR(H / 100, ARREDONDAMENTO_CM)
+m2 = L_metros * H_metros
+return ARREDONDAR(m2, ARREDONDAMENTO_M2_CASAS, ARREDONDAMENTO_M2_TIPO)
+METRO_LINEAR_POR_M2(L, H, multiplicador):
+return METRO_QUADRADO(L, H) * multiplicador
+METRO_LINEAR_PERIMETRO(L, H, multiplicador):
+L_metros = L / 100
+H_metros = H / 100
+return ((L_metros + H_metros) * 2) * multiplicador
+MARGEM_PERCENTUAL(custo, venda):
+if venda == 0: return 0
+return ((venda - custo) / venda) * 100
+CHAPAS_NECESSARIAS(m2_total, margem_perda, m2_chapa):
+m2_com_margem = m2_total * (1 + margem_perda / 100)
+return TETO(m2_com_margem / m2_chapa)

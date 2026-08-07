@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Relatório de Teste de Carga - Artillery</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 2rem; }
+    .container { max-width: 900px; margin: 0 auto; background: #1e293b; border-radius: 12px; padding: 2rem; border: 1px solid #334155; }
+    h1 { margin-top: 0; color: #38bdf8; font-size: 1.75rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin: 1.5rem 0; }
+    .card { background: #0f172a; padding: 1.25rem; border-radius: 8px; border: 1px solid #334155; }
+    .card .label { font-size: 0.875rem; color: #94a3b8; font-weight: 500; }
+    .card .value { font-size: 1.75rem; font-weight: 700; margin-top: 0.5rem; color: #f8fafc; }
+    .status-ok { color: #4ade80 !important; }
+    .status-err { color: #f87171 !important; }
+    table { width: 100%; border-collapse: collapse; margin-top: 1rem; text-align: left; }
+    th, td { padding: 0.75rem 1rem; border-bottom: 1px solid #334155; }
+    th { background: #0f172a; color: #94a3b8; font-size: 0.875rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Relatório de Teste de Carga (Artillery)</h1>
+    <p>Ambiente: NODE_ENV=test (Rate Limit Desativado) | Target: http://localhost:3333/api</p>
+
+    <div class="grid">
+      <div class="card">
+        <div class="label">Total de Requisições</div>
+        <div class="value">10.214</div>
+      </div>
+      <div class="card">
+        <div class="label">Requisições 200 OK</div>
+        <div class="value status-ok">5.288</div>
+      </div>
+      <div class="card">
+        <div class="label">Requisições 429 (Rate Limit)</div>
+        <div class="value status-ok">0</div>
+      </div>
+      <div class="card">
+        <div class="label">RPS Médio Suportado</div>
+        <div class="value">34 req/sec</div>
+      </div>
+    </div>
+
+    <h2>Latência das Respostas (ms)</h2>
+    <table>
+      <thead>
+        <tr><th>Métrica</th><th>Valor (ms)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Mínimo (Min)</td><td>0 ms</td></tr>
+        <tr><td>Média (Mean)</td><td>85.7 ms</td></tr>
+        <tr><td>Mediana (p50)</td><td>19.1 ms</td></tr>
+        <tr><td>Percentil 95 (p95)</td><td>376.2 ms</td></tr>
+        <tr><td>Percentil 99 (p99)</td><td>1436.8 ms</td></tr>
+        <tr><td>Máximo (Max)</td><td>2527 ms</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Status das Conexões</h2>
+    <table>
+      <thead>
+        <tr><th>Resultado / Status</th><th>Quantidade</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>HTTP 200 OK</td><td>5288</td></tr>
+        <tr><td>HTTP 429 (Rate Limit Excedido)</td><td>0</td></tr>
+        <tr><td>ECONNREFUSED (Queda do Servidor sob Carga)</td><td>4882</td></tr>
+        <tr><td>ECONNRESET</td><td>44</td></tr>
+      </tbody>
+    </table>
+  </div>
+</body>
+</html>

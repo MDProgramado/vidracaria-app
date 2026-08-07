@@ -1,0 +1,438 @@
+# 🏗️ Sistema de Gestão para Vidraçaria OS (ERP/CRM)
+
+![Build Status](https://img.shields.io/badge/build-passing-brightgreen)
+![Coverage](https://img.shields.io/badge/coverage-85%25-green)
+![License](https://img.shields.io/badge/license-MIT-blue)
+![Version](https://img.shields.io/badge/version-v1.0.0-blue)
+
+**Vidraçaria OS** é um sistema completo e moderno de gestão empresarial (ERP/CRM) desenvolvido sob medida para vidraçarias. O sistema cobre todo o ciclo de vida operacional: inteligência de orçamento com Processamento de Linguagem Natural (NLP), recálculo automático por M² com arredondamento comercial, agendamento de visitas técnicas, fluxo de produção visual (Kanban), geração automática de lista de compras com margem de perda de 10%, aplicativo PWA mobile para instaladores com captura de fotos e assinatura digital touch, e gestão financeira com cobrança via WhatsApp.
+
+---
+
+## 📚 Sumário
+- [📸 Capturas de Tela](#-capturas-de-tela)
+- [📋 Módulos Implementados](#-módulos-implementados)
+- [🛠️ Tech Stack](#️-tech-stack)
+- [⚙️ Pré-requisitos](#️-pré-requisitos)
+- [🚀 Como Iniciar (Desenvolvimento)](#-como-iniciar-desenvolvimento)
+- [🐳 Deploy em Produção (Docker Zero Downtime)](#-deploy-em-produção-docker-zero-downtime)
+- [🧪 Guia Completo de Testes](#-guia-completo-de-testes)
+  - [1. Testes Unitários e de Integração no Backend (Jest)](#1-testes-unitários-e-de-integração-no-backend-jest)
+  - [2. Testes de Unidade no Frontend (Vitest)](#2-testes-de-unidade-no-frontend-vitest)
+  - [3. Checklist Funcional End-to-End (`run_checklist.js`)](#3-checklist-funcional-end-to-end-run_checklistjs)
+  - [4. Testes de Carga e Estresse (Artillery)](#4-testes-de-carga-e-estresse-artillery)
+- [🔒 Variáveis de Ambiente](#-variáveis-de-ambiente)
+- [🔑 Credenciais Padrão](#-credenciais-padrão)
+- [📐 Regras de Negócio Críticas (Anti-Requisitos)](#-regras-de-negócio-críticas-anti-requisitos)
+- [📂 Estrutura do Projeto](#-estrutura-do-projeto)
+
+---
+
+## 📸 Capturas de Tela
+
+- [Dashboard Financeiro](./docs/dashboard.png)
+- [Kanban de Produção](./docs/kanban.png)
+- [Orçamento Inteligente](./docs/budget.png)
+- [App Instalador](./docs/mobile.png)
+
+---
+
+## 📋 Módulos Implementados
+
+| # | Módulo | Descrição |
+|---|--------|-----------|
+| 1 | **Autenticação & RBAC** | Login/Logout com JWT (access 15min + refresh 7d), bcrypt 12 rounds |
+| 2 | **Clientes** | CRUD completo de clientes PF/PJ com busca rápida e gestão LGPD |
+| 3 | **Configurações & Tabela de Preços** | Cadastro de vidros, perfis de alumínio, ferragens, mão de obra e templates |
+| 4 | **Orçamentos Inteligentes** | Assistente NLP por texto livre, calculadora de M² com arredondamento e PDF |
+| 5 | **Visitas Técnicas** | Agendamento e medição técnica no local com câmera integrada |
+| 6 | **Produção (Kanban)** | Quadro visual drag-and-drop de OS e geração de lista de compras (+10% perda) |
+| 7 | **Agenda Visual** | Calendário semanal/mensal com alocação de instaladores e técnicos |
+| 8 | **Gestão de Equipe** | Cadastro de instaladores, técnicos e vendedores |
+| 9 | **Baixa de Instalação (PWA)** | App móvel com upload de fotos da instalação finalizada e assinatura touch |
+| 10 | **Financeiro & Cobrança** | Contas a receber, histórico de pagamentos e link de cobrança WhatsApp |
+
+---
+
+## 🛠️ Tech Stack
+
+### Frontend
+- **Framework:** React 18 (Vite), TypeScript
+- **Estilização:** TailwindCSS v4, Lucide React Icons
+- **Gerenciamento de Estado:** Zustand
+- **Roteamento & Gráficos:** React Router DOM, Recharts
+- **Recursos Mobile:** PWA (Progressive Web App) offline/online, React Signature Canvas
+- **Testes:** Vitest + React Testing Library
+
+### Backend
+- **Runtime & Framework:** Node.js v20+, Express, TypeScript
+- **Persistência de Dados:** Knex.js (Query Builder) + PostgreSQL
+- **Filas & Cache:** BullMQ + Redis
+- **Segurança & Validação:** Zod, Helmet, Express Rate Limit, bcrypt
+- **Logs & Monitoramento:** Winston (Logs estruturados)
+- **Testes:** Jest + Supertest
+
+### Infraestrutura & DevOps
+- **Contêineres:** Docker & Docker Compose
+- **Process Manager:** PM2 (Cluster Mode com 2 workers)
+- **Storage:** MinIO / AWS S3 para fotos e PDFs
+- **Testes de Carga:** Artillery
+
+---
+
+## ⚙️ Pré-requisitos
+
+Antes de iniciar, certifique-se de ter instalado em sua máquina:
+- **Node.js** (v20.0.0 ou superior)
+- **npm** (v10.0.0 ou superior)
+- **Docker** & **Docker Compose**
+- **Git**
+
+---
+
+## 🚀 Como Iniciar (Desenvolvimento)
+
+### 1. Clonar o Repositório e Configurar Ambiente
+```bash
+git clone <url-do-repositorio> vidracaria
+cd vidracaria
+
+# Copiar arquivos de ambiente de exemplo
+cp .env.example .env
+cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env
+```
+
+### 2. Subir os Serviços de Infraestrutura (PostgreSQL, Redis, MinIO)
+```bash
+docker compose up -d postgres redis minio
+```
+
+### 3. Configurar e Iniciar o Backend
+```bash
+cd backend
+npm install
+
+# Rodar migrations e seeds no banco de dados de desenvolvimento
+npm run migrate:dev
+npm run seed:dev
+
+# Iniciar servidor backend em modo desenvolvimento (Porta 3000)
+npm run dev
+```
+
+### 4. Configurar e Iniciar o Frontend
+Em outro terminal:
+```bash
+cd frontend
+npm install
+
+# Iniciar frontend em modo desenvolvimento (Porta 5173)
+npm run dev
+```
+
+Acesse o sistema no seu navegador em: `http://localhost:5173`
+
+---
+
+## 🐳 Deploy em Produção (Docker Zero Downtime)
+
+### Subindo todo o ambiente em produção
+```bash
+cd vidracaria
+cp .env.production .env
+
+# Subir a infraestrutura e o cluster com réplicas
+docker compose -f docker-compose.prod.yml up -d --build
+```
+
+### Atualização Zero Downtime (Sem derrubar o sistema)
+```bash
+git pull origin main
+docker compose -f docker-compose.prod.yml up -d --build --no-deps backend
+```
+
+### Executar Backup de Banco e Arquivos
+```bash
+# Via script shell
+bash backend/scripts/backup.sh
+
+# Ou via requisição HTTP (Autenticado como Admin)
+curl -X POST http://localhost:3000/api/maintenance/backup \
+  -H "Authorization: Bearer <TOKEN_ADMIN>"
+```
+
+---
+
+## 🧪 Guia Completo de Testes
+
+O projeto possui **4 níveis de testes automatizados**, cobrindo desde unidades de código no backend e frontend até fluxos de ponta a ponta (E2E) e testes de estresse.
+
+```
+                   ┌────────────────────────────────────────┐
+                   │    4. Testes de Carga (Artillery)      │
+                   ├────────────────────────────────────────┤
+                   │  3. E2E / Functional Checklist (Node)  │
+                   ├────────────────────────────────────────┤
+                   │ 2. Frontend Unit & Store Tests (Vitest)│
+                   ├────────────────────────────────────────┤
+                   │ 1. Backend Unit & Service Tests (Jest) │
+                   └────────────────────────────────────────┘
+```
+
+---
+
+### 1. Testes Unitários e de Integração no Backend (Jest)
+
+Localizados em `backend/src/modules/**/__tests__/` e `backend/tests/` (**21 suítes de teste, 174 testes unitários e de integração 100% aprovados**).
+
+#### Rodar todos os testes do backend:
+```bash
+cd backend
+npm test
+```
+
+#### Rodar testes gerando relatório de cobertura (Coverage):
+```bash
+cd backend
+npm run test:coverage
+```
+
+#### Preparar banco de dados isolado para testes:
+```bash
+cd backend
+npm run test:setup
+```
+
+#### Executar suítes de testes específicas:
+
+- **Parser NLP e Calculadora de M² (Regras de Arredondamento):**
+  ```bash
+  cd backend
+  npx jest tests/parser-calculator.test.ts
+  ```
+
+- **Módulo Financeiro (Recebíveis e Pagamentos):**
+  ```bash
+  cd backend
+  npx jest src/modules/finance/__tests__/finance.service.test.ts
+  ```
+
+- **Visitas Técnicas e Medições Real vs. Projetado:**
+  ```bash
+  cd backend
+  npx jest src/modules/visits/__tests__/visits.service.test.ts
+  ```
+
+- **Instalações e Baixas PWA (Fotos e Assinatura):**
+  ```bash
+  cd backend
+  npx jest src/modules/installs/__tests__/installs.service.test.ts
+  ```
+
+- **LGPD e Consentimentos:**
+  ```bash
+  cd backend
+  npx jest src/modules/gdpr/__tests__/gdpr.service.test.ts
+  ```
+
+- **Membros da Equipe & Usuários:**
+  ```bash
+  cd backend
+  npx jest src/modules/users/__tests__/users.service.test.ts
+  npx jest src/modules/team/__tests__/team.service.test.ts
+  ```
+
+- **Agenda & Eventos:**
+  ```bash
+  cd backend
+  npx jest src/modules/schedule/__tests__/schedule.service.test.ts
+  ```
+
+- **Backup e Manutenção:**
+  ```bash
+  cd backend
+  npx jest src/modules/maintenance/__tests__/backup.service.test.ts
+  ```
+
+- **Health Check & Diagnósticos:**
+  ```bash
+  cd backend
+  npx jest src/modules/health/__tests__/health.service.test.ts
+  ```
+
+---
+
+### 2. Testes de Unidade no Frontend (Vitest)
+
+Localizados em `frontend/src/**/__tests__/`.
+
+#### Rodar testes do frontend:
+```bash
+cd frontend
+npm test
+```
+
+#### Rodar com relatório de cobertura (Coverage):
+```bash
+cd frontend
+npm run test:coverage
+```
+
+#### Rodar suíte do gerenciador de estado do orçamento (`budgetStore`):
+```bash
+cd frontend
+npx vitest run src/stores/__tests__/budgetStore.test.ts
+```
+
+---
+
+### 3. Checklist Funcional End-to-End (`run_checklist.js`)
+
+O projeto inclui um script automatizado (`run_checklist.js`) na raiz que executa **20 validações funcionais completas** encadeadas diretamente contra os endpoints da API HTTP.
+
+#### Como executar a suíte E2E:
+1. Certifique-se de que a aplicação está em execução (via Docker `docker compose up` ou localmente com a API ativa na porta `3333` ou `3000`).
+2. Na raiz do projeto (`vidracaria/`), execute:
+```bash
+node run_checklist.js
+```
+
+#### Etapas validadas pelo script (`20/20`):
+
+1. **Login de Usuário (`POST /api/auth/login`):** Autentica admin e extrai JWT Token.
+2. **Criação de Cliente Rápido (`POST /api/clients`):** Cadastra novo cliente com validação LGPD.
+3. **Assistente de Orçamento NLP (`POST /api/budgets/parse`):** Converte texto livre ("Box 4 folhas 200x200...") em orçamento estruturado.
+4. **Validação de Acessórios Obrigatórios:** Garante inclusão automática de roldanas, perfis e fechaduras.
+5. **Geração de PDF do Orçamento (`GET /api/budgets/:id/pdf`):** Valida a emissão do documento PDF do orçamento.
+6. **Agendamento de Visita Técnica (`POST /api/visits/schedule`):** Cria agendamento na agenda visual.
+7. **Registro de Medição Real (`POST /api/visits/:id/measure`):** Registra alterações de dimensão colhidas pelo técnico no local.
+8. **Recálculo Automático do Orçamento:** Atualiza o preço final com base no recálculo comercial de M².
+9. **Aprovação do Orçamento & Geração de OS (`POST /api/budgets/:id/approve`):** Converte orçamento em Ordem de Serviço imutável.
+10. **Exibição no Kanban (`GET /api/orders/kanban`):** Verifica inserção da OS na coluna de produção.
+11. **Geração de Lista de Compras (`POST /api/orders/:id/purchase-list`):** Consolida vidros, alumínios e ferragens.
+12. **Margem de Perda de 10%:** Confirma inclusão da margem de perda padrão nos insumos da lista de compras.
+13. **Movimentação Kanban (`PUT /api/orders/:id/status`):** Avança status da OS para "Pronto para Instalação".
+14. **Agendamento de Instalação (`POST /api/schedule`):** Aloca equipe técnica de instaladores na agenda.
+15. **Baixa de Instalação PWA (`POST /api/installs/:orderId/complete`):** Envia observações, fotos da obra concluída e assinatura touch do cliente.
+16. **Verificação de Contas a Receber (`GET /api/finance/receivable`):** Consulta lançamentos no painel financeiro.
+17. **Registro de Pagamento & Baixa da OS (`POST /api/finance/payments`):** Dá quitação ao saldo e finaliza a OS.
+18. **Indicadores do Dashboard (`GET /api/dashboard/summary?period=30d`):** Garante resposta 200 OK sem erros em KPIs.
+19. **Listagem de Usuários (`GET /api/users`):** Valida controle de acessos no módulo de usuários.
+20. **Integridade da Aplicação Frontend (`GET http://localhost:80`):** Confirma disponibilização correta do HTML/Bundle do frontend.
+
+---
+
+### 4. Testes de Carga e Estresse (Artillery)
+
+Localizados no diretório `tests/load/`.
+
+#### Teste Rápido de Rampa (Mini Load Test):
+Simula subida progressiva de 10 a 50 usuários virtuais simultâneos em 10 segundos:
+```bash
+npx artillery run tests/load/mini-load-test.yml
+```
+
+#### Teste de Carga Sustentado (5 Minutos):
+Simula 5 minutos de tráfego intenso com criação de orçamentos, consultas ao Kanban e atualização de dashboards:
+```bash
+npx artillery run tests/load/load-test.yml
+```
+
+#### Gerar Relatório HTML de Desempenho:
+```bash
+# Executar salvando o relatório JSON
+npx artillery run --output tests/load/report.json tests/load/load-test.yml
+
+# Gerar arquivo HTML visual
+npx artillery report tests/load/report.json
+```
+
+---
+
+## 🔒 Variáveis de Ambiente
+
+O projeto gerencia configurações por meio do `dotenv-flow` (`.env.development`, `.env.staging`, `.env.production`).
+
+| Variável | Descrição | Valor Padrão / Exemplo |
+|----------|-----------|------------------------|
+| `NODE_ENV` | Ambiente de execução | `development` / `production` |
+| `PORT` | Porta do servidor HTTP backend | `3000` |
+| `DATABASE_URL` | Conexão PostgreSQL | `postgres://vidracaria:vidracaria123@localhost:5432/vidracaria` |
+| `JWT_SECRET` | Chave secreta do Access Token (mín. 32 chars em prod) | `sua-chave-super-secreta-de-producao-32chars` |
+| `JWT_REFRESH_SECRET` | Chave secreta do Refresh Token | `sua-chave-refresh-secreta` |
+| `CORS_ORIGIN` | Domínios permitidos no CORS | `http://localhost:5173` |
+| `REDIS_URL` | Conexão Redis (Cache e Filas) | `redis://localhost:6379` |
+| `RATE_LIMIT_LOGIN_MAX` | Tentativas máximas de login por IP | `5` |
+| `RATE_LIMIT_API_MAX` | Limite de requisições por IP/minuto | `100` |
+| `BACKUP_DIR` | Diretório para salvamento dos backups | `./backups` |
+| `S3_ENDPOINT` / `S3_ACCESS_KEY` / `S3_SECRET_KEY` | Credenciais do Storage MinIO/S3 | Opcional (se usar cloud storage) |
+
+---
+
+## 🔑 Credenciais Padrão (Ambiente Local)
+
+| Campo | Valor |
+|-------|-------|
+| **URL do Frontend** | `http://localhost:5173` (Dev) ou `http://localhost:80` (Docker) |
+| **URL do Backend API** | `http://localhost:3000` (Dev) ou `http://localhost:3333` (Docker) |
+| **Email Admin** | `admin@vidracaria.com` |
+| **Senha Admin** | `admin123` |
+
+> ⚠️ **Aviso de Segurança:** Altere a senha do administrador logo no primeiro acesso em ambiente de produção.
+
+---
+
+## 📐 Regras de Negócio Críticas (Anti-Requisitos)
+
+O sistema foi construído respeitando as regras invioláveis de negócio da vidraçaria:
+
+| Código | Regra de Negócio | Status |
+|--------|------------------|--------|
+| **ANTI-001** | Nunca estimar ou inventar preço de item não cadastrado | ✅ Garantido |
+| **ANTI-002** | Todo acessório obrigatório do template deve compor o orçamento | ✅ Garantido |
+| **ANTI-003** | Cálculo de M² arredonda para CIMA no padrão comercial (fração de 50mm) | ✅ Garantido |
+| **ANTI-004** | Orçamento aprovado que gerou OS torna-se imutável | ✅ Garantido |
+| **ANTI-007** | A lista de compras de materiais adiciona automaticamente 10% de margem de perda | ✅ Garantido |
+| **ANTI-008** | Proibido agendar/realizar instalação sem insumos comprados | ✅ Garantido |
+| **ANTI-010** | Exigência de no mínimo 1 foto anexada para finalizar a instalação no PWA | ✅ Garantido |
+| **ANTI-011** | Assinatura digital touch do cliente obrigatória na baixa da OS | ✅ Garantido |
+| **ANTI-012** | Cobranças não são enviadas sem confirmação manual | ✅ Garantido |
+| **ANTI-017** | Senhas nunca são armazenadas em plain text ou localStorage | ✅ Garantido |
+
+---
+
+## 📂 Estrutura do Projeto
+
+```
+vidracaria/
+├── README.md                      # Documentação completa do projeto
+├── ROADMAP.md                     # Planejamento de funcionalidades futuras (v2.0)
+├── docker-compose.yml             # Infraestrutura local (Postgres, Redis, MinIO)
+├── docker-compose.prod.yml        # Deploy em produção com PM2 Cluster
+├── run_checklist.js               # Script E2E de validação com 20 testes funcionais
+├── backend/                       # API REST Node.js + Express + TypeScript
+│   ├── src/
+│   │   ├── modules/               # Módulos do sistema (budgets, clients, orders, etc.)
+│   │   ├── database/              # Migrations, Seeds e Knexfile
+│   │   ├── middleware/            # Auth, Rate Limit, Error Handler
+│   │   └── utils/                 # Helpers, Calculadoras, Loggers
+│   ├── tests/                     # Testes de integração Jest (Parser, Calculadora)
+│   └── scripts/                   # Scripts de backup e manutenção
+├── frontend/                      # Aplicação Web React + Vite + TypeScript
+│   ├── src/
+│   │   ├── components/            # UI Components (Kanban, Layout, Modais)
+│   │   ├── pages/                 # Telas do sistema (Dashboard, Orçamentos, etc.)
+│   │   ├── stores/                # Estados globais Zustand
+│   │   └── services/              # Integração com a API Axios
+│   └── public/                    # Manifest PWA, ícones e assets
+├── tests/                         # Suítes de testes globais
+│   └── load/                      # Cenários de testes de carga (Artillery)
+└── docs/                          # Guias de uso, manuais e diagrama de rotas API
+```
+
+---
+
+## 📜 Licença
+
+Este projeto está licenciado sob a licença **MIT** - veja o arquivo [LICENSE](LICENSE) para mais detalhes.

@@ -1,0 +1,38 @@
+config:
+  target: "http://localhost:3333/api"
+  phases:
+    - duration: 10 # 10 seconds
+      arrivalRate: 10
+      rampTo: 50
+      name: "Ramp up to 50 users"
+  defaults:
+    headers:
+      Authorization: "Bearer DUMMY_TOKEN_FOR_TESTS"
+      Content-Type: "application/json"
+
+scenarios:
+  - name: "Cenário 1: Criar orçamentos via parsing"
+    weight: 5
+    flow:
+      - post:
+          url: "/budgets/parse"
+          json:
+            client_id: "f3501fee-7ed2-47ff-8325-fbb3c7e85985"
+            text: "Quero um box de correr incolor 1900x1200 com aluminio preto"
+          capture:
+            - json: "$.budget.id"
+              as: "budgetId"
+
+  - name: "Cenário 2: Visualizar Kanban de Produção"
+    weight: 2
+    flow:
+      - get:
+          url: "/budgets?status=APROVADO_OS_GERADA"
+
+  - name: "Cenário 3: Dashboard e Home"
+    weight: 3
+    flow:
+      - get:
+          url: "/dashboard/summary?period=30d"
+      - get:
+          url: "/dashboard/revenue-chart"

@@ -1,0 +1,103 @@
+import express, { Request, Response, NextFunction } from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
+import { env } from './config/env';
+import { errorHandler } from './middleware/errorHandler';
+import authRoutes from './modules/auth/auth.routes';
+import clientRoutes from './modules/clients/clients.routes';
+import configRoutes from './modules/config/config.routes';
+import budgetRoutes from './modules/budgets/budgets.routes';
+import visitsRoutes from './modules/visits/visits.routes';
+import ordersRoutes from './modules/orders/orders.routes';
+import teamRoutes from './modules/team/team.routes';
+import scheduleRoutes from './modules/schedule/schedule.routes';
+import installsRoutes from './modules/installs/installs.routes';
+import financeRoutes from './modules/finance/finance.routes';
+import maintenanceRoutes from './modules/maintenance/backup.routes';
+import healthRoutes from './modules/health/health.routes';
+import auditRoutes from './modules/audit/audit.routes';
+import gdprRoutes from './modules/gdpr/gdpr.routes';
+import usersRoutes from './modules/users/users.routes';
+import dashboardRoutes from './modules/dashboard/dashboard.routes';
+import { healthMetrics } from './modules/health/health.metrics';
+import { requestLogger } from './middleware/requestLogger';
+import { apiRateLimiter } from './middleware/rateLimit';
+
+const app = express();
+
+// Middleware pipeline
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'"],
+      styleSrc: ["'self'", "'unsafe-inline'"], // unsafe-inline often needed for react/tailwind
+      imgSrc: ["'self'", "data:", "blob:", "https://*.s3.amazonaws.com", env.STORAGE_ENDPOINT || "http://localhost:9000"],
+      connectSrc: ["'self'", "https://api.whatsapp.com", "https://wa.me"],
+      frameSrc: ["'self'"],
+    },
+  },
+  crossOriginEmbedderPolicy: true,
+  crossOriginOpenerPolicy: true,
+  crossOriginResourcePolicy: { policy: "cross-origin" },
+}));
+// Permissões de features
+app.use((req, res, next) => {
+  res.setHeader('Permissions-Policy', 'camera=(self), geolocation=(self)');
+  next();
+});
+app.use(cors({
+  origin: env.CORS_ORIGIN ? env.CORS_ORIGIN.split(',') : 'http://localhost:5173',
+  credentials: true // necessary to send/receive cookies
+}));
+import path from 'path';
+import fs from 'fs';
+
+const uploadsDir = path.join(process.cwd(), 'uploads');
+if (!fs.existsSync(uploadsDir)) {
+  fs.mkdirSync(uploadsDir, { recursive: true });
+}
+
+app.use(express.json());
+app.use(cookieParser());
+app.use('/uploads', express.static(uploadsDir));
+app.use(requestLogger);
+
+// Global Metrics Middleware
+app.use((req: Request, res: Response, next: NextFunction) => {
+  const start = Date.now();
+  res.on('finish', () => {
+    const duration = Date.now() - start;
+    healthMetrics.recordRequest(duration, res.statusCode);
+  });
+  next();
+});
+
+// Health Routes
+app.use('/health', healthRoutes);
+
+// General Rate Limiter for all /api routes
+app.use('/api', apiRateLimiter);
+
+// Routes
+app.use('/api/auth', authRoutes);
+app.use('/api/audit', auditRoutes);
+app.use('/api/gdpr', gdprRoutes);
+app.use('/api/users', usersRoutes);
+app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/clients', clientRoutes);
+app.use('/api/config', configRoutes);
+app.use('/api/budgets', budgetRoutes);
+app.use('/api/visits', visitsRoutes);
+app.use('/api/orders', ordersRoutes);
+app.use('/api/team', teamRoutes);
+app.use('/api/schedule', scheduleRoutes);
+app.use('/api/installs', installsRoutes);
+app.use('/api/finance', financeRoutes);
+app.use('/api/maintenance', maintenanceRoutes);
+
+// Global error handler
+app.use(errorHandler);
+
+export default app;

@@ -1,0 +1,1763 @@
+--- PAGE 1 ---
+WIREFRAME DESCRITIVO DAS
+TELAS PRINCIPAIS
+Guia Técnico para Implementação de Sistema de Vidraçaria
+Sumário
+1. Instruções Gerais
+2. Tela 1: Assistente de Orçamento Inteligente
+3. Tela 2: Pré-visualização do Orçamento
+4. Tela 3: Edição Manual do Orçamento
+5. Tela 4: Agenda de Instalações e Visitas
+6. Tela 5: Baixa de Instalação (Mobile)
+7. Tela 6: Quadro Kanban de Produção
+8. Tela 7: Contas a Receber
+9. Tela 8: Configurações
+10. Tela 9: Ficha do Cliente
+11. Tela 10: Login / Onboarding
+Instruções para o Claude Code
+Este documento descreve cada tela principal do sistema com nível de detalhe
+suficiente para implementação direta. Cada wireframe inclui: layout visual
+(representado em ASCII/UTF-8), componentes com seus tipos e propriedades,
+interações, validações, responsividade (desktop e mobile) e estado vazio. As telas
+seguem o padrão de cores e componentes do Tailwind CSS (assumindo stack web
+moderna), mas são agnósticas de framework.
+TELA 1: ASSISTENTE DE ORÇAMENTO INTELIGENTE
+1.1 Identificação
+● Nome da Tela: NovoOrcamento
+● Rota sugerida: /orcamentos/novo
+● HU Correspondente: HU-ORC-003
+● Permissão: Vidraceiro (admin), Auxiliar administrativo
+--- PAGE 2 ---
+1.2 Layout Desktop (1440x900)
+text
+┌────────────────────────────────────────────────────────────────────────────
+──┐
+│ [LOGO] Vidraçaria Nome 🔔 [Sino] 👤 [Avatar] [Sair]
+│
+├────────────────────────────────────────────────────────────────────────────
+──┤
+│ 📋 Orçamentos │ 👥 Clientes │ 📅 Agenda │ 📦 Produção │ 💰
+Financeiro │
+├────────────────────────────────────────────────────────────────────────────
+──┤
+│
+│
+│ ┌─ NOVO ORÇAMENTO ──────────────────────────────────────────────────────┐
+│
+│ │
+│ │
+│ │ Cliente: [🔍 Buscar cliente existente... ▼] [+ Novo]
+│ │
+│ │
+│ │
+│ │ ┌──────────────────────────────────────────────────────────────────┐ │
+│
+│ │ │ │
+│ │
+│ │ │ Descreva o que o cliente precisa: │
+│ │
+│ │ │ │
+│ │
+│ │ │ ┌────────────────────────────────────────────────────────────┐ │ │
+│
+│ │ │ │ │ │ │
+│
+│ │ │ │ Box de correr 4 folhas 200x200 temperado 8mm │ │ │
+│
+│ │ │ │ com kit box e instalação. │ │ │
+│
+│ │ │ │ Cliente: João Silva │ │ │
+│
+│ │ │ │ │ │ │
+│
+│ │ │ └────────────────────────────────────────────────────────────┘ │ │
+│
+--- PAGE 3 ---
+│ │ │ │
+│ │
+│ │ │ 💡 Exemplos: │ │
+│
+│ │ │ • "Janela 4 folhas 250x240 temperado 8mm com cantoneira" │ │
+│
+│ │ │ • "Box de canto 90x90 com vidro verde 8mm + instalação" │ │
+│
+│ │ │ • "Espelho 150x200 com moldura prata" │ │
+│
+│ │ │ │
+│ │
+│ │ └──────────────────────────────────────────────────────────────────┘ │
+│
+│ │
+│ │
+│ │ ⚙ Configurações do Orçamento:
+│ │
+│ │ Validade: [7 dias ▼] Condição Padrão: [50% Entrada / 50% Saldo ▼]
+│ │
+│ │
+│ │
+│ │ ┌──────────────────────────────────────────────────────────────┐ │
+│
+│ │ │ [⚡ GERAR ORÇAMENTO] │
+│ │
+│ │ └──────────────────────────────────────────────────────────────┘ │
+│
+│ │
+│ │
+│ └────────────────────────────────────────────────────────────────────────┘
+│
+│
+│
+│ ┌─ ÚLTIMOS ORÇAMENTOS ──────────────────────────────────────────────────┐
+│
+│ │ #0158 - João Silva - Box 4F - R$ 2.844 - Aguardando Aprovação │
+│
+│ │ #0157 - Maria Souza - Janela - R$ 1.890 - Em Elaboração
+│ │
+│ │ #0156 - Construtora ABC - Fachada - R$ 22.000 - OS Gerada
+│ │
+│ └────────────────────────────────────────────────────────────────────────┘
+│
+│
+│
+--- PAGE 4 ---
+└────────────────────────────────────────────────────────────────────────────
+──┘
+1.3 Layout Mobile (375x812)
+text
+┌─────────────────────────┐
+│ ☰ NOVO ORÇAMENTO ✕ │
+├─────────────────────────┤
+│ │
+│ Cliente │
+│ ┌─────────────────────┐ │
+│ │ 🔍 Buscar cliente... │ │
+│ └─────────────────────┘ │
+│ [+ Novo cliente rápido] │
+│ │
+│ O que o cliente precisa?│
+│ ┌─────────────────────┐ │
+│ │ │ │
+│ │ Box de correr 4 │ │
+│ │ folhas 200x200 │ │
+│ │ temperado 8mm com │ │
+│ │ kit box e │ │
+│ │ instalação. │ │
+│ │ Cliente: João Silva │ │
+│ │ │ │
+│ └─────────────────────┘ │
+│ │
+│ Validade: [7 dias ▼] │
+│ Condição: [50/50 ▼] │
+│ │
+│ ┌─────────────────────┐ │
+│ │ ⚡ GERAR ORÇAMENTO │ │
+│ └─────────────────────┘ │
+│ │
+│ ÚLTIMOS: │
+│ #0158 - João S. - R$2.8K│
+│ #0157 - Maria S. - R$1.9│
+│ │
+│
+[🏠] [📋] [➕] [📅] [💰]│
+└─────────────────────────┘
+--- PAGE 5 ---
+1.4 Componentes e Propriedades
+ID Tipo Descrição Propriedades
+cliente-select Combobox Buscar cliente searchable,
+com busca existente por nome placeholder="Busc
+ou telefone ar cliente...",
+minChars=2,
+dropdown com
+avatar + nome +
+telefone
+cliente-new-btn Button Abre modal de onClick=abrirModa
+secondary cadastro rápido lCadastroRapido
+descricao-texta Textarea Campo principal de rows=4,
+rea entrada do placeholder="Desc
+assistente reva o que o
+cliente
+precisa...",
+maxLength=1000,
+autoFocus
+exemplos-sugest Text Exibe exemplos de fontSize=small,
+ao informativo entrada válida color=muted
+validade-select Select Prazo de validade options=[3, 5, 7,
+do orçamento 10, 15, 30 dias],
+defaultValue=7
+--- PAGE 6 ---
+condicao-select Select Condição de options=[50/50,
+pagamento padrão 30/70, À Vista,
+Faturado 30d,
+Faturado 60d,
+Personalizado],
+defaultValue=50/5
+0
+gerar-btn Button primary Dispara o parser e size=large,
+cálculo icon=⚡,
+onClick=processar
+Orcamento
+ultimos-list List Últimos 5 clickable, cada
+orçamentos do item linka para
+cliente selecionado /orcamentos/:id
+cadastro-rapido Modal Modal de cadastro trigger=cliente-n
+-modal rápido inline ew-btn,
+fields=[nome,
+telefone]
+1.5 Estados da Tela
+Estado 1: Vazio (sem cliente selecionado)
+● Combobox de cliente com placeholder "Buscar cliente existente..."
+● Botão "+ Novo" visível ao lado.
+● Últimos orçamentos mostra os 5 mais recentes da empresa (qualquer
+cliente).
+Estado 2: Cliente selecionado, campo descrição vazio
+● Combobox preenchido com nome do cliente.
+● Últimos orçamentos filtra para o cliente selecionado.
+● Botão "Gerar Orçamento" desabilitado (requer texto).
+--- PAGE 7 ---
+Estado 3: Texto inserido, processando
+● Botão "Gerar Orçamento" habilitado.
+● Ao clicar, botão mostra spinner "⚡ Processando...".
+● Textarea fica readonly durante processamento.
+Estado 4: Ambiguidade (parser parcial)
+● Modal "Complete as Informações" sobrepondo a tela (ver subtela 1.6).
+Estado 5: Sucesso — Orçamento gerado
+● Redireciona para tela de Pré-visualização do Orçamento (Tela 2).
+Estado 6: Erro
+● Toast vermelho no topo: "Erro ao processar. Verifique se há tabelas de preço
+configuradas. [Configurar]".
+1.6 Subtela: Modal de Ambiguidade
+text
+┌──────────────────────────────────────────────────┐
+│ ⚠ COMPLETE AS INFORMAÇÕES │
+│ │
+│ Alguns dados não puderam ser identificados │
+│ automaticamente. Por favor, complete abaixo: │
+│ │
+│ Produto: [Box de Correr 4 Folhas ▼] ✅ │
+│ Largura: [200] cm ✅ │
+│ Altura: [200] cm ✅ │
+│ Vidro: [Temperado 8mm ▼] ✅ │
+│ │
+│ ⚠ Acessórios: Não identificados │
+│ → Usar template padrão "Box de Correr 4 Folhas"?│
+│ (☑ Sim, incluir 4 roldanas, kit, vedação...) │
+│ │
+│ ⚠ Mão de Obra: Não mencionada │
+│ → Incluir instalação? [☐ Sim] │
+│ │
+│ ⚠ Cliente: Não identificado no texto │
+│ → Nome: [______________________________] │
+│ │
+│ [CANCELAR] [CONFIRMAR E GERAR] │
+--- PAGE 8 ---
+└──────────────────────────────────────────────────┘
+Componentes do Modal:
+● Campos preenchidos: ✅ ícone verde, readonly.
+● Campos não preenchidos: ⚠ ícone amarelo, borda amarela, obrigatório.
+● Checkbox "Usar template padrão": default true se template encontrado.
+● Botão Confirmar só habilita quando todos os obrigatórios estão preenchidos.
+1.7 Validações e Mensagens
+● Cliente não selecionado + texto vazio → Botão desabilitado (sem mensagem,
+estado natural).
+● Texto com menos de 10 caracteres → "Descreva com mais detalhes. Ex.: 'Box
+4 folhas 200x200 temperado 8mm'."
+● Nenhuma tabela de preço configurada → "Configure as tabelas de preço
+antes de gerar orçamentos. [Ir para Configurações]".
+● Medida inválida (ex.: "abc x 200") → "Não foi possível interpretar as medidas.
+Use o formato: largura x altura em cm (ex.: 200x200)."
+● Sem template para o tipo de produto → Alerta amarelo: "Nenhum template
+encontrado para [Tipo]. Os acessórios precisarão ser adicionados
+manualmente."
+TELA 2: PRÉ-VISUALIZAÇÃO DO ORÇAMENTO
+2.1 Identificação
+● Nome da Tela: VisualizarOrcamento
+● Rota sugerida: /orcamentos/:id
+● HU Correspondente: HU-ORC-003 (resultado), HU-ORC-004 (edição),
+HU-ORC-005 (PDF e envio)
+2.2 Layout Desktop
+text
+┌────────────────────────────────────────────────────────────────────────────
+──┐
+│ [LOGO] Vidraçaria Nome ← Voltar
+│
+--- PAGE 9 ---
+├────────────────────────────────────────────────────────────────────────────
+──┤
+│
+│
+│ ORÇAMENTO #0158/2026 [EDITAR
+ITENS] │
+│ Status: 🟡 Em Elaboração
+│
+│
+│
+│ ┌─ PRÉ-VISUALIZAÇÃO
+─────────────────────────────────────────────────────┐ │
+│ │
+│ │
+│ │ ┌─────────────────────────┐
+│ │
+│ │ │ [LOGO EMPRESA] │
+│ │
+│ │ │ Vidraçaria Fulano │
+│ │
+│ │ │ CNPJ: XX.XXX/0001-XX │
+│ │
+│ │ │ Tel: (11) 99999-9999 │
+│ │
+│ │ └─────────────────────────┘
+│ │
+│ │
+│ │
+│ │ ┌──────────────────────────────────────────────────────────────────┐ │
+│
+│ │ │ ORÇAMENTO Nº 0158/2026 Data: 09/06/2026 │ │
+│
+│ │ │ Validade: 16/06/2026│
+│ │
+│ │ │ │
+│ │
+│ │ │ Cliente: João Silva │
+│ │
+│ │ │ Telefone: (11) 98888-7777 │
+│ │
+│ │ │ Endereço: Rua das Palmeiras, 450 - Apto 12 │
+│ │
+│ │ │ │
+│ │
+│ │ │ ═══════════════════════════════════════════════════════════════ │ │
+│
+--- PAGE 10 ---
+│ │ │ ITEM QTD UNID. VL.UNIT. VL.TOTAL │ │
+│
+│ │ │ ─────────────────────────────────────────────────────────────── │ │
+│
+│ │ │ VIDRO │ │
+│
+│ │ │ Box de Correr 4 Folhas │ │
+│
+│ │ │ Medidas: 2,00m x 2,00m (4,00m²) │ │
+│
+│ │ │ Temperado 8mm 4,00 m² R$ 380,00 R$ 1.520,00 │ │
+│
+│ │ │ ─────────────────────────────────────────────────────────────── │ │
+│
+│ │ │ ACESSÓRIOS │ │
+│
+│ │ │ Kit Box 4 Folhas 1 un R$ 280,00 R$ 280,00 │ │
+│
+│ │ │ Puxador Cromado 4 un R$ 35,00 R$ 140,00 │ │
+│
+│ │ │ Perfil Inferior Box 1 un R$ 90,00 R$ 90,00 │ │
+│
+│ │ │ Perfil Superior Box 1 un R$ 90,00 R$ 90,00 │ │
+│
+│ │ │ Vedação Fina 8 m R$ 8,00 R$ 64,00 │ │
+│
+│ │ │ Roldana Box Simples 8 un R$ 25,00 R$ 200,00 │ │
+│
+│ │ │ ─────────────────────────────────────────────────────────────── │ │
+│
+│ │ │ MÃO DE OBRA │
+│ │
+│ │ │ Instalação de Box 4,00 m² R$ 120,00 R$ 480,00 │ │
+│
+│ │ │ (Deslocamento incluso) │ │
+│
+│ │ │ ═══════════════════════════════════════════════════════════════ │ │
+│
+│ │ │ TOTAL R$ 2.864,00│ │
+│
+│ │ │ ═══════════════════════════════════════════════════════════════ │ │
+│
+│ │ │ │
+│ │
+│ │ │ Condições de Pagamento: │
+│ │
+--- PAGE 11 ---
+│ │ │ 50% de entrada: R$ 1.432,00 │
+│ │
+│ │ │ 50% após instalação: R$ 1.432,00 │
+│ │
+│ │ │ │
+│ │
+│ │ │ Prazo de execução: 7 dias úteis após aprovação e medição. │ │
+│
+│ │ │ │
+│ │
+│ │ │ Agradecemos a preferência! │
+│ │
+│ │ └──────────────────────────────────────────────────────────────────┘ │
+│
+│ └────────────────────────────────────────────────────────────────────────┘
+│
+│
+│
+│ ┌─ AÇÕES
+────────────────────────────────────────────────────────────────┐ │
+│ │
+│ │
+│ │ [💾 SALVAR RASCUNHO] [📄 GERAR PDF] [📱 ENVIAR WHATSAPP]
+│ │
+│ │
+│ │
+│ │ Após aprovação do cliente:
+│ │
+│ │ [✅ APROVAR E GERAR O.S.] [❌ RECUSAR]
+│ │
+│ └────────────────────────────────────────────────────────────────────────┘
+│
+│
+│
+└────────────────────────────────────────────────────────────────────────────
+──┘
+2.3 Layout Mobile
+text
+┌─────────────────────────┐
+│ ← ORÇAMENTO #0158 ✏ │
+├─────────────────────────┤
+--- PAGE 12 ---
+│ Status: 🟡 Em Elaboração│
+│ │
+│ ┌─────────────────────┐ │
+│ │ [LOGO EMPRESA] │ │
+│ │ Vidraçaria Fulano │ │
+│ │ CNPJ: XX.XXX/0001 │ │
+│ └─────────────────────┘ │
+│ │
+│ Orçamento: #0158/2026 │
+│ Data: 09/06/2026 │
+│ Validade: 16/06/2026 │
+│ │
+│ Cliente: João Silva │
+│ Tel: (11) 98888-7777 │
+│ │
+│ ──── VIDRO ──── │
+│ Box Correr 4F - Temp 8mm│
+│ 4,00m² │
+│ R$ 380/m² = R$ 1.520 │
+│ │
+│ ──── ACESSÓRIOS ──── │
+│ Kit Box 4F 280 │
+│ Puxador Cromado 140 │
+│ Perfil Inf+Sup 180 │
+│ Vedação 8m 64 │
+│ Roldanas (8) 200 │
+│ │
+│ ──── MÃO DE OBRA ──── │
+│ Instalação Box 480 │
+│ │
+│ ═══════════════════ │
+│ TOTAL R$ 2.864,00 │
+│ ═══════════════════ │
+│ │
+│ Entrada: R$ 1.432,00 │
+│ Saldo: R$ 1.432,00 │
+│ │
+│ ┌─────────────────────┐ │
+│ │ 💾 SALVAR RASCUNHO │ │
+│ │ 📄 GERAR PDF │ │
+│ │ 📱 ENVIAR WHATSAPP │ │
+│ │ ✅ APROVAR E GERAR OS│ │
+│ └─────────────────────┘ │
+│ │
+│
+[🏠] [📋] [➕] [📅] [💰]│
+--- PAGE 13 ---
+└─────────────────────────┘
+2.4 Barra de Ações (Fixa no Rodapé - Mobile / Topo - Desktop)
+Botão Ícone Ação Condição de
+Exibição
+Salvar 💾 Salva estado atual, Sempre visível
+Rascunho status "Em
+Elaboração"
+Editar Itens ✏ Abre tela de edição Sempre visível
+manual (Tela 3)
+Gerar PDF 📄 Gera PDF e faz Sempre visível
+download
+Enviar 📱 Abre WhatsApp com Cliente tem telefone
+WhatsApp PDF anexo
+Aprovar e Gerar ✅ Gera OS (Fluxo 4) Medição realizada OU
+OS confirmado que não
+precisa
+Recusar ❌ Status "Recusado", Status != Aprovado e !=
+motivo opcional OS Gerada
+Reenviar 🔄 Reenvia PDF ao cliente Status = Enviado
+--- PAGE 14 ---
+2.5 Estados da Tela
+Estado 1: Em Elaboração
+● Botão "Aprovar e Gerar OS" visível, mas com tooltip: "Recomenda-se realizar a
+medição antes de aprovar."
+● Se não houver medição, alerta sutil amarelo no topo: "⚠ Medição ainda não
+realizada. Clique aqui para agendar visita técnica."
+Estado 2: Aguardando Medição
+● Ações de aprovação desabilitadas.
+● Destaque para botão "Registrar Medição Real" (se medidor no local) ou "Ver
+Agendamento".
+Estado 3: Medição Realizada
+● Exibe badge "Medido em 05/06/2026 por Carlos".
+● Se variação > 5%, exibe banner amarelo: "Medidas reais diferem do projeto
+em 8%. Total alterado de R
+● XparaR
+● XparaR Y."
+● Botão "Aprovar e Gerar OS" totalmente habilitado.
+Estado 4: OS Gerada
+● Orçamento congelado, não editável.
+● Badge verde: "✅ OS #0042 gerada em 09/06/2026".
+● Link para acessar a OS.
+TELA 3: EDIÇÃO MANUAL DO ORÇAMENTO
+3.1 Identificação
+● Nome da Tela: EditarOrcamento
+● Rota sugerida: /orcamentos/:id/editar
+● HU Correspondente: HU-ORC-004
+3.2 Layout Desktop
+text
+--- PAGE 15 ---
+┌────────────────────────────────────────────────────────────────────────────
+──┐
+│ ← Voltar EDITAR ORÇAMENTO #0158/2026 [💾 SALVAR]
+│
+├────────────────────────────────────────────────────────────────────────────
+──┤
+│
+│
+│ ┌─ SEÇÃO 1: VIDRO
+───────────────────────────────────────────────────────┐ │
+│ │
+│ │
+│ │ Produto: [Box de Correr 4 Folhas ▼]
+│ │
+│ │
+│ │
+│ │ ┌──────────────────┬──────────────────┬──────────────────┐ │
+│
+│ │ │ Largura (cm) │ Altura (cm) │ m² (calculado) │
+│ │
+│ │ │ ┌──────────────┐ │ ┌──────────────┐ │ ┌──────────────┐ │ │
+│
+│ │ │ │ 200 │ │ │ 200 │ │ │ 4,00 │ │
+│ │
+│ │ │ └──────────────┘ │ └──────────────┘ │ └──────────────┘ │ │
+│
+│ │ └──────────────────┴──────────────────┴──────────────────┘ │
+│
+│ │
+│ │
+│ │ Tipo de Vidro: [Temperado 8mm ▼]
+│ │
+│ │
+│ │
+│ │ ┌──────────────────┬──────────────────┬──────────────────┐ │
+│
+│ │ │ Preço/m² (R$) │ Qtde (m²) │ Total (R$) │
+│ │
+│ │ │ ┌──────────────┐ │ ┌──────────────┐ │ ┌──────────────┐ │ │
+│
+│ │ │ │ 380,00 │ │ │ 4,00 │ │ │ 1.520,00 │ │
+│ │
+│ │ │ └──────────────┘ │ └──────────────┘ │ └──────────────┘ │ │
+│
+│ │ └──────────────────┴──────────────────┴──────────────────┘ │
+│
+--- PAGE 16 ---
+│ │
+│ │
+│ └────────────────────────────────────────────────────────────────────────┘
+│
+│
+│
+│ ┌─ SEÇÃO 2: ACESSÓRIOS
+──────────────────────────────────────────────────┐ │
+│ │
+│ │
+│ │ ┌──┬─────────────────────┬──────┬────────┬──────────┬────────┬─────┐
+│ │
+│ │ │ │ Acessório │ Qtd │ Unid. │ Vl. Unit. │ Total │ │
+│ │
+│ │ ├──┼─────────────────────┼──────┼────────┼──────────┼────────┼─────┤
+│ │
+│ │ │ │ Kit Box 4 Folhas │ 1 │ un │ 280,00 │ 280,00 │ 🗑 │
+│ │
+│ │ │ │ Puxador Cromado │ 4 │ un │ 35,00 │ 140,00 │ 🗑 │
+│ │
+│ │ │ │ Perfil Inferior │ 1 │ un │ 90,00 │ 90,00 │ 🗑 │
+│ │
+│ │ │ │ Perfil Superior │ 1 │ un │ 90,00 │ 90,00 │ 🗑 │
+│ │
+│ │ │ │ Vedação Fina │ 8 │ m │ 8,00 │ 64,00 │ 🗑 │
+│ │
+│ │ │ │ Roldana Box Simples │ 8 │ un │ 25,00 │ 200,00 │ 🗑 │
+│ │
+│ │ ├──┼─────────────────────┴──────┴────────┴──────────┼────────┼─────┤
+│ │
+│ │ │ │ [+ ADICIONAR ACESSÓRIO] │ │ │
+│ │
+│ │ └──┴────────────────────────────────────────────────┴────────┴─────┘
+│ │
+│ │ Subtotal: R$ 864,00
+│ │
+│ └────────────────────────────────────────────────────────────────────────┘
+│
+│
+│
+│ ┌─ SEÇÃO 3: MÃO DE OBRA
+─────────────────────────────────────────────────┐ │
+│ │
+│ │
+│ │ ☑ Incluir Mão de Obra
+│ │
+--- PAGE 17 ---
+│ │
+│ │
+│ │ Serviço: [Instalação de Box ▼]
+│ │
+│ │ Cobrança: ◎ Por m² ○ Por unidade ○ Valor Fixo
+│ │
+│ │
+│ │
+│ │ ┌──────────────────┬──────────────────┬──────────────────┐ │
+│
+│ │ │ Preço Unit. (R$) │ Quantidade │ Total (R$) │
+│ │
+│ │ │ ┌──────────────┐ │ ┌──────────────┐ │ ┌──────────────┐ │ │
+│
+│ │ │ │ 120,00 │ │ │ 4,00 m² │ │ │ 480,00 │ │
+│ │
+│ │ │ └──────────────┘ │ └──────────────┘ │ └──────────────┘ │ │
+│
+│ │ └──────────────────┴──────────────────┴──────────────────┘ │
+│
+│ │
+│ │
+│ │ Observações da M.O.: [Deslocamento incluso_____________________]
+│ │
+│ └────────────────────────────────────────────────────────────────────────┘
+│
+│
+│
+│ ┌─ SEÇÃO 4: CONDIÇÕES E FINALIZAÇÃO
+─────────────────────────────────────┐ │
+│ │
+│ │
+│ │ ┌──────────────────────────────────────────────────────────────────┐ │
+│
+│ │ │ RESUMO DO ORÇAMENTO │
+│ │
+│ │ │ │
+│ │
+│ │ │ Subtotal Vidro: R$ 1.520,00 │
+│ │
+│ │ │ Subtotal Acessórios: R$ 864,00 │
+│ │
+│ │ │ Subtotal Mão de Obra: R$ 480,00 │
+│ │
+│ │ │ ───────────────────────────────────────────────────────────── │ │
+│
+--- PAGE 18 ---
+│ │ │ Subtotal: R$ 2.864,00 │
+│ │
+│ │ │ Desconto: [0 ] [R$ ▼] ou [0 ]% -R$ 0,00 │ │
+│
+│ │ │ ───────────────────────────────────────────────────────────── │ │
+│
+│ │ │ TOTAL: R$ 2.864,00 │
+│ │
+│ │ │ ═════════════════════════════════════════════════════════════ │ │
+│
+│ │ │ │
+│ │
+│ │ │ Condição de Pagamento: [50% Entrada / 50% Saldo ▼] │
+│ │
+│ │ │ Validade: [7 dias ▼] │
+│ │
+│ │ │ Prazo de Execução: [7 dias úteis após medição____________] │
+│ │
+│ │ │ Observações Gerais: [___________________________________] │
+│ │
+│ │ └──────────────────────────────────────────────────────────────────┘ │
+│
+│ └────────────────────────────────────────────────────────────────────────┘
+│
+│
+│
+│ [CANCELAR] [💾 SALVAR ALTERAÇÕES] [💾 SALVAR E VISUALIZAR]
+│
+│
+│
+└────────────────────────────────────────────────────────────────────────────
+──┘
+3.3 Funcionalidades Interativas
+Seção Vidro:
+● Ao alterar Largura ou Altura → m² = (largura × altura) / 10000,
+arredondado para 2 casas.
+● Ao alterar m² manualmente → trava largura/altura e exibe alerta "Valor de m²
+inserido manualmente. Medidas lineares foram desvinculadas."
+● Ao alterar Tipo de Vidro → preço/m² atualiza automaticamente da tabela de
+preços.
+--- PAGE 19 ---
+● Preço/m² pode ser sobrescrito manualmente (campo fica com borda laranja
+indicando "valor customizado").
+Seção Acessórios:
+● Botão [+ ADICIONAR ACESSÓRIO]:
+○ Abre dropdown com busca da tabela de acessórios (HU-ORC-001,
+Sub-Tabela B).
+○ Ao selecionar, adiciona linha com qtd=1 e valor unitário da tabela.
+● Ícone 🗑 remove a linha (confirmação se qtd > 1).
+● Subtotal atualiza em tempo real a cada alteração de qtd ou valor unitário.
+Seção Mão de Obra:
+● Checkbox "Incluir Mão de Obra": desmarcado = zera a seção e subtotal.
+● Radio de cobrança altera a unidade e o campo "Quantidade":
+○ "Por m²": quantidade = m² do vidro.
+○ "Por unidade": quantidade = 1 (editável).
+○ "Valor Fixo": quantidade = 1, label muda para "Valor Total".
+Seção Resumo:
+● Desconto pode ser R$ ou %. O sistema calcula o outro automaticamente.
+● Total = Subtotal − Desconto. Recalcula em tempo real.
+3.4 Validações
+● Largura e Altura: números positivos, máx 600 cm.
+● Preço/m²: número positivo.
+● Quantidade de acessórios: inteiro positivo.
+● Desconto não pode ser maior que o subtotal (alerta "Desconto maior que o
+valor total").
+● Campos obrigatórios vazios destacados em vermelho ao tentar salvar.
+TELA 4: AGENDA DE INSTALAÇÕES E VISITAS
+4.1 Identificação
+● Nome da Tela: Agenda
+● Rota sugerida: /agenda
+● HU Correspondente: HU-INST-002
+--- PAGE 20 ---
+4.2 Layout Desktop (Visão Semanal)
+text
+┌────────────────────────────────────────────────────────────────────────────
+──┐
+│ [LOGO] Vidraçaria Nome 🔔 [Sino] 👤 [Avatar] [Sair]
+│
+├────────────────────────────────────────────────────────────────────────────
+──┤
+│ 📋 Orçamentos │ 👥 Clientes │ 📅 Agenda │ 📦 Produção │ 💰
+Financeiro │
+├────────────────────────────────────────────────────────────────────────────
+──┤
+│
+│
+│ AGENDA [◀ Semana Anterior] 08 a 14 de Junho, 2026 [Próxima Semana ▶]
+│
+│
+│
+│ Filtros: [Todos os Instaladores ▼] [Todos os Status ▼] [Hoje]
+│
+│
+│
+│
+┌──────┬───────────┬───────────┬───────────┬───────────┬───────────┬─────────
+──┐
+│ │ Hor. │ Seg 08/06 │ Ter 09/06 │ Qua 10/06 │ Qui 11/06 │ Sex 12/06 │ Sáb
+13/06 │
+│
+├──────┼───────────┼───────────┼───────────┼───────────┼───────────┼─────────
+──┤
+│ │ 08h │ │ │ │ │ │
+│
+│ │ │ ┌───────┐ │ │ ┌───────┐ │ │ ┌───────┐ │
+│
+│ │ │ │
+🟢Vis
+│ │ │ │
+🔵Ins
+│ │ │ │
+🔵Ins
+│ │
+│
+│ │ │ │ João │ │ │ │ Maria │ │ │ │ Pedro │ │
+│
+│ │ │ │ Box 4F│ │ │ │ Janela│ │ │ │ Porta │ │
+│
+│ │ │ │09:00 │ │ │ │08:00 │ │ │ │08:00 │ │
+│
+│ │ │ └───────┘ │ │ └───────┘ │ │ └───────┘ │
+│
+--- PAGE 21 ---
+│
+├──────┼───────────┼───────────┼───────────┼───────────┼───────────┼─────────
+──┤
+│ │ 10h │ │ ┌───────┐ │ │ ┌───────┐ │ │
+│
+│ │ │ │ │
+🔵Ins
+│ │ │ │
+🔵Ins
+│ │ │
+│
+│ │ │ │ │ Constr│ │ │ │ Maria │ │ │
+│
+│ │ │ │ │ Fach. │ │ │ │ Janela│ │ │
+│
+│ │ │ │ │10:00 │ │ │ │(cont.)│ │ │
+│
+│ │ │ │ └───────┘ │ │ └───────┘ │ │
+│
+│
+├──────┼───────────┼───────────┼───────────┼───────────┼───────────┼─────────
+──┤
+│ │ 12h │ │ │ │ │ │
+│
+│
+├──────┼───────────┼───────────┼───────────┼───────────┼───────────┼─────────
+──┤
+│ │ 14h │ │ │ ┌───────┐ │ │ │
+│
+│ │ │ │ │ │
+🟡Ins
+│ │ │ │
+│
+│ │ │ │ │ │ Carlos│ │ │ │
+│
+│ │ │ │ │ │ Espelh│ │ │ │
+│
+│ │ │ │ │ │14:00 │ │ │ │
+│
+│ │ │ │ │ └───────┘ │ │ │
+│
+│
+├──────┼───────────┼───────────┼───────────┼───────────┼───────────┼─────────
+──┤
+│ │ 16h │ │ │ │ │ │
+│
+│
+├──────┼───────────┼───────────┼───────────┼───────────┼───────────┼─────────
+──┤
+│ │ 18h │ │ │ │ │ │
+│
+--- PAGE 22 ---
+│
+└──────┴───────────┴───────────┴───────────┴───────────┴───────────┴─────────
+──┘
+│
+│
+│ LEGENDA: 🟢 Visita Técnica 🔵 Instalação 🟡 Instalação (Atrasada)
+│
+│
+│
+│ ┌─ PRÓXIMAS SEM CONFIRMAR ─────────────────────────────────────────────┐
+│
+│ │ #0045 - Ana Costa - Box 2F - Medição Realizada - Agendar Instalação │
+│
+│ │ #0046 - Pedro Alves - Janela - Aguardando Medição - Agendar Visita │
+│
+│ └──────────────────────────────────────────────────────────────────────┘
+│
+│
+│
+└────────────────────────────────────────────────────────────────────────────
+──┘
+4.3 Layout Mobile (Visão de Lista por Dia)
+text
+┌─────────────────────────┐
+│ ☰ AGENDA 📅 │
+├─────────────────────────┤
+│ ◀ 08-14 Junho, 2026 ▶ │
+│ │
+│ Filtro: [Todos ▼] │
+│ │
+│ ┌─── SEG 08/06 ───────┐ │
+│ │ │ │
+│ │ 09:00 🟢 Visita │ │
+│ │ João S. - Box 4F │ │
+│ │ Rua Palmeiras, 450 │ │
+│ │ │ │
+│ └─────────────────────┘ │
+│ │
+│ ┌─── TER 09/06 ───────┐ │
+│ │ │ │
+│ │ 10:00 🔵 Instalação │ │
+--- PAGE 23 ---
+│ │ Construtora ABC │ │
+│ │ Fachada - Torre B │ │
+│ │ │ │
+│ └─────────────────────┘ │
+│ │
+│ ┌─── QUA 10/06 ───────┐ │
+│ │ │ │
+│ │ 08:00 🔵 Instalação │ │
+│ │ Maria S. - Janela │ │
+│ │ │ │
+│ │ 14:00 🟡 Instalação │ │
+│ │ Carlos M. - Espelho │ │
+│ │ ⚠ Atrasada │ │
+│ └─────────────────────┘ │
+│ │
+│ Pendentes: │
+│ #0045 - Ana C. - Box │
+│ #0046 - Pedro A. - Jan │
+│ │
+│ [+] Novo Agendamento │
+│ │
+│
+[🏠] [📋] [📅] [📦] [💰]│
+└─────────────────────────┘
+4.4 Interações com os Cards
+Clique em um card:
+● Abre modal/sidebar com detalhes:
+● text
+┌────────────────────────────────┐
+│ OS #0042 - João Silva │
+│ 🔵 Instalação │
+│ │
+│ Data: Terça, 09/06/2026 │
+│ Horário: 10:00 - 14:00 (4h) │
+│ Instalador: Carlos │
+│ │
+│ Endereço: │
+│ Rua das Palmeiras, 450 │
+│ Apto 12 - São Paulo/SP │
+--- PAGE 24 ---
+│ │
+│ Produto: Box de Correr 4 Folhas│
+│ Status: Pronto para Instalação │
+│ │
+│ [VER OS COMPLETA] │
+│ [INICIAR INSTALAÇÃO] │
+│ [REAGENDAR] │
+│ [NOTIFICAR CLIENTE] │
+● └────────────────────────────────┘
+Drag-and-drop (Desktop):
+● Card pode ser arrastado para outro dia/horário.
+● Ao soltar, confirmação: "Reagendar instalação para [data/hora]? O instalador
+[Nome] tem disponibilidade."
+● Se conflito: "⚠ Choque de horário com [Outra OS]. Deseja manter mesmo
+assim?"
+Criação de novo agendamento:
+● Botão [+] em um slot de horário vazio OU botão "Novo Agendamento" no
+topo.
+● Abre formulário: Tipo (Visita Técnica / Instalação), OS (dropdown de OS
+pendentes), Data/Hora, Instalador, Observações.
+Cores e Significados:
+Cor Tipo Descrição
+🟢 Verde Visita Técnica Agendamento de medição
+🔵 Azul Instalação no Prazo Dentro do prazo previsto
+🟡 Amarelo Instalação Atrasada Passou da data prevista sem
+conclusão
+🟣 Roxo Instalação Concluída Concluída, aguardando
+pagamento
+--- PAGE 25 ---
+⚪ Cinza Concluída e Paga Finalizada, apenas visualização
+TELA 5: BAIXA DE INSTALAÇÃO (MOBILE)
+5.1 Identificação
+● Nome da Tela: BaixaInstalacao
+● Rota sugerida: /os/:id/finalizar
+● HU Correspondente: HU-INST-003
+● Otimizada para: Mobile (uso em campo)
+5.2 Layout (Mobile-First)
+text
+┌─────────────────────────┐
+│ ← FINALIZAR INSTALAÇÃO │
+├─────────────────────────┤
+│ │
+│ OS #0042 │
+│ João Silva │
+│ Box de Correr 4 Folhas │
+│ │
+│ ═══════════════════════ │
+│ │
+│ 📸 FOTOS DO SERVIÇO │
+│ CONCLUÍDO │
+│ │
+│ ┌─────────────────────┐ │
+│ │ │ │
+│ │ Mínimo 1 foto │ │
+│ │ │ │
+│ │ [📷 TIRAR FOTO] │ │
+│ │ │ │
+│ └─────────────────────┘ │
+│ │
+│ Fotos tiradas: (1/5) │
+│ ┌──────┐ ┌──────┐ │
+│ │ │ │ │ │
+│ │ Foto │ │ + │ │
+│ │ 1 │ │ │ │
+│ │ │ │ │ │
+--- PAGE 26 ---
+│ └──────┘ └──────┘ │
+│ │
+│ ═══════════════════════ │
+│ │
+│ ✍ ASSINATURA DO CLIENTE│
+│ │
+│ ┌─────────────────────┐ │
+│ │ │ │
+│ │ │ │
+│ │ (Assine na tela) │ │
+│ │ │ │
+│ │ │ │
+│ │ │ │
+│ └─────────────────────┘ │
+│ ─────────────────────── │
+│ João Silva │
+│ 15/06/2026 16:45 │
+│ │
+│ [🗑 LIMPAR ASSINATURA] │
+│ │
+│ ═══════════════════════ │
+│ │
+│ ☐ Cliente se recusou │
+│ a assinar │
+│ │
+│ ═══════════════════════ │
+│ │
+│ 📝 OBSERVAÇÕES FINAIS │
+│ ┌─────────────────────┐ │
+│ │ │ │
+│ │ │ │
+│ └─────────────────────┘ │
+│ │
+│ ┌─────────────────────┐ │
+│ │ ✅ CONFIRMAR │ │
+│ │ CONCLUSÃO │ │
+│ └─────────────────────┘ │
+│ │
+└─────────────────────────┘
+5.3 Componentes e Validações
+Seção Fotos:
+--- PAGE 27 ---
+● Mínimo 1 foto (obrigatório).
+● Máximo 5 fotos.
+● Botão "Tirar Foto" abre câmera nativa.
+● Cada foto tirada aparece em thumbnail com botão 🗑 para remover.
+● Metadados automáticos: timestamp + geolocalização.
+Seção Assinatura:
+● Canvas HTML5 para assinatura por toque.
+● Botão "Limpar" para refazer.
+● Nome do cliente preenchido automaticamente da OS.
+● Data/Hora automáticos.
+● Checkbox "Cliente se recusou a assinar":
+○ Se marcado → Canvas some, exigência de foto extra (mínimo 2 fotos).
+○ Campo "Motivo da recusa" aparece (opcional).
+Seção Observações:
+● Textarea livre, máx 500 caracteres.
+● Placeholder: "Ex.: Cliente solicitou ajuste na vedação em 7 dias."
+Botão Confirmar:
+● Só habilita se: ≥ 1 foto E (assinatura preenchida OU checkbox "recusou"
+marcado com ≥ 2 fotos).
+● Ao clicar, confirmação: "Finalizar instalação e gerar cobrança do saldo de R$
+X.XXX,00?"
+● Após confirmar: Toast verde "✅ Instalação finalizada com sucesso!" e
+redireciona para OS.
+Modo Offline:
+● Se sem internet, dados são salvos localmente.
+● Ícone de nuvem com ⚠ no topo: "Sem conexão. Dados serão sincronizados
+automaticamente."
+● Fotos armazenadas em cache do navegador.
+TELA 6: QUADRO KANBAN DE PRODUÇÃO
+6.1 Identificação
+● Nome da Tela: ProducaoKanban
+--- PAGE 28 ---
+● Rota sugerida: /producao
+● HU Correspondente: HU-PRO-003
+6.2 Layout Desktop
+text
+┌────────────────────────────────────────────────────────────────────────────
+──┐
+│ [LOGO] Vidraçaria Nome 🔔 [Sino] 👤 [Avatar] [Sair]
+│
+├────────────────────────────────────────────────────────────────────────────
+──┤
+│ 📋 Orçamentos │ 👥 Clientes │ 📅 Agenda │ 📦 Produção │ 💰
+Financeiro │
+├────────────────────────────────────────────────────────────────────────────
+──┤
+│
+│
+│ QUADRO DE PRODUÇÃO [🔍 Buscar
+OS] │
+│
+│
+│ ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐
+│
+│ │ AGUARD. │ │ MATERIAIS│ │EM CORTE /│ │ PRONTO P/│ │ EM │
+│
+│ │ COMPRA │ │COMPRADOS │ │ MONTAGEM │ │INSTALAÇÃO│ │INSTALAÇÃO│
+│
+│ │ (3) │ │ (2) │ │ (1) │ │ (4) │ │ (2) │
+│
+│ ├──────────┤ ├──────────┤ ├──────────┤ ├──────────┤ ├──────────┤
+│
+│ │ │ │ │ │ │ │ │ │ │
+│
+│ │┌──────┐ │ │┌──────┐ │ │┌──────┐ │ │┌──────┐ │ │┌──────┐ │ │
+│ ││ #0042│ │ ││ #0040│ │ ││ #0039│ │ ││ #0038│ │ ││ #0036│ │ │
+│ ││João │ │ ││Constr│ │ ││Maria │ │ ││Carlos│ │ ││Ana │ │ │
+│ ││Box 4F│ │ ││Fach. │ │ ││Janela│ │ ││Espelh│ │ ││Box 2F│ │ │
+│ ││R$2.8K│ │ ││R$22K │ │ ││R$1.9K│ │ ││R$450 │ │ ││R$1.2K│ │ │
+│ ││
+🟢10/06│
+│ ││
+🟢20/06│
+│ ││
+🟡08/06│
+│ ││
+🟢12/06│
+│ ││
+🔴05/06│
+│
+│
+│ │└──────┘ │ │└──────┘ │ │└──────┘ │ │└──────┘ │ │└──────┘ │ │
+│ │ │ │ │ │ │ │ │ │ │
+│
+│ │┌──────┐ │ │┌──────┐ │ │ │ │┌──────┐ │ │┌──────┐ │ │
+--- PAGE 29 ---
+│ ││ #0043│ │ ││ #0041│ │ │ │ ││ #0037│ │ ││ #0035│ │ │
+│ ││Pedro │ │ ││Marta │ │ │ │ ││Tampo │ │ ││Janela│ │ │
+│ ││Porta │ │ ││Sacada│ │ │ │ ││Mesa │ │ ││Reparo│ │ │
+│ ││R$3.1K│ │ ││R$5.4K│ │ │ │ ││R$800 │ │ ││R$250 │ │ │
+│ ││
+🟢15/06│
+│ ││
+🟢18/06│
+│ │ │ ││
+🟢11/06│
+│ ││
+🔴04/06│
+│
+│
+│ │└──────┘ │ │└──────┘ │ │ │ │└──────┘ │ │└──────┘ │ │
+│ │ │ │ │ │ │ │ │ │ │
+│
+│ │┌──────┐ │ │ │ │ │ │┌──────┐ │ │ │
+│
+│ ││ #0044│ │ │ │ │ │ ││ #0034│ │ │ │
+│
+│ ││Imóvel│ │ │ │ │ │ ││Box C │ │ │ │
+│
+│ ││Box 4F│ │ │ │ │ │ ││R$2.1K│ │ │ │
+│
+│ ││R$2.8K│ │ │ │ │ │ ││ 🟢13/06│ │ │ │
+│
+│ ││
+🟢16/06│
+│ │ │ │ │ │└──────┘ │ │ │
+│
+│ │└──────┘ │ │ │ │ │ │ │ │ │
+│
+│ └──────────┘ └──────────┘ └──────────┘ └──────────┘ └──────────┘
+│
+│
+│
+│ ┌──────────┐ ┌──────────┐
+│
+│ │ CONCLUÍDO│ │FINALIZADO│
+│
+│ │ (AGTº PG)│ │ (PAGO) │
+│
+│ │ (1) │ │ (12) │
+│
+│ ├──────────┤ ├──────────┤
+│
+│ │┌──────┐ │ │ (Arquivados -
+│
+│ ││ #0033│ │ │ Ver Histórico)
+│
+│ ││Lucas │ │ │
+│
+│ ││Box 2F│ │ │
+│
+--- PAGE 30 ---
+│ ││R$1.5K│ │ │
+│
+│ ││
+🟢09/06│
+│ │
+│
+│ │└──────┘ │ │
+│
+│ └──────────┘ └──────────┘
+│
+│
+│
+└────────────────────────────────────────────────────────────────────────────
+──┘
+6.3 Layout Mobile (Scroll Horizontal)
+text
+┌─────────────────────────┐
+│ ☰ QUADRO DE PRODUÇÃO │
+├─────────────────────────┤
+│ ◀ Colunas ▶ │
+│ │
+│ ┌── AGUARDANDO ───────┐│
+│ │ ┌─────────────────┐ ││
+│ │ │ #0042 - João │ ││
+│ │ │ Box 4F - R$2.8K │ ││
+│ │ │ 🟢 10/06 │ ││
+│ │ └─────────────────┘ ││
+│ │ ┌─────────────────┐ ││
+│ │ │ #0043 - Pedro │ ││
+│ │ │ Porta - R$3.1K │ ││
+│ │ │ 🟢 15/06 │ ││
+│ │ └─────────────────┘ ││
+│ └─────────────────────┘│
+│ │
+│ ┌── MATERIAIS ────────┐│
+│ │ ┌─────────────────┐ ││
+│ │ │ #0040 - Constr │ ││
+│ │ │ Fachada - R$22K │ ││
+│ │ │ 🟢 20/06 │ ││
+│ │ └─────────────────┘ ││
+│ └─────────────────────┘│
+│ │
+│
+[🏠] [📋] [📅] [📦] [💰]│
+--- PAGE 31 ---
+└─────────────────────────┘
+6.4 Interações com Cards
+Drag-and-drop (Desktop):
+● Card arrastável entre colunas.
+● Ao soltar, confirmação: "Mover OS #XXXX para [Coluna Destino]?"
+● Se move para "Pronto para Instalação", sugere agendar automaticamente.
+Clique no card (Mobile/Desktop):
+● Abre modal com ações rápidas:
+● text
+┌────────────────────────────┐
+│ OS #0042 - João Silva │
+│ Aguardando Compra │
+│ │
+│ Ações: │
+│ [📋 GERAR LISTA DE COMPRAS]│
+│ [📱 ENVIAR AO DISTRIBUIDOR]│
+│ [✅ MARCAR COMO COMPRADO] │
+│ [➡ MOVER PARA...] │
+│ [🔍 VER DETALHES DA OS] │
+● └────────────────────────────┘
+Indicadores de Prazo no Card:
+Cor Significado
+🟢 Verde Dentro do prazo (falta > 2 dias para data prevista)
+🟡 Amarelo Atenção (falta 1-2 dias ou prazo é hoje)
+🔴 Vermelho Atrasado (passou da data prevista)
+Data no Card: Data prevista de instalação (definida na OS).
+--- PAGE 32 ---
+TELA 7: CONTAS A RECEBER (DASHBOARD
+FINANCEIRO)
+7.1 Identificação
+● Nome da Tela: Financeiro
+● Rota sugerida: /financeiro
+● HU Correspondente: HU-FIN-002
+7.2 Layout Desktop
+text
+┌────────────────────────────────────────────────────────────────────────────
+──┐
+│ [LOGO] Vidraçaria Nome 🔔 [Sino] 👤 [Avatar] [Sair]
+│
+├────────────────────────────────────────────────────────────────────────────
+──┤
+│ 📋 Orçamentos │ 👥 Clientes │ 📅 Agenda │ 📦 Produção │ 💰
+Financeiro │
+├────────────────────────────────────────────────────────────────────────────
+──┤
+│
+│
+│ FINANCEIRO - CONTAS A RECEBER
+│
+│
+│
+│ ┌──────────────────┐ ┌──────────────────┐ ┌──────────────────┐
+│
+│ │ 💰 EM ABERTO │ │ 🔴 VENCIDO │ │ 📅 PREVISTO │
+│
+│ │ │ │ │ │ (Próx. 30 dias) │
+│
+│ │ R$ 14.587,00 │ │ R$ 2.350,00 │ │ R$ 28.400,00 │
+│
+│ │ 8 obras │ │ 2 obras │ │ 4 obras │
+│
+│ └──────────────────┘ └──────────────────┘ └──────────────────┘
+│
+│
+│
+--- PAGE 33 ---
+│ Filtros: [Todos os Status ▼] [Período: Últimos 30 dias ▼] [Buscar...]
+│
+│
+│
+│
+┌──┬──────┬───────────┬─────────┬──────────┬────────┬────────┬──────┬──────┐│
+│ │ │ OS │ Cliente │ Serviço │ Data │ Total │ Entrada│
+Saldo│Status││
+│
+├──┼──────┼───────────┼─────────┼──────────┼────────┼────────┼──────┼──────┤│
+│ │ 🔴 │#0038 │Maria Souza│ Janela │ 01/06 │ 2.200 │ 1.100 │1.100
+│Venc. ││
+│
+├──┼──────┼───────────┼─────────┼──────────┼────────┼────────┼──────┼──────┤│
+│ │ 🟡 │#0042 │João Silva │ Box 4F │ 15/06 │ 3.574 │ 1.787 │1.787
+│Agt.Cb││
+│
+├──┼──────┼───────────┼─────────┼──────────┼────────┼────────┼──────┼──────┤│
+│ │ 🟡 │#0045 │Ana Costa │ Box 2F │ 18/06 │ 1.890 │ 0 │1.890
+│Agt.En││
+│
+├──┼──────┼───────────┼─────────┼──────────┼────────┼────────┼──────┼──────┤│
+│ │ 🔵 │#0040 │Construtora│ Fachada │ 20/06 │22.000 │11.000
+│11.000│Fatur.││
+│
+├──┼──────┼───────────┼─────────┼──────────┼────────┼────────┼──────┼──────┤│
+│ │ 🟢 │#0039 │Carlos Melo│ Espelho │ 08/06 │ 450 │ 450 │ 0 │
+Pago ││
+│
+└──┴──────┴───────────┴─────────┴──────────┴────────┴────────┴──────┴──────┘│
+│
+│
+│ Ações rápidas ao selecionar linha:
+│
+│ [💰 REGISTRAR PAGAMENTO] [📱 ENVIAR COBRANÇA] [🔍 VER OS]
+│
+│
+│
+└────────────────────────────────────────────────────────────────────────────
+──┘
+7.3 Layout Mobile
+text
+--- PAGE 34 ---
+┌─────────────────────────┐
+│ ☰ CONTAS A RECEBER │
+├─────────────────────────┤
+│ │
+│ 💰 Em Aberto: R$14.587 │
+│ 🔴 Vencido: R$ 2.350 │
+│ 📅 Previsto: R$28.400 │
+│ │
+│ Filtro: [Todos ▼] │
+│ │
+│ ┌─── 🔴 VENCIDO ──────┐│
+│ │ #0038 - Maria Souza ││
+│ │ Janela ││
+│ │ Total: R$ 2.200 ││
+│ │ Entrada: R$ 1.100 ││
+│ │ Saldo: R$ 1.100 ││
+│ │ Venceu: 01/06 ││
+│ │ [📱 COBRAR] [💰 PAGO]││
+│ └─────────────────────┘│
+│ │
+│ ┌─── 🟡 AGTº COBRANÇA ┐│
+│ │ #0042 - João Silva ││
+│ │ Box 4F ││
+│ │ Total: R$ 3.574 ││
+│ │ Entrada: R$ 1.787 ││
+│ │ Saldo: R$ 1.787 ││
+│ │ Instalado: 15/06 ││
+│ │ [📱 COBRAR] [💰 PAGO]││
+│ └─────────────────────┘│
+│ │
+│ ┌─── 🔵 FATURADO ─────┐│
+│ │ #0040 - Construtora ││
+│ │ Fachada ││
+│ │ Total: R$ 22.000 ││
+│ │ Saldo: R$ 11.000 ││
+│ │ Venc.: 20/07 ││
+│ └─────────────────────┘│
+│ │
+│
+[🏠] [📋] [📅] [📦] [💰]│
+└─────────────────────────┘
+7.4 Modal de Registro de Pagamento
+text
+--- PAGE 35 ---
+┌──────────────────────────────────────┐
+│ REGISTRAR PAGAMENTO │
+│ OS #0042 - João Silva │
+│ │
+│ Valor Total da OS: R$ 3.574,00 │
+│ Entrada já paga: R$ 1.787,00 │
+│ Saldo Restante: R$ 1.787,00 │
+│ │
+│ Valor do Pagamento * │
+│ ┌────────────────────────────────┐ │
+│ │ R$ 1.787,00 │ │
+│ └────────────────────────────────┘ │
+│ │
+│ Data do Pagamento * │
+│ ┌────────────────────────────────┐ │
+│ │ 15/06/2026 │ │
+│ └────────────────────────────────┘ │
+│ │
+│ Forma de Pagamento * │
+│ ┌────────────────────────────────┐ │
+│ │ Pix ▼ │ │
+│ └────────────────────────────────┘ │
+│ │
+│ Comprovante (opcional) │
+│ [📎 ANEXAR COMPROVANTE] │
+│ │
+│ ┌────────────────────────────────┐ │
+│ │ ☐ Pagamento QUITA o saldo. │ │
+│ │ Encerrar OS automaticamente.│ │
+│ └────────────────────────────────┘ │
+│ │
+│ [CANCELAR] [CONFIRMAR PAGAMENTO] │
+└──────────────────────────────────────┘
+Validações do Modal:
+● Valor do pagamento: número positivo, não pode exceder saldo restante.
+● Se valor < saldo → Checkbox "Quitar" desmarcado; saldo permanece com
+valor residual.
+● Se valor = saldo → Checkbox "Quitar" marcado por padrão.
+● Data: não pode ser futura (exceto para compensação de boleto).
+● Forma de Pagamento: dropdown com Pix, Dinheiro, Transferência, Cartão de
+Débito, Cartão de Crédito, Boleto.
+--- PAGE 36 ---
+TELA 8: CONFIGURAÇÕES (TABELAS DE PREÇO)
+8.1 Identificação
+● Nome da Tela: Configuracoes
+● Rota sugerida: /configuracoes
+● HU Correspondente: HU-ORC-001, HU-ORC-002
+8.2 Layout Desktop — Aba Vidros
+text
+┌────────────────────────────────────────────────────────────────────────────
+──┐
+│ ← Voltar ⚙ CONFIGURAÇÕES
+│
+├────────────────────────────────────────────────────────────────────────────
+──┤
+│ [VIDROS] [ACESSÓRIOS] [MÃO DE OBRA] [TEMPLATES] [EMPRESA]
+│
+├────────────────────────────────────────────────────────────────────────────
+──┤
+│
+│
+│ TIPOS DE VIDRO [+ ADICIONAR VIDRO]
+│
+│
+│
+│
+┌─────┬────────────────┬──────────┬──────────┬──────────┬──────────┬──────┐ │
+│ │ │ Nome │ Categoria│ Espess. │ Custo/m² │ Venda/m²
+│Margem│ │
+│
+├─────┼────────────────┼──────────┼──────────┼──────────┼──────────┼──────┤ │
+│ │ ✏🗑 │ Comum 4mm │ Comum │ 4mm │ R$ 45,00 │ R$ 80,00 │ 44%
+│ │
+│ │ ✏🗑 │ Comum 6mm │ Comum │ 6mm │ R$ 65,00 │ R$ 110,00│ 41%
+│ │
+│ │ ✏🗑 │ Temperado 8mm │ Temperado│ 8mm │R$ 180,00 │ R$ 380,00│ 53%
+│ │
+│ │ ✏🗑 │ Temperado 10mm │ Temperado│ 10mm │R$ 240,00 │ R$ 460,00│ 48%
+│ │
+--- PAGE 37 ---
+│ │ ✏🗑 │ Laminado 8mm │ Laminado │ 8mm │R$ 220,00 │ R$ 420,00│ 48%
+│ │
+│ │ ✏🗑 │ Espelho 4mm │ Espelho │ 4mm │ R$ 90,00 │ R$ 160,00│ 44%
+│ │
+│ │ ✏🗑 │ Duplo 6mm │ Duplo │ 6mm │R$ 280,00 │ R$ 520,00│ 46%
+│ │
+│
+└─────┴────────────────┴──────────┴──────────┴──────────┴──────────┴──────┘ │
+│
+│
+│ ⚠ Margem mínima configurada: 30%. Vidros com margem abaixo serão
+│
+│ destacados em vermelho.
+│
+│
+│
+└────────────────────────────────────────────────────────────────────────────
+──┘
+8.3 Modal de Adicionar/Editar Vidro
+text
+┌──────────────────────────────────────┐
+│ ADICIONAR TIPO DE VIDRO │
+│ │
+│ Nome * │
+│ ┌────────────────────────────────┐ │
+│ │ Temperado Verde 8mm │ │
+│ └────────────────────────────────┘ │
+│ │
+│ Categoria * Espessura * │
+│ ┌────────────┐ ┌────────────┐ │
+│ │ Temperado ▼│ │ 8mm ▼ │ │
+│ └────────────┘ └────────────┘ │
+│ │
+│ Preço de Custo (por m²) * │
+│ ┌────────────────────────────────┐ │
+│ │ R$ 180,00 │ │
+│ └────────────────────────────────┘ │
+│ │
+│ Preço de Venda (por m²) * │
+│ ┌────────────────────────────────┐ │
+│ │ R$ 380,00 │ │
+--- PAGE 38 ---
+│ └────────────────────────────────┘ │
+│ │
+│ Margem calculada: 53% ✅ │
+│ │
+│ [CANCELAR] [SALVAR] │
+└──────────────────────────────────────┘
+8.4 Layout — Aba Templates
+text
+┌────────────────────────────────────────────────────────────────────────────
+──┐
+│ [VIDROS] [ACESSÓRIOS] [MÃO DE OBRA] [TEMPLATES] [EMPRESA]
+│
+├────────────────────────────────────────────────────────────────────────────
+──┤
+│
+│
+│ TEMPLATES DE PRODUTO [+ NOVO TEMPLATE]
+│
+│
+│
+│ ┌────────────────────────────────────────────────────────────────────────┐
+│
+│ │ 📦 Box de Correr 4 Folhas [✏ Editar] [🗑]
+│ │
+│ │ Vidro Padrão: Temperado 8mm
+│ │
+│ │
+│ │
+│ │ Acessórios: Mão de Obra:
+│ │
+│ │ • Kit Box 4 Folhas (1 un) • Instalação de Box (por m²)
+│ │
+│ │ • Puxador Cromado (4 un)
+│ │
+│ │ • Perfil Inferior (1 un)
+│ │
+│ │ • Perfil Superior (1 un)
+│ │
+│ │ • Vedação Fina (8 m) [Calc: (L+H)*2]
+│ │
+│ │ • Roldana Box (8 un)
+│ │
+--- PAGE 39 ---
+│ │ • Silicone (1 un)
+│ │
+│ └────────────────────────────────────────────────────────────────────────┘
+│
+│
+│
+│ ┌────────────────────────────────────────────────────────────────────────┐
+│
+│ │ 📦 Janela Blindex 4 Folhas [✏ Editar]
+[🗑]
+│ │
+│ │ Vidro Padrão: Temperado 8mm
+│ │
+│ │ Acessórios: Kit Correr, Cantoneiras, Puxadores, Vedação
+│ │
+│ │ Mão de Obra: Instalação de Janela (por m²)
+│ │
+│ └────────────────────────────────────────────────────────────────────────┘
+│
+│
+│
+│ ┌────────────────────────────────────────────────────────────────────────┐
+│
+│ │ 📦 Box de Canto 2 Folhas [✏ Editar]
+[🗑]
+│ │
+│ │ Vidro Padrão: Temperado 8mm
+│ │
+│ │ Acessórios: Kit Box Canto, Puxador, Perfis, Vedação
+│ │
+│ │ Mão de Obra: Instalação de Box Canto (valor fixo)
+│ │
+│ └────────────────────────────────────────────────────────────────────────┘
+│
+│
+│
+└────────────────────────────────────────────────────────────────────────────
+──┘
+8.5 Modal de Editar Template
+text
+┌──────────────────────────────────────────────────────────────────┐
+│ EDITAR TEMPLATE: Box de Correr 4 Folhas │
+│ │
+--- PAGE 40 ---
+│ Nome do Produto * │
+│ ┌────────────────────────────────────────────────────────────┐ │
+│ │ Box de Correr 4 Folhas │ │
+│ └────────────────────────────────────────────────────────────┘ │
+│ │
+│ Categoria: [Box ▼] │
+│ │
+│ Tipo de Vidro Padrão: │
+│ ┌────────────────────────────────────┐ │
+│ │ Temperado 8mm ▼ │ │
+│ └────────────────────────────────────┘ │
+│ ☑ Permitir alterar vidro no orçamento │
+│ │
+│ ─── ACESSÓRIOS PADRÃO ─── │
+│ │
+│ ┌──────┬─────────────────────┬──────────┬──────────┬──────┐ │
+│ │ │ Acessório │ Qtd │ Cálculo │ │ │
+│ ├──────┼─────────────────────┼──────────┼──────────┼──────┤ │
+│ │ 🗑 │ Kit Box 4 Folhas │ 1 un │ Fixo │ │ │
+│ │ 🗑 │ Puxador Cromado │ 4 un │ Fixo │ │ │
+│ │ 🗑 │ Perfil Inferior Box │ 1 un │ Fixo │ │ │
+│ │ 🗑 │ Vedação Fina │ (L+H)*2 │ P/ Metro │ │ │
+│ └──────┴─────────────────────┴──────────┴──────────┴──────┘ │
+│ │
+│ [+ ADICIONAR ACESSÓRIO AO TEMPLATE] │
+│ │
+│ ─── MÃO DE OBRA PADRÃO ─── │
+│ │
+│ ☑ Incluir Mão de Obra nos orçamentos com este template │
+│ Serviço: [Instalação de Box ▼] │
+│ Cobrança: ◎ Por m² ○ Por unidade ○ Valor Fixo │
+│ │
+│ [CANCELAR] [SALVAR TEMPLATE] │
+└──────────────────────────────────────────────────────────────────┘
+TELA 9: FICHA DO CLIENTE (VISÃO COMPLETA)
+9.1 Identificação
+● Nome da Tela: FichaCliente
+● Rota sugerida: /clientes/:id
+● HU Correspondente: HU-CLI-001 a 004
+--- PAGE 41 ---
+9.2 Layout Desktop
+text
+┌────────────────────────────────────────────────────────────────────────────
+──┐
+│ ← Voltar 👤 JOÃO SILVA
+│
+├────────────────────────────────────────────────────────────────────────────
+──┤
+│ [DADOS] [OBRAS] [CONTATOS] [ANEXOS] [HISTÓRICO] [FINANCEIRO]
+│
+├────────────────────────────────────────────────────────────────────────────
+──┤
+│
+│
+│ ┌─ DADOS PESSOAIS
+───────────────────────────────────────────────────────┐ │
+│ │
+│ │
+│ │ Nome: João Silva Tipo: Pessoa Física
+│ │
+│ │ CPF: XXX.XXX.XXX-XX Telefone: (11) 98888-7777
+│ │
+│ │ Email: joao@email.com Data Cadastro: 05/01/2026
+│ │
+│ │
+│ │
+│ │ Endereço de Cobrança:
+│ │
+│ │ Rua das Palmeiras, 450 - Apto 12 - São Paulo/SP - CEP: 01234-567
+│ │
+│ │
+│ │
+│ │ [✏ EDITAR]
+│ │
+│ └────────────────────────────────────────────────────────────────────────┘
+│
+│
+│
+│ ┌─ OBRA PRINCIPAL (ENDEREÇO DE INSTALAÇÃO PADRÃO)
+───────────────────────┐ │
+│ │ Rua das Palmeiras, 450 - Apto 12 - São Paulo/SP
+│ │
+│ └────────────────────────────────────────────────────────────────────────┘
+│
+--- PAGE 42 ---
+│
+│
+│ ┌─ CONTATOS RELACIONADOS
+────────────────────────────────────────────────┐ │
+│ │ Arquiteta Ana Costa - (11) 97777-6666 - ana@email.com [✏] [🗑]
+│ │
+│ │ [+ ADICIONAR CONTATO]
+│ │
+│ └────────────────────────────────────────────────────────────────────────┘
+│
+│
+│
+│ ┌─ ÚLTIMOS ANEXOS
+───────────────────────────────────────────────────────┐ │
+│ │ 📸 foto_projeto_box.jpg - 02/06/2026
+│ │
+│ │ 📄 projeto_banheiro.pdf - 02/06/2026
+│ │
+│ │ 🎤 audio_medidas.ogg - 01/06/2026
+│ │
+│ │ [VER TODOS] [+ NOVO ANEXO]
+│ │
+│ └────────────────────────────────────────────────────────────────────────┘
+│
+│
+│
+│ ┌─ HISTÓRICO DE SERVIÇOS
+────────────────────────────────────────────────┐ │
+│ │ #0042 - Box de Correr 4F - R$ 2.864 - Em Instalação (15/06/2026)
+│ │
+│ │ #0015 - Espelho 150x200 - R$ 320 - Finalizado (10/01/2026)
+│ │
+│ │ [VER TODOS]
+│ │
+│ └────────────────────────────────────────────────────────────────────────┘
+│
+│
+│
+│ ┌─ FINANCEIRO DO CLIENTE
+────────────────────────────────────────────────┐ │
+│ │ Total em Aberto: R$ 1.787,00 (OS #0042)
+│ │
+│ │ Total Gasto (histórico): R$ 3.184,00
+│ │
+│ │ Último Pagamento: 10/01/2026 - R$ 320,00 (Pix)
+│ │
+--- PAGE 43 ---
+│ └────────────────────────────────────────────────────────────────────────┘
+│
+│
+│
+└────────────────────────────────────────────────────────────────────────────
+──┘
+TELA 10: LOGIN / ONBOARDING
+10.1 Identificação
+● Nome da Tela: Login
+● Rota sugerida: /login
+10.2 Layout
+text
+┌──────────────────────────────────────────────────────┐
+│ │
+│ │
+│ ┌──────────────────────┐ │
+│ │ [LOGO APP] │ │
+│ │ │ │
+│ │ Vidraçaria System │ │
+│ └──────────────────────┘ │
+│ │
+│ ┌──────────────────────┐ │
+│ │ Email ou Telefone │ │
+│ │ ┌────────────────┐ │ │
+│ │ │ joao@email.com │ │ │
+│ │ └────────────────┘ │ │
+│ │ │ │
+│ │ Senha │ │
+│ │ ┌────────────────┐ │ │
+│ │ │ •••••••••• │ │ │
+│ │ └────────────────┘ │ │
+│ │ │ │
+│ │ [ENTRAR] │ │
+│ │ │ │
+│ │ Esqueceu a senha? │ │
+│ └──────────────────────┘ │
+--- PAGE 44 ---
+│ │
+│ Primeiro acesso? [CRIAR CONTA] │
+│ │
+└──────────────────────────────────────────────────────┘
+RESUMO DE TELAS E ROTAS
+Tela Rota Mobile? Offline?
+1. Assistente de /orcamentos/novo ✅ ❌
+Orçamento Responsiva
+2. Pré-visualização /orcamentos/:id ✅ ❌
+Orçamento Responsiva
+3. Edição Manual /orcamentos/:id/ed ✅ ❌
+itar Responsiva
+4. Agenda /agenda ✅ ❌ (cache)
+Mobile-first
+5. Baixa de Instalação /os/:id/finalizar ✅ ✅ RNF-002
+Mobile-only
+6. Kanban Produção /producao ✅ Adaptado ❌
+7. Financeiro /financeiro ✅ Adaptado ❌
+--- PAGE 45 ---
+8. Configurações /configuracoes ✅ ❌
+Responsiva
+9. Ficha do Cliente /clientes/:id ✅ Adaptado ❌
+10. Login /login ✅ ❌
+Responsiva
