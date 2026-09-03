@@ -1,0 +1,20 @@
+# Configurações de ambiente — NUNCA versionar secrets reais
+.env
+.env.production
+.env.staging
+.env.development
+.env.test
+*.env.local
+
+# Dependências e build
+node_modules/
+dist/
+coverage/
+logs/
+backups/
+
+# Sistema
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
