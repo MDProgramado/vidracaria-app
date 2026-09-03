@@ -55,9 +55,9 @@ describe('Budgets Service', () => {
   });
 
   it('should list budgets with client name', async () => {
-    const list = await budgetService.listBudgets();
-    expect(list.length).toBeGreaterThan(0);
-    expect(list[0]).toHaveProperty('client_name');
+    const res = await budgetService.listBudgets();
+    expect(res.data.length).toBeGreaterThan(0);
+    expect(res.data[0]).toHaveProperty('client_name');
   });
 
   it('should update budget discount and items when status is EM_ELABORACAO', async () => {

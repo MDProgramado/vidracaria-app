@@ -10,7 +10,6 @@ interface SpeechRecognitionHook {
   resetTranscript: () => void;
 }
 
-// Type declarations for Web Speech API
 interface SpeechRecognitionEvent extends Event {
   results: SpeechRecognitionResultList;
   resultIndex: number;
@@ -25,26 +24,53 @@ export function useSpeechRecognition(): SpeechRecognitionHook {
   const [isListening, setIsListening] = useState(false);
   const [transcript, setTranscript] = useState('');
   const [error, setError] = useState<string | null>(null);
+  
   const recognitionRef = useRef<any>(null);
+  const silenceTimerRef = useRef<any>(null);
 
   const isSupported = typeof window !== 'undefined' && 
     ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window);
 
+  const stopListening = useCallback(() => {
+    if (silenceTimerRef.current) {
+      clearTimeout(silenceTimerRef.current);
+      silenceTimerRef.current = null;
+    }
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.abort();
+      } catch (e) {
+        // Ignore if already stopped
+      }
+      recognitionRef.current = null;
+    }
+    setIsListening(false);
+  }, []);
+
   useEffect(() => {
     return () => {
-      // Cleanup on unmount
-      if (recognitionRef.current) {
-        recognitionRef.current.abort();
-        recognitionRef.current = null;
-      }
+      stopListening();
     };
-  }, []);
+  }, [stopListening]);
+
+  const resetSilenceTimer = useCallback(() => {
+    if (silenceTimerRef.current) {
+      clearTimeout(silenceTimerRef.current);
+    }
+    // Auto stop if 3 seconds of silence
+    silenceTimerRef.current = setTimeout(() => {
+      stopListening();
+    }, 3000);
+  }, [stopListening]);
 
   const startListening = useCallback(() => {
     if (!isSupported) {
       setError('Seu navegador não suporta reconhecimento de voz. Use Chrome ou Edge.');
       return;
     }
+
+    // Stop any existing instance
+    stopListening();
 
     setError(null);
     setTranscript('');
@@ -57,62 +83,60 @@ export function useSpeechRecognition(): SpeechRecognitionHook {
     recognition.interimResults = true;
     recognition.maxAlternatives = 1;
 
-    recognition.onresult = (event: SpeechRecognitionEvent) => {
-      let finalTranscript = '';
-      let interimTranscript = '';
+    recognition.onstart = () => {
+      setIsListening(true);
+      resetSilenceTimer();
+    };
 
-      for (let i = event.resultIndex; i < event.results.length; i++) {
-        const result = event.results[i];
-        if (result.isFinal) {
-          finalTranscript += result[0].transcript;
-        } else {
-          interimTranscript += result[0].transcript;
-        }
+    recognition.onresult = (event: SpeechRecognitionEvent) => {
+      resetSilenceTimer();
+
+      // Build accumulated transcript from results
+      let fullText = '';
+      for (let i = 0; i < event.results.length; i++) {
+        fullText += event.results[i][0].transcript;
       }
 
-      setTranscript(prev => {
-        // Only append final results, show interim as preview
-        if (finalTranscript) {
-          return prev + finalTranscript;
-        }
-        // For interim, show accumulated final + current interim
-        return prev + interimTranscript;
-      });
+      setTranscript(fullText.trim());
     };
 
     recognition.onerror = (event: SpeechRecognitionErrorEvent) => {
+      if (silenceTimerRef.current) {
+        clearTimeout(silenceTimerRef.current);
+      }
+
+      if (event.error === 'aborted') {
+        setIsListening(false);
+        return;
+      }
+
       const errorMessages: Record<string, string> = {
         'not-allowed': 'Permissão de microfone negada. Permita o acesso ao microfone nas configurações do navegador.',
         'no-speech': 'Nenhuma fala detectada. Tente novamente.',
-        'audio-capture': 'Nenhum microfone encontrado. Verifique se o microfone está conectado.',
-        'network': 'Erro de rede. Verifique sua conexão com a internet.',
-        'aborted': '', // User aborted, no need for error message
+        'audio-capture': 'Nenhum microfone encontrado. Verifique a conexão.',
+        'network': 'Erro de rede. Verifique sua conexão.',
       };
-      const msg = errorMessages[event.error] || `Erro no reconhecimento de voz: ${event.error}`;
+      const msg = errorMessages[event.error];
       if (msg) setError(msg);
       setIsListening(false);
     };
 
     recognition.onend = () => {
+      if (silenceTimerRef.current) {
+        clearTimeout(silenceTimerRef.current);
+      }
       setIsListening(false);
       recognitionRef.current = null;
     };
 
-    recognition.onstart = () => {
-      setIsListening(true);
-    };
-
     recognitionRef.current = recognition;
-    recognition.start();
-  }, [isSupported]);
-
-  const stopListening = useCallback(() => {
-    if (recognitionRef.current) {
-      recognitionRef.current.stop();
-      recognitionRef.current = null;
+    try {
+      recognition.start();
+    } catch (e: any) {
+      setError('Erro ao iniciar reconhecimento de voz.');
+      setIsListening(false);
     }
-    setIsListening(false);
-  }, []);
+  }, [isSupported, stopListening, resetSilenceTimer]);
 
   const resetTranscript = useCallback(() => {
     setTranscript('');

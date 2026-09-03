@@ -45,13 +45,30 @@ export const BUDGET_STATUS_LABELS: Record<string, string> = {
   AGUARDANDO_MEDICAO: 'Aguardando Medição',
   MEDICAO_REALIZADA: 'Medição Realizada',
   APROVADO_OS_GERADA: 'Aprovado (OS Gerada)',
+  APROVADO: 'Aprovado',
   RECUSADO: 'Recusado',
+  REJEITADO: 'Rejeitado',
+  CANCELADO: 'Cancelado',
   EXPIRADO: 'Expirado',
   INCOMPLETO: 'Incompleto',
-  RASCUNHO: 'Rascunho'
+  RASCUNHO: 'Rascunho',
+  AGUARDANDO_COMPRA: 'Aguardando Compra',
+  MATERIAIS_COMPRADOS: 'Materiais Comprados',
+  EM_CORTE_MONTAGEM: 'Em Corte/Montagem',
+  PRONTO_PARA_INSTALACAO: 'Pronto p/ Instalação',
+  EM_INSTALACAO: 'Em Instalação',
+  CONCLUIDO_AGUARDANDO_PAGAMENTO: 'Aguardando Pagamento',
+  FINALIZADO: 'Finalizado',
+  PENDENTE: 'Pendente',
+  PAGO: 'Pago',
+  PARCIAL: 'Parcial',
+  ATRASADO: 'Atrasado',
+  EM_ABERTO: 'Em Aberto'
 };
 
 export function translateBudgetStatus(status: string | null | undefined): string {
   if (!status) return 'Em Elaboração';
   return BUDGET_STATUS_LABELS[status] || status;
 }
+
+export const translateStatus = translateBudgetStatus;

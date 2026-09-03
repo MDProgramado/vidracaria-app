@@ -73,7 +73,7 @@ export interface ClientListResponse {
 }
 
 export const clientService = {
-  async getClients(params?: { search?: string; type?: string; page?: number; limit?: number }): Promise<ClientListResponse> {
+  async getClients(params?: { search?: string; type?: string; status?: string; page?: number; limit?: number }): Promise<ClientListResponse> {
     const response = await api.get('/clients', { params });
     return response.data;
   },

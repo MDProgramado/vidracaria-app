@@ -1,7 +1,11 @@
 import type { Knex } from "knex";
-import dotenv from "dotenv-flow";
+import dotenv from "dotenv";
+import path from "path";
 
-dotenv.config();
+// Carrega o .env da raiz do backend (um nível acima de src/)
+dotenv.config({ path: path.resolve(__dirname, "../.env") });
+
+console.log("DATABASE_URL usada pelo Knex:", process.env.DATABASE_URL);
 
 const isSqliteDev = process.env.DATABASE_URL?.startsWith("sqlite");
 
@@ -31,9 +35,7 @@ const config: { [key: string]: Knex.Config } = {
       }
     : {
         client: "pg",
-        connection:
-          process.env.DATABASE_URL ||
-          "postgresql://vidracaria:vidracaria123@localhost:5432/vidracaria",
+        connection: process.env.DATABASE_URL,
         pool: {
           min: 2,
           max: 10,
@@ -50,9 +52,7 @@ const config: { [key: string]: Knex.Config } = {
       },
   staging: {
     client: "pg",
-    connection:
-      process.env.DATABASE_URL ||
-      "postgresql://vidracaria:producaosecure123@localhost:5432/vidracariadb",
+    connection: process.env.DATABASE_URL,
     pool: {
       min: 2,
       max: 10,
@@ -69,9 +69,7 @@ const config: { [key: string]: Knex.Config } = {
   },
   production: {
     client: "pg",
-    connection:
-      process.env.DATABASE_URL ||
-      "postgresql://vidracaria:producaosecure123@localhost:5432/vidracariadb",
+    connection: process.env.DATABASE_URL,
     pool: {
       min: 2,
       max: 20,
@@ -88,9 +86,7 @@ const config: { [key: string]: Knex.Config } = {
   },
   test: {
     client: "pg",
-    connection:
-      process.env.TEST_DATABASE_URL ||
-      "postgresql://vidracaria:vidracaria123@localhost:5432/vidracaria_test",
+    connection: process.env.TEST_DATABASE_URL,
     pool: {
       min: 2,
       max: 10,

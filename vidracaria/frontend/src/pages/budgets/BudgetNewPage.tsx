@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useBudgetStore } from '../../stores/budgetStore';
 import { useClientStore } from '../../stores/clientStore';
 import { useSpeechRecognition } from '../../hooks/useSpeechRecognition';
 import { budgetService, Budget } from '../../services/budgetService';
+import { api } from '../../services/api';
 import { formatCurrency, formatDate, translateBudgetStatus } from '../../utils/formatters';
 import { Sparkles, AlertCircle, Info, Mic, MicOff, ChevronRight, Clock, FileText } from 'lucide-react';
 
@@ -11,6 +12,10 @@ import { ErrorModal } from '../../components/shared/ErrorModal';
 
 export const BudgetNewPage: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const exampleId = searchParams.get('example');
+  const templateId = searchParams.get('templateId');
+
   const { clients, fetchClients } = useClientStore();
   const { generateBudget, isLoading, error } = useBudgetStore();
   
@@ -19,6 +24,8 @@ export const BudgetNewPage: React.FC = () => {
   const [recentBudgets, setRecentBudgets] = useState<Budget[]>([]);
   const [loadingBudgets, setLoadingBudgets] = useState(false);
   const [modalErrorMessage, setModalErrorMessage] = useState<string | null>(null);
+
+  const baseTextRef = React.useRef('');
 
   const {
     isListening,
@@ -29,9 +36,41 @@ export const BudgetNewPage: React.FC = () => {
     stopListening
   } = useSpeechRecognition();
 
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null);
+  const [capturedText, setCapturedText] = useState(false);
+
   useEffect(() => {
     fetchClients();
-  }, [fetchClients]);
+
+    // Check if coming from Success Example or Template
+    if (exampleId) {
+      api.get(`/config/examples/${exampleId}`)
+        .then(res => {
+          const ex = res.data;
+          if (ex) {
+            if (ex.template_id) setSelectedTemplateId(ex.template_id);
+            const width = ex.default_width || 200;
+            const height = ex.default_height || 200;
+            const glass = ex.glass_name || 'Temperado 8mm';
+            const templateOrName = ex.template_name || ex.name;
+            setText(`${templateOrName} ${width}x${height} ${glass} com instalação completa`);
+          }
+        })
+        .catch(() => {});
+    } else if (templateId) {
+      setSelectedTemplateId(templateId);
+      api.get('/config/templates')
+        .then(res => {
+          const templates = res.data || [];
+          const tpl = templates.find((t: any) => t.id === templateId);
+          if (tpl) {
+            const glass = tpl.default_glass_name || 'Temperado';
+            setText(`${tpl.name} 200x200 ${glass} com instalação no local`);
+          }
+        })
+        .catch(() => {});
+    }
+  }, [fetchClients, exampleId, templateId]);
 
   // Fetch recent budgets when client changes
   useEffect(() => {
@@ -41,20 +80,19 @@ export const BudgetNewPage: React.FC = () => {
     }
     setLoadingBudgets(true);
     budgetService.getByClient(clientId, 5)
-      .then(setRecentBudgets)
+      .then(res => setRecentBudgets(Array.isArray(res) ? res : (res as any)?.data || []))
       .catch(() => setRecentBudgets([]))
       .finally(() => setLoadingBudgets(false));
   }, [clientId]);
 
-  // Append speech transcript to text field
+  // Update text field as speech recognition streams transcript
   useEffect(() => {
-    if (transcript) {
-      setText(prev => {
-        const separator = prev.length > 0 && !prev.endsWith(' ') ? ' ' : '';
-        return prev + separator + transcript;
-      });
+    if (isListening && transcript) {
+      const base = baseTextRef.current;
+      const separator = base.length > 0 && !base.endsWith(' ') ? ' ' : '';
+      setText(base + separator + transcript);
     }
-  }, [transcript]);
+  }, [transcript, isListening]);
 
   const handleToggleSpeech = () => {
     if (!isSpeechSupported) {
@@ -63,7 +101,14 @@ export const BudgetNewPage: React.FC = () => {
     }
     if (isListening) {
       stopListening();
+      if (text.length > baseTextRef.current.length) {
+        setCapturedText(true);
+      }
+    } else if (capturedText) {
+      setCapturedText(false);
     } else {
+      setCapturedText(false);
+      baseTextRef.current = text;
       startListening();
     }
   };
@@ -78,7 +123,7 @@ export const BudgetNewPage: React.FC = () => {
       return;
     }
 
-    const newId = await generateBudget(clientId, text);
+    const newId = await generateBudget(clientId, text, selectedTemplateId, exampleId);
     if (newId) {
       navigate(`/budgets/${newId}`);
     }
@@ -124,7 +169,7 @@ export const BudgetNewPage: React.FC = () => {
           <select 
             value={clientId} 
             onChange={(e) => setClientId(e.target.value)}
-            className="w-full bg-white border border-neutral-300 text-neutral-900 text-sm rounded-lg focus:ring-primary-500 focus:border-primary-500 block p-3 shadow-sm transition-colors"
+            className="w-full bg-white border border-neutral-300 text-neutral-900 text-base rounded-xl focus:ring-primary-500 focus:border-primary-500 block p-3 shadow-sm transition-colors min-h-[44px] h-11"
           >
             <option value="">-- Clique para selecionar --</option>
             {clients.map(c => (
@@ -139,17 +184,24 @@ export const BudgetNewPage: React.FC = () => {
             <button 
               type="button"
               onClick={handleToggleSpeech}
-              className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all duration-200 shadow-sm border ${
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 shadow-sm border min-h-[44px] active:scale-95 ${
                 isListening 
                   ? 'bg-red-100 text-red-700 border-red-300 hover:bg-red-200 animate-pulse' 
-                  : 'bg-primary-50 text-primary-700 border-primary-200 hover:bg-primary-100'
+                  : capturedText
+                    ? 'bg-green-50 text-green-700 border-green-300 hover:bg-green-100'
+                    : 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
               }`}
-              title={isListening ? 'Clique para parar de gravar' : 'Clique para gravar áudio'}
+              title={isListening ? 'Clique para parar de gravar' : capturedText ? 'Texto capturado. Clique para gravar novamente' : 'Clique para gravar áudio'}
+              style={!isListening && !capturedText ? { backgroundColor: '#eff6ff', color: '#1d4ed8', borderColor: '#bfdbfe' } : {}}
             >
               {isListening ? (
                 <>
                   <MicOff size={16} />
                   <span>🔴 Gravando...</span>
+                </>
+              ) : capturedText ? (
+                <>
+                  <span>✅ Texto capturado</span>
                 </>
               ) : (
                 <>
@@ -165,7 +217,7 @@ export const BudgetNewPage: React.FC = () => {
               value={text}
               onChange={(e) => setText(e.target.value)}
               placeholder="Ex: Box 4 folhas 200x200 temperado 8mm incolor com instalação no centro..."
-              className={`w-full bg-neutral-50 border text-neutral-900 rounded-lg focus:ring-primary-500 focus:border-primary-500 block p-4 shadow-sm min-h-[160px] text-base resize-y transition-colors ${
+              className={`w-full bg-neutral-50 border text-neutral-900 rounded-xl focus:ring-primary-500 focus:border-primary-500 block p-4 shadow-sm min-h-[160px] text-base resize-y transition-colors ${
                 isListening ? 'border-red-300 ring-2 ring-red-200' : 'border-neutral-300'
               }`}
             />
@@ -191,7 +243,7 @@ export const BudgetNewPage: React.FC = () => {
         <button
           onClick={handleGenerate}
           disabled={isLoading || !clientId || text.length < 5}
-          className="w-full flex justify-center items-center gap-2 py-3.5 px-4 border border-transparent rounded-lg shadow-sm text-base font-medium text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
+          className="w-full flex justify-center items-center gap-2 py-3.5 px-4 border border-transparent rounded-xl shadow-sm text-base font-bold text-white bg-primary-600 hover:bg-primary-700 active:scale-98 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 min-h-[44px]"
         >
           {isLoading ? (
             <>
@@ -239,7 +291,7 @@ export const BudgetNewPage: React.FC = () => {
             </div>
           ) : (
             <ul className="space-y-2">
-              {recentBudgets.map(b => (
+              {(Array.isArray(recentBudgets) ? recentBudgets : []).map(b => (
                 <li key={b.id}>
                   <button
                     onClick={() => navigate(`/budgets/${b.id}`)}

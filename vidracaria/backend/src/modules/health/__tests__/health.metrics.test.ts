@@ -7,6 +7,9 @@ describe('HealthMetrics unit tests', () => {
       rpm: 0,
       response_time_ms_avg_5m: 0,
       error_rate_percentage: 0,
+      requests_last_5m: 0,
+      avg_latency_ms: 0,
+      error_rate_pct: 0
     });
   });
 

@@ -1,6 +1,8 @@
 import path from 'path';
 import fs from 'fs';
+import os from 'os';
 import { env } from '../../config/env';
+import db from '../../config/database';
 import { exec } from 'child_process';
 import util from 'util';
 import { logger } from '../../shared/logger';
@@ -48,6 +50,73 @@ export class BackupService {
   }
 
   /**
+   * Verifica se o executável pg_dump está disponível no ambiente
+   */
+  public static async isPgDumpAvailable(): Promise<boolean> {
+    try {
+      await execPromise('pg_dump --version');
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Executa backup lógico de todas as tabelas via Knex salvando em arquivo JSON
+   */
+  public static async runLogicalBackup(filePath: string): Promise<number> {
+    const tables = [
+      'users',
+      'company_settings',
+      'system_parameters',
+      'glass_prices',
+      'accessories',
+      'labor_prices',
+      'product_templates',
+      'template_items',
+      'budget_examples',
+      'clients',
+      'client_worksites',
+      'contacts',
+      'attachments',
+      'budgets',
+      'budget_items',
+      'work_orders',
+      'order_items',
+      'order_services',
+      'payments',
+      'visits',
+      'installations',
+      'notifications',
+      'audit_logs'
+    ];
+
+    const backupData: Record<string, any[]> = {
+      _metadata: [{
+        createdAt: new Date().toISOString(),
+        version: '1.0.0',
+        platform: os.platform(),
+        type: 'LOGICAL_JSON_BACKUP'
+      }]
+    };
+
+    for (const table of tables) {
+      try {
+        const hasTable = await db.schema.hasTable(table);
+        if (hasTable) {
+          const rows = await db(table).select('*');
+          backupData[table] = rows;
+        }
+      } catch (err: any) {
+        logger.warn(`[BackupService] Tabela ${table} não pôde ser exportada: ${err?.message}`);
+      }
+    }
+
+    fs.writeFileSync(filePath, JSON.stringify(backupData, null, 2), 'utf-8');
+    return fs.statSync(filePath).size;
+  }
+
+  /**
    * Executa o backup completo (Banco + Storage + Limpeza 30d)
    */
   public static async runBackup(): Promise<BackupStatus> {
@@ -56,11 +125,10 @@ export class BackupService {
     const backupDir = this.getBackupDir();
     const dbDir = path.join(backupDir, 'db');
     const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-    const fileName = `backup-${timestamp}.sql.gz`;
-    const filePath = path.join(dbDir, fileName);
-    const logPath = this.getLogFilePath();
+    let fileName = `backup-${timestamp}.sql.gz`;
+    let filePath = path.join(dbDir, fileName);
 
-    logger.info(`[BackupService] Iniciando backup automático em ${filePath}`);
+    logger.info(`[BackupService] Iniciando backup automático (Plataforma: ${os.platform()})`);
     this.appendLog(`[${new Date().toISOString()}] INFO: Iniciando backup automático...`);
 
     // Atualiza status para RUNNING
@@ -78,35 +146,51 @@ export class BackupService {
 
     try {
       const scriptPath = path.resolve(process.cwd(), 'scripts', 'backup.sh');
-      const isLinuxOrMac = process.platform !== 'win32';
+      const isWindows = os.platform() === 'win32';
+      const pgDumpAvailable = await this.isPgDumpAvailable();
+      const dbUrl = env.DATABASE_URL;
 
-      if (isLinuxOrMac && fs.existsSync(scriptPath)) {
+      if (!isWindows && fs.existsSync(scriptPath)) {
         logger.info('[BackupService] Executando script backup.sh via bash...');
-        const execEnv = { ...process.env, BACKUP_DIR: backupDir };
         const { stdout, stderr } = await execPromise(`bash "${scriptPath}"`, { env });
         if (stdout) this.appendLog(stdout);
         if (stderr) logger.warn(`[BackupService] stderr do script: ${stderr}`);
-      } else {
-        // Fallback direto via Node / pg_dump para compatibilidade cross-platform (Windows / sem bash)
-        logger.info('[BackupService] Executando backup via pg_dump direto...');
-        const dbUrl = env.DATABASE_URL || 'postgresql://vidracaria:vidracaria123@localhost:5432/vidracaria';
-        
-        // pg_dump command
-        const dumpCmd = `pg_dump "${dbUrl}" | gzip > "${filePath}"`;
-        await execPromise(dumpCmd);
+      } else if (pgDumpAvailable) {
+        logger.info(`[BackupService] Executando backup via pg_dump direto (${os.platform()})...`);
+        if (isWindows) {
+          // Windows: pg_dump direto sem pipe para gzip
+          fileName = `backup-${timestamp}.sql`;
+          filePath = path.join(dbDir, fileName);
+          const dumpCmd = `pg_dump "${dbUrl}" > "${filePath}"`;
+          await execPromise(dumpCmd);
+        } else {
+          // Linux/Mac: pipe para gzip
+          fileName = `backup-${timestamp}.sql.gz`;
+          filePath = path.join(dbDir, fileName);
+          const dumpCmd = `pg_dump "${dbUrl}" | gzip > "${filePath}"`;
+          await execPromise(dumpCmd);
+        }
         this.appendLog(`[${new Date().toISOString()}] SUCCESS: pg_dump gerado em ${filePath}`);
+      } else {
+        // Fallback: pg_dump não disponível -> backup lógico JSON via Knex
+        logger.warn(`[BackupService] pg_dump não disponível no sistema (${os.platform()}). Utilizando fallback lógico via Knex JSON.`);
+        this.appendLog(`[${new Date().toISOString()}] WARN: pg_dump não encontrado. Gerando backup lógico JSON via Knex...`);
+        fileName = `backup-${timestamp}.json`;
+        filePath = path.join(dbDir, fileName);
+        await this.runLogicalBackup(filePath);
+        this.appendLog(`[${new Date().toISOString()}] SUCCESS: Backup lógico JSON gerado em ${filePath}`);
+      }
 
-        // Purge files older than 30 days
-        const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
-        if (fs.existsSync(dbDir)) {
-          const files = fs.readdirSync(dbDir);
-          for (const file of files) {
-            const fullPath = path.join(dbDir, file);
-            const stats = fs.statSync(fullPath);
-            if (stats.mtimeMs < thirtyDaysAgo) {
-              fs.unlinkSync(fullPath);
-              this.appendLog(`[${new Date().toISOString()}] INFO: Removido backup antigo (>30d): ${file}`);
-            }
+      // Purge files older than 30 days
+      const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
+      if (fs.existsSync(dbDir)) {
+        const files = fs.readdirSync(dbDir);
+        for (const file of files) {
+          const fullPath = path.join(dbDir, file);
+          const stats = fs.statSync(fullPath);
+          if (stats.mtimeMs < thirtyDaysAgo) {
+            fs.unlinkSync(fullPath);
+            this.appendLog(`[${new Date().toISOString()}] INFO: Removido backup antigo (>30d): ${file}`);
           }
         }
       }
@@ -139,8 +223,14 @@ export class BackupService {
       const nowIso = new Date().toISOString();
       const durationMs = Date.now() - startTime;
       const errorMsg = error?.message || 'Erro desconhecido durante o backup';
+      const pgAvailable = await this.isPgDumpAvailable().catch(() => false);
       
-      logger.error(`[BackupService] Falha no backup: ${errorMsg}`, { stack: error?.stack });
+      logger.error(`[BackupService] Falha no backup: ${errorMsg}`, {
+        error: errorMsg,
+        platform: os.platform(),
+        pgDumpAvailable: pgAvailable,
+        stack: error?.stack
+      });
       this.appendLog(`[${nowIso}] ERROR: Falha no backup: ${errorMsg}`);
 
       const prevStatus = this.readStatus();
@@ -152,7 +242,7 @@ export class BackupService {
         durationMs,
         hoursSinceLastBackup: this.calculateHours(prevStatus?.lastBackupTime),
         isOutdated: true,
-        alert: `Falha no último backup: ${errorMsg}`,
+        alert: `Falha ao executar backup: ${errorMsg}. Verifique se o pg_dump está instalado.`,
         logs: this.getRecentLogs(30),
       };
 
@@ -264,7 +354,7 @@ export class BackupService {
     try {
       const dbDir = path.join(this.getBackupDir(), 'db');
       if (fs.existsSync(dbDir)) {
-        const files = fs.readdirSync(dbDir).filter(f => f.endsWith('.sql.gz'));
+        const files = fs.readdirSync(dbDir).filter(f => f.endsWith('.sql.gz') || f.endsWith('.sql') || f.endsWith('.json'));
         if (files.length === 0) return null;
         
         let latestMtime = 0;

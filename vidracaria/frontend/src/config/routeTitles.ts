@@ -1,5 +1,6 @@
 export const ROUTE_TITLES: Array<{ pattern: RegExp; title: string }> = [
   { pattern: /^\/$/, title: 'Dashboard' },
+  { pattern: /^\/dashboard\/pricing/, title: 'Preços Praticados' },
   { pattern: /^\/dashboard/, title: 'Dashboard' },
   { pattern: /^\/clients/, title: 'Clientes' },
   { pattern: /^\/budgets/, title: 'Orçamentos' },
@@ -8,6 +9,9 @@ export const ROUTE_TITLES: Array<{ pattern: RegExp; title: string }> = [
   { pattern: /^\/schedule/, title: 'Agenda' },
   { pattern: /^\/installs/, title: 'Instalação' },
   { pattern: /^\/finance/, title: 'Financeiro' },
+  { pattern: /^\/fiscal/, title: 'Notas Fiscais' },
+  { pattern: /^\/config\/templates/, title: 'Modelos de Orçamento' },
+  { pattern: /^\/config\/ai-performance/, title: 'Desempenho da IA' },
   { pattern: /^\/config/, title: 'Configurações' },
   { pattern: /^\/admin/, title: 'Administração' },
   { pattern: /^\/team/, title: 'Equipe Técnica' },

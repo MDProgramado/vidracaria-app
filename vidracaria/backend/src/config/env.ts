@@ -12,6 +12,7 @@ const envSchema = z.object({
   JWT_SECRET: z.string(),
   JWT_REFRESH_SECRET: z.string().default('super-refresh-secret-key'),
   CORS_ORIGIN: z.string().default('http://localhost:5173'),
+  FRONTEND_URL: z.string().optional(),
   REDIS_URL: z.string().optional(),
   RATE_LIMIT_LOGIN_MAX: z.string().default('5'),
   RATE_LIMIT_API_MAX: z.string().default('100'),
@@ -40,6 +41,13 @@ const envSchema = z.object({
         code: z.ZodIssueCode.custom,
         message: 'Em ambiente de produção, REDIS_URL é obrigatório (necessário para rate limiting e filas).',
         path: ['REDIS_URL']
+      });
+    }
+    if (!data.FRONTEND_URL) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Em ambiente de produção, FRONTEND_URL é obrigatório para configurar CORS.',
+        path: ['FRONTEND_URL']
       });
     }
   }

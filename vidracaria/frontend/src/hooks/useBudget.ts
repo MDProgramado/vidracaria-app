@@ -13,18 +13,32 @@ export function useBudget() {
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
   const [isApprovalModalOpen, setIsApprovalModalOpen] = useState(false);
 
+  // Due date chosen in the approval modal before confirming
+  const [approvalDueDate, setApprovalDueDate] = useState('');
+
   useEffect(() => {
     if (id) {
       fetchBudget(id);
     }
   }, [id, fetchBudget]);
 
-  const approve = useCallback(async () => {
+  const refreshBudget = useCallback(async () => {
+    if (id) await fetchBudget(id);
+  }, [id, fetchBudget]);
+
+  const adjustItem = useCallback(async (itemId: string, unit_price: number) => {
+    if (!id) return;
+    await budgetService.updateItem(itemId, { unit_price, ai_suggested: false });
+    await fetchBudget(id);
+  }, [id, fetchBudget]);
+
+  const approve = useCallback(async (dueDate?: string) => {
     if (!id) return;
     try {
       setIsApproving(true);
-      await budgetService.approve(id);
+      await budgetService.approve(id, dueDate);
       setIsApprovalModalOpen(false);
+      setApprovalDueDate('');
       await fetchBudget(id);
     } catch (err: any) {
       alert(err?.response?.data?.error || err.message || 'Erro ao aprovar orçamento');
@@ -47,13 +61,27 @@ export function useBudget() {
     if (!id) return;
     try {
       setIsGeneratingPdf(true);
-      await budgetService.downloadPdf(id);
+      await budgetService.openPdf(id);
     } catch (err) {
-      alert("Erro ao baixar PDF");
+      alert("Erro ao abrir PDF do orçamento");
     } finally {
       setIsGeneratingPdf(false);
     }
   }, [id]);
+
+  const remove = useCallback(async () => {
+    if (!id) return;
+    const num = currentBudget?.number ? `#${String(currentBudget.number).padStart(4, '0')}` : `#${id.substring(0, 6)}`;
+    if (!window.confirm(`Tem certeza que deseja excluir o Orçamento ${num}? Esta ação não pode ser desfeita.`)) return;
+
+    try {
+      await budgetService.delete(id);
+      alert(`Orçamento ${num} excluído com sucesso.`);
+      navigate('/budgets');
+    } catch (err: any) {
+      alert(err?.response?.data?.error || err.message || 'Erro ao excluir orçamento');
+    }
+  }, [id, currentBudget, navigate]);
 
   const sendWhatsApp = useCallback(() => {
     if (!currentBudget?.client?.phone) {
@@ -71,8 +99,14 @@ export function useBudget() {
     }
   }, [id, navigate]);
 
-  const openApprovalModal = useCallback(() => setIsApprovalModalOpen(true), []);
-  const closeApprovalModal = useCallback(() => setIsApprovalModalOpen(false), []);
+  const openApprovalModal = useCallback(() => {
+    setApprovalDueDate('');
+    setIsApprovalModalOpen(true);
+  }, []);
+  const closeApprovalModal = useCallback(() => {
+    setIsApprovalModalOpen(false);
+    setApprovalDueDate('');
+  }, []);
 
   return {
     id,
@@ -83,12 +117,17 @@ export function useBudget() {
     isApproving,
     isGeneratingPdf,
     isApprovalModalOpen,
+    approvalDueDate,
+    setApprovalDueDate,
     openApprovalModal,
     closeApprovalModal,
     approve,
     reject,
+    remove,
     generatePdf,
     sendWhatsApp,
-    save
+    save,
+    refreshBudget,
+    adjustItem
   };
 }

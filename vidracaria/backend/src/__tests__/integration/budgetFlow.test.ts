@@ -9,10 +9,18 @@ describe('Budget Integration Flow - Regression Tests', () => {
   let testTemplate: any;
   let testGlass: any;
 
+  const originalFetch = global.fetch;
+  const originalKey = process.env.OPENROUTER_API_KEY;
+  const originalProvider = process.env.AI_PROVIDER;
+
   beforeAll(async () => {
     // Simulando login com token de teste reconhecido pelo middleware
     token = 'DUMMY_TOKEN_FOR_TESTS';
-    
+
+    process.env.AI_PROVIDER = 'openrouter';
+    // Evita chamadas reais à OpenRouter durante os testes.
+    global.fetch = jest.fn().mockRejectedValue(new Error('network disabled in tests')) as any;
+
     // Preparando dados
     testClient = await createClient();
     testTemplate = await createTemplate();
@@ -20,6 +28,9 @@ describe('Budget Integration Flow - Regression Tests', () => {
   });
 
   afterAll(async () => {
+    process.env.AI_PROVIDER = originalProvider;
+    process.env.OPENROUTER_API_KEY = originalKey;
+    global.fetch = originalFetch;
     // Cleanup na ordem correta (respeitar FK: work_orders → budgets → clients)
     if (testClient?.id) {
       // 1. Buscar orçamentos do cliente para deletar dependências
@@ -95,7 +106,136 @@ describe('Budget Integration Flow - Regression Tests', () => {
     expect(fetchRes.body.status).toBe('RECUSADO');
   });
 
-  it('3. Changing global price should not affect existing budget', async () => {
+  it('3.5 Should mark item with ai_suggested when database price is missing', async () => {
+    // Vidro cadastrado sem preço de venda -> simula tabela de preços incompleta.
+    const [noPriceGlass] = await db('glass_prices').insert({
+      name: 'Vidro Temperado Sem Preço',
+      category: 'Temperado',
+      thickness_mm: 6,
+      cost_price: 0,
+      sell_price: 0,
+    }).returning('*');
+
+    // Configura a IA e simula uma resposta válida do OpenRouter (sem rede).
+    process.env.OPENROUTER_API_KEY = 'sk-test-key';
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        choices: [
+          {
+            message: {
+              content: JSON.stringify({
+                vidro_price_per_m2: 315,
+                accessory_prices: {},
+                labor_price: 0,
+                confidence: 'medium',
+              }),
+            },
+          },
+        ],
+      }),
+    }) as any;
+
+    try {
+      const createRes = await request(app)
+        .post('/api/budgets/parse')
+        .set('Authorization', `Bearer ${token}`)
+        .send({
+          client_id: testClient.id,
+          text: 'Janela Temperado 6mm Incolor 150x200 1un Sala'
+        });
+
+// eslint-disable-next-line no-console
+      if (createRes.status !== 200) console.log('3.5 BODY:', JSON.stringify(createRes.body), createRes.text || '');
+      expect(createRes.status).toBe(200);
+      expect(createRes.body.budget).toBeDefined();
+      expect(createRes.body.budget).toBeDefined();
+
+      const glassItems = createRes.body.items.filter((i: any) => i.item_type === 'VIDRO');
+      expect(glassItems.length).toBeGreaterThan(0);
+
+      const suggestedItem = glassItems.find((i: any) => String(i.product_id) === String(noPriceGlass.id));
+      expect(suggestedItem).toBeDefined();
+      expect(suggestedItem.ai_suggested).toBe(true);
+      expect(['high', 'medium', 'low']).toContain(suggestedItem.ai_confidence);
+      expect(Number(suggestedItem.unit_price)).toBeGreaterThan(0);
+    } finally {
+      global.fetch = jest.fn().mockRejectedValue(new Error('network disabled in tests')) as any;
+      process.env.OPENROUTER_API_KEY = originalKey;
+      await db('glass_prices').where('id', noPriceGlass.id).del();
+    }
+  });
+
+  it('6. Should NOT fabricate a price when AI is unavailable', async () => {
+    // Vidro sem preço cadastrado e IA indisponível (sem chave) -> ANTI-001.
+    const [noPriceGlass] = await db('glass_prices').insert({
+      name: 'Vidro Temperado Sem IA',
+      category: 'Temperado',
+      thickness_mm: 6,
+      cost_price: 0,
+      sell_price: 0,
+    }).returning('*');
+
+    delete process.env.OPENROUTER_API_KEY;
+
+    try {
+      const before = await db('budgets')
+        .where('client_id', testClient.id)
+        .count('id as total')
+        .first();
+
+      const createRes = await request(app)
+        .post('/api/budgets/parse')
+        .set('Authorization', `Bearer ${token}`)
+        .send({
+          client_id: testClient.id,
+          text: 'Janela Temperado 6mm Incolor 150x200 1un Sala'
+        });
+
+      expect(createRes.status).toBe(400);
+      expect(String(createRes.body.error || '')).toContain('ANTI-001');
+
+      const after = await db('budgets')
+        .where('client_id', testClient.id)
+        .count('id as total')
+        .first();
+
+      expect(Number(after?.total)).toBe(Number(before?.total));
+    } finally {
+      if (originalKey) process.env.OPENROUTER_API_KEY = originalKey;
+      await db('glass_prices').where('id', noPriceGlass.id).del();
+    }
+  });
+
+  it('4. Should clear ai_suggested when item price is manually adjusted', async () => {
+    // Cria item com ai_suggested=true (preço advindo da IA).
+    const budget = await createBudget(testClient.id, 'EM_ELABORACAO');
+    const [aiItem] = await db('budget_items').insert({
+      budget_id: budget.id,
+      item_type: 'ACESSORIO',
+      description: 'Puxador Cromado',
+      quantity: 1,
+      unit: 'un',
+      unit_price: 38,
+      total_price: 38,
+      is_custom: false,
+      sort_order: 0,
+      ai_suggested: true,
+      ai_confidence: 'medium',
+    }).returning('*');
+
+    const adjustRes = await request(app)
+      .put(`/api/budget-items/${aiItem.id}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ unit_price: 45, ai_suggested: false });
+
+    expect(adjustRes.status).toBe(200);
+    expect(Number(adjustRes.body.unit_price)).toBe(45);
+    expect(adjustRes.body.ai_suggested).toBe(false);
+    expect(adjustRes.body.ai_confidence).toBeNull();
+  });
+
+  it('5. Changing global price should not affect existing budget', async () => {
     // Given an existing budget
     const budget = await createBudget(testClient.id, 'EM_ELABORACAO');
     const initialPrice = Number(budget.total);

@@ -195,20 +195,23 @@ export const ClientDetailPage: React.FC = () => {
         onDelete={handleDeleteClient}
       />
 
-      <div className="flex overflow-x-auto border-b border-neutral-200 hide-scrollbar pt-2">
-        {tabs.filter(t => t.show !== false).map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            className={`whitespace-nowrap px-6 py-3 border-b-2 font-medium text-sm transition-colors ${
-              activeTab === tab.id
-                ? 'border-primary-600 text-primary-600'
-                : 'border-transparent text-neutral-500 hover:text-neutral-700 hover:border-neutral-300'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
+      <div className="relative overflow-hidden">
+        <div className="flex overflow-x-auto border-b border-neutral-200 hide-scrollbar pt-2">
+          {tabs.filter(t => t.show !== false).map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`whitespace-nowrap px-4 sm:px-6 py-3 border-b-2 font-medium text-sm transition-colors min-h-[44px] ${
+                activeTab === tab.id
+                  ? 'border-primary-600 text-primary-600 font-bold'
+                  : 'border-transparent text-neutral-500 hover:text-neutral-700 hover:border-neutral-300'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+        <div className="absolute right-0 top-0 bottom-0 w-6 bg-gradient-to-l from-neutral-50 to-transparent pointer-events-none md:hidden" />
       </div>
 
       <div className="bg-white rounded-xl shadow-sm border border-neutral-200 min-h-[400px]">

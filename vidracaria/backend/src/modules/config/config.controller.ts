@@ -147,6 +147,33 @@ export class ConfigController {
       res.json(result);
     } catch (e: any) { res.status(400).json({ error: e.message || e.issues }); }
   }
+
+  // --- BUDGET EXAMPLES (EXEMPLOS DE SUCESSO) ---
+  async getBudgetExamples(req: Request, res: Response) {
+    try {
+      const data = await configService.getBudgetExamples();
+      res.json(data);
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  }
+  async getBudgetExampleById(req: Request, res: Response) {
+    try {
+      const data = await configService.getBudgetExampleById(req.params.id as string);
+      if (!data) return res.status(404).json({ error: "Exemplo não encontrado" });
+      res.json(data);
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  }
+  async createBudgetExample(req: Request, res: Response) {
+    try {
+      const result = await configService.createBudgetExample(req.body);
+      res.status(201).json(result);
+    } catch (e: any) { res.status(400).json({ error: e.message }); }
+  }
+  async deleteBudgetExample(req: Request, res: Response) {
+    try {
+      await configService.deleteBudgetExample(req.params.id as string);
+      res.status(204).send();
+    } catch (e: any) { res.status(404).json({ error: e.message }); }
+  }
 }
 
 export const configController = new ConfigController();

@@ -98,6 +98,20 @@ export const BudgetEditPage: React.FC = () => {
         </div>
       </div>
 
+      {items.some(item => item.ai_suggested) && (
+        <div className="bg-red-50 border border-red-200 p-4 rounded-xl flex items-start gap-3 shadow-sm">
+          <span className="text-lg shrink-0">⚠️</span>
+          <div>
+            <p className="text-red-800 font-semibold text-sm">
+              Este orçamento contém preços sugeridos pela IA. Revise antes de enviar ao cliente.
+            </p>
+            <p className="text-red-700 text-xs mt-0.5">
+              Ao salvar este orçamento a marcação de sugestão da IA é removida automaticamente.
+            </p>
+          </div>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
         <div className="lg:col-span-2 space-y-6">
           <div className="bg-white rounded-xl shadow-sm border border-neutral-200 overflow-hidden">
@@ -111,7 +125,8 @@ export const BudgetEditPage: React.FC = () => {
               </button>
             </div>
             
-            <div className="overflow-x-auto">
+            {/* Desktop Table View */}
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left">
                 <thead className="bg-neutral-50 border-b border-neutral-200">
                   <tr>
@@ -139,7 +154,7 @@ export const BudgetEditPage: React.FC = () => {
                           type="number" 
                           step="0.01"
                           value={item.quantity}
-                          onChange={(e) => handleItemChange(index, 'quantity', parseFloat(e.target.value))}
+                          onChange={(e) => handleItemChange(index, 'quantity', parseFloat(e.target.value) || 0)}
                           className="w-full bg-white border border-neutral-200 text-neutral-900 text-sm rounded-lg focus:ring-primary-500 focus:border-primary-500 block p-2.5 transition-colors text-center"
                         />
                       </td>
@@ -148,7 +163,7 @@ export const BudgetEditPage: React.FC = () => {
                           type="number" 
                           step="0.01"
                           value={item.unit_price}
-                          onChange={(e) => handleItemChange(index, 'unit_price', parseFloat(e.target.value))}
+                          onChange={(e) => handleItemChange(index, 'unit_price', parseFloat(e.target.value) || 0)}
                           className="w-full bg-white border border-neutral-200 text-neutral-900 text-sm rounded-lg focus:ring-primary-500 focus:border-primary-500 block p-2.5 transition-colors text-right"
                         />
                       </td>
@@ -176,6 +191,68 @@ export const BudgetEditPage: React.FC = () => {
                   )}
                 </tbody>
               </table>
+            </div>
+
+            {/* Mobile Cards View */}
+            <div className="block md:hidden p-4 space-y-4">
+              {items.map((item, index) => (
+                <div key={index} className="p-4 bg-neutral-50 rounded-xl border border-neutral-200 space-y-3 relative">
+                  <div className="flex justify-between items-center pb-2 border-b border-neutral-200">
+                    <span className="text-xs font-bold text-neutral-500 uppercase">Item #{index + 1}</span>
+                    <button 
+                      onClick={() => handleRemoveItem(index)}
+                      className="text-red-600 hover:bg-red-50 p-1.5 rounded-lg flex items-center gap-1 text-xs font-semibold"
+                    >
+                      <Trash2 size={16} /> Excluir
+                    </button>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-700 mb-1">Descrição do Item</label>
+                    <textarea 
+                      rows={2}
+                      value={item.description}
+                      onChange={(e) => handleItemChange(index, 'description', e.target.value)}
+                      className="w-full bg-white border border-neutral-300 text-neutral-900 text-sm rounded-lg p-2.5"
+                      placeholder="Ex: Vidro Temperado 8mm incolor..."
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-neutral-700 mb-1">Quantidade</label>
+                      <input 
+                        type="number" 
+                        step="0.01"
+                        value={item.quantity}
+                        onChange={(e) => handleItemChange(index, 'quantity', parseFloat(e.target.value) || 0)}
+                        className="w-full bg-white border border-neutral-300 text-neutral-900 text-sm font-semibold rounded-lg p-2.5 text-center"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-neutral-700 mb-1">Valor Unitário (R$)</label>
+                      <input 
+                        type="number" 
+                        step="0.01"
+                        value={item.unit_price}
+                        onChange={(e) => handleItemChange(index, 'unit_price', parseFloat(e.target.value) || 0)}
+                        className="w-full bg-white border border-neutral-300 text-neutral-900 text-sm font-semibold rounded-lg p-2.5 text-right"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="pt-2 border-t border-neutral-200/80 flex justify-between items-center">
+                    <span className="text-xs font-bold text-neutral-500 uppercase">Subtotal do Item</span>
+                    <span className="text-base font-bold text-neutral-900">R$ {Number(item.total_price || 0).toFixed(2)}</span>
+                  </div>
+                </div>
+              ))}
+
+              {items.length === 0 && (
+                <div className="p-8 text-center text-neutral-500">
+                  Nenhum item adicionado ao orçamento ainda.
+                </div>
+              )}
             </div>
           </div>
         </div>

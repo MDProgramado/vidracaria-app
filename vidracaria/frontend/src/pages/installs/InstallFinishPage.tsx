@@ -3,6 +3,8 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { api } from '../../services/api';
 import { CameraCapture } from '../../components/camera/CameraCapture';
 import { SignaturePad, SignaturePadRef } from '../../components/signature/SignaturePad';
+import { ErrorModal } from '../../components/shared/ErrorModal';
+import { SuccessModal } from '../../components/shared/SuccessModal';
 import { Camera, X, Check, AlertTriangle, ChevronLeft, Image as ImageIcon } from 'lucide-react';
 
 export const InstallFinishPage: React.FC = () => {
@@ -18,6 +20,8 @@ export const InstallFinishPage: React.FC = () => {
   const [obs, setObs] = useState('');
   const [signedByName, setSignedByName] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const sigPadRef = useRef<SignaturePadRef>(null);
 
@@ -29,8 +33,7 @@ export const InstallFinishPage: React.FC = () => {
         setSignedByName(res.data.budget?.client?.name || '');
       })
       .catch(err => {
-        alert('Erro ao carregar OS: ' + err.message);
-        navigate(-1);
+        setErrorMessage('Erro ao carregar OS: ' + (err.response?.data?.error || err.message));
       });
   }, [id, navigate]);
 
@@ -48,22 +51,22 @@ export const InstallFinishPage: React.FC = () => {
   const handleSubmit = async () => {
     // Validações Front-end (ANTI-010 e ANTI-011)
     if (photos.length === 0) {
-      alert('Tire pelo menos 1 foto do serviço concluído.');
+      setErrorMessage('Tire pelo menos 1 foto do serviço concluído antes de finalizar.');
       return;
     }
 
     if (refused) {
       if (photos.length < 2) {
-        alert('Como o cliente recusou a assinatura, tire pelo menos 2 fotos do serviço.');
+        setErrorMessage('Como o cliente recusou a assinatura, tire pelo menos 2 fotos do serviço para resguardar a empresa.');
         return;
       }
     } else {
       if (sigPadRef.current?.isEmpty()) {
-        alert('A assinatura do cliente é obrigatória.');
+        setErrorMessage('A assinatura do cliente é obrigatória. Peça ao cliente para assinar no campo abaixo.');
         return;
       }
       if (!signedByName.trim()) {
-        alert('Informe o nome de quem assinou.');
+        setErrorMessage('Informe o nome de quem assinou o comprovante de entrega.');
         return;
       }
     }
@@ -89,11 +92,10 @@ export const InstallFinishPage: React.FC = () => {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
 
-      alert('Instalação finalizada com sucesso!');
-      navigate('/kanban');
+      setSuccessMessage('Instalação finalizada com sucesso! O serviço foi registrado e o status da OS foi atualizado.');
 
     } catch (err: any) {
-      alert('Erro ao finalizar instalação: ' + (err.response?.data?.error || err.message));
+      setErrorMessage('Erro ao finalizar instalação: ' + (err.response?.data?.error || err.message));
     } finally {
       setIsSubmitting(false);
     }
@@ -250,6 +252,31 @@ export const InstallFinishPage: React.FC = () => {
           )}
         </button>
       </div>
+
+      <ErrorModal
+        isOpen={Boolean(errorMessage)}
+        title="Atenção - Finalização"
+        message={errorMessage || ''}
+        onClose={() => setErrorMessage(null)}
+      />
+
+      <SuccessModal
+        isOpen={Boolean(successMessage)}
+        title="Instalação Finalizada! 🎉"
+        message={successMessage || ''}
+        onClose={() => {
+          setSuccessMessage(null);
+          navigate('/kanban');
+        }}
+        actionLabel="💬 Cobrar via WhatsApp"
+        onAction={async () => {
+          try {
+            const res = await api.post(`/finance/send-bill/${id}`);
+            window.open(res.data.url, '_blank');
+          } catch (e) { /* fallback to kanban */ }
+          navigate('/kanban');
+        }}
+      />
     </div>
   );
 };

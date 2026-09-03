@@ -7,10 +7,13 @@ export class ClientsController {
     try {
       const search = req.query.search as string;
       const type = req.query.type as string;
-      const page = req.query.page ? parseInt(req.query.page as string, 10) : undefined;
-      const limit = req.query.limit ? parseInt(req.query.limit as string, 10) : undefined;
+      const status = req.query.status as string;
+      const rawPage = req.query.page ? parseInt(req.query.page as string, 10) : undefined;
+      const rawLimit = req.query.limit ? parseInt(req.query.limit as string, 10) : undefined;
+      const page = rawPage !== undefined && !isNaN(rawPage) && rawPage > 0 ? rawPage : undefined;
+      const limit = rawLimit !== undefined && !isNaN(rawLimit) && rawLimit > 0 ? rawLimit : undefined;
 
-      const result = await clientsService.getClients({ search, type, page, limit });
+      const result = await clientsService.getClients({ search, type, status, page, limit });
       res.json(result);
     } catch (error: any) {
       res.status(500).json({ error: error.message });

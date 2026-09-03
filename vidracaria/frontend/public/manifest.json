@@ -1,0 +1,18 @@
+{
+  "short_name": "Vidraçaria OS",
+  "name": "Vidraçaria OS — Sistema para Vidraçarias",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "start_url": "/",
+  "background_color": "#1E3A5F",
+  "theme_color": "#1E3A5F",
+  "display": "standalone",
+  "orientation": "portrait",
+  "description": "Sistema de gestão para vidraçarias e vidraceiros profissionais — orçamentos, produção, financeiro e instalações em um só lugar."
+}

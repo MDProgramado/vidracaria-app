@@ -88,6 +88,7 @@ export async function up(knex: Knex): Promise<void> {
       .uuid("id")
       .primary()
       .defaultTo(knex.raw("gen_random_uuid()"));
+    table.integer("code").nullable().unique();
     table.string("name", 255).notNullable();
     table.string("phone", 20).notNullable();
     table

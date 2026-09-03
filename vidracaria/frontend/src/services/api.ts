@@ -20,7 +20,8 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// Response interceptor: handle 401 and token refresh
+// Shared refresh queue: coordinates ALL token refreshes (interceptor + checkAuthSession)
+// so a session is never refreshed by multiple concurrent callers.
 let isRefreshing = false;
 let failedQueue: Array<{ resolve: (value?: unknown) => void; reject: (reason?: any) => void }> = [];
 
@@ -35,9 +36,51 @@ const processQueue = (error: any, token: string | null = null) => {
   failedQueue = [];
 };
 
+/**
+ * Refreshes the access token using the httpOnly refresh cookie.
+ * If a refresh is already in flight, waits for it and returns its token,
+ * avoiding concurrent token rotations.
+ *
+ * On failure it rejects (the caller decides whether to log out).
+ */
+export function performRefresh(options: { onExpired?: () => void } = {}): Promise<string> {
+  if (isRefreshing) {
+    return new Promise((resolve, reject) => {
+      failedQueue.push({ resolve, reject });
+    }).then((token) => token as string);
+  }
+
+  isRefreshing = true;
+
+  return axios
+    .post(`${api.defaults.baseURL}/auth/refresh`, {}, { withCredentials: true })
+    .then(({ data }) => {
+      const newAccessToken = data.accessToken as string;
+
+      const store = useAuthStore.getState();
+      if (store.user) {
+        store.setAuth(store.user, newAccessToken);
+      }
+
+      processQueue(null, newAccessToken);
+      return newAccessToken;
+    })
+    .catch((refreshError) => {
+      processQueue(refreshError, null);
+      if (options.onExpired) {
+        options.onExpired();
+      }
+      throw refreshError;
+    })
+    .finally(() => {
+      isRefreshing = false;
+    });
+}
+
+// Response interceptor: handle 401 and token refresh
 api.interceptors.response.use(
   (response) => response,
-  async (error) => {
+  (error) => {
     const originalRequest = error.config;
 
     if (error.response?.status === 401 && !originalRequest._retry) {
@@ -49,47 +92,26 @@ api.interceptors.response.use(
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
           failedQueue.push({ resolve, reject });
-        })
-          .then((token) => {
-            originalRequest.headers.Authorization = `Bearer ${token}`;
-            return api(originalRequest);
-          })
-          .catch((err) => Promise.reject(err));
+        }).then((token) => {
+          originalRequest.headers.Authorization = `Bearer ${token}`;
+          return api(originalRequest);
+        });
       }
 
       originalRequest._retry = true;
-      isRefreshing = true;
 
-      try {
-        const { data } = await axios.post(
-          `${api.defaults.baseURL}/auth/refresh`,
-          {},
-          { withCredentials: true }
-        );
-
-        const newAccessToken = data.accessToken;
-        
-        // Update store with new token (keeping existing user)
-        const store = useAuthStore.getState();
-        if (store.user) {
-          store.setAuth(store.user, newAccessToken);
-        }
-
-        api.defaults.headers.common['Authorization'] = `Bearer ${newAccessToken}`;
-        originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
-
-        processQueue(null, newAccessToken);
-        return api(originalRequest);
-      } catch (refreshError) {
-        processQueue(refreshError, null);
-        useAuthStore.getState().logout();
-        
-        // redirect to login
-        window.location.href = '/login';
-        return Promise.reject(refreshError);
-      } finally {
-        isRefreshing = false;
-      }
+      return performRefresh({
+        onExpired: () => {
+          useAuthStore.getState().logout();
+          window.location.href = '/login';
+        },
+      })
+        .then((newAccessToken) => {
+          api.defaults.headers.common['Authorization'] = `Bearer ${newAccessToken}`;
+          originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
+          return api(originalRequest);
+        })
+        .catch((refreshError) => Promise.reject(refreshError));
     }
 
     return Promise.reject(error);

@@ -15,6 +15,8 @@ const mockDb = db as jest.MockedFunction<any>;
 function makeChain(resolveWith: any) {
   const p = Promise.resolve(resolveWith);
   const chain: any = {
+    where: jest.fn().mockReturnThis(),
+    whereNull: jest.fn().mockReturnThis(),
     whereIn: jest.fn().mockReturnThis(),
     whereBetween: jest.fn().mockReturnThis(),
     select: jest.fn().mockReturnThis(),
@@ -68,87 +70,29 @@ describe('DashboardService Unit Tests', () => {
     });
   });
 
-  describe('getRevenueChart - SQLite3/pglite branch (lines 32-46)', () => {
-    it('uses strftime SQL for sqlite3 client type', async () => {
-      // Simulate db.client.config.client = 'sqlite3'
-      mockDb.client = { config: { client: 'sqlite3' } };
-
-      const sqliteRows = [
-        { name: '01/2026', value: '5000' },
-        { name: '02/2026', value: '7500' },
+  describe('getRevenueChart', () => {
+    it('returns monthly revenue array', async () => {
+      const now = new Date();
+      const mockBudgets = [
+        { created_at: now.toISOString(), total: 5000 }
       ];
-      
-      // db.raw is called for the sqlite3 branch
-      mockDb.raw = jest.fn().mockResolvedValue({ rows: sqliteRows });
+      const chain = makeChain(mockBudgets);
+      mockDb.mockReturnValue(chain);
 
-      const result = await dashboardService.getRevenueChart(3);
+      const result = await dashboardService.getRevenueChart('90d');
 
-      expect(result).toHaveLength(2);
-      expect(result[0].name).toBe('01/2026');
-      expect(result[0].value).toBe(5000);
+      expect(result).toHaveLength(3);
+      expect(result[2].value).toBe(5000);
     });
 
-    it('handles pglite client type (sqlite3 path)', async () => {
-      mockDb.client = { config: { client: 'pglite' } };
+    it('handles empty budgets gracefully', async () => {
+      const chain = makeChain([]);
+      mockDb.mockReturnValue(chain);
 
-      const rows = [{ name: 'Abr 2026', value: '12000' }];
-      mockDb.raw = jest.fn().mockResolvedValue(rows); // Array response (no .rows)
+      const result = await dashboardService.getRevenueChart('12m');
 
-      const result = await dashboardService.getRevenueChart(1);
-
-      // Array.isArray(rows) → true → use rows directly
-      expect(Array.isArray(result)).toBe(true);
-    });
-
-    it('uses rows.rows when raw returns object with rows property (sqlite3 path)', async () => {
-      mockDb.client = { config: { client: 'sqlite3' } };
-
-      const rows = [{ name: '01/2026', value: null }]; // null value
-      mockDb.raw = jest.fn().mockResolvedValue({ rows });
-
-      const result = await dashboardService.getRevenueChart(12);
-      // value: parseFloat(null || '0') = 0
+      expect(result).toHaveLength(12);
       expect(result[0].value).toBe(0);
-    });
-
-    it('uses r.name fallback when name is null (sqlite3 path)', async () => {
-      mockDb.client = { config: { client: 'sqlite3' } };
-
-      const rows = [{ name: null, value: '3000' }];
-      mockDb.raw = jest.fn().mockResolvedValue({ rows });
-
-      const result = await dashboardService.getRevenueChart(12);
-      // name: r.name || 'Mês Atual' = 'Mês Atual'
-      expect(result[0].name).toBe('Mês Atual');
-    });
-  });
-
-  describe('getRevenueChart - PostgreSQL branch (lines 48-73)', () => {
-    it('uses generate_series query for non-sqlite client', async () => {
-      mockDb.client = { config: { client: 'pg' } };
-
-      const pgRows = [
-        { name: 'Jan 2026', value: '8000' },
-        { name: 'Feb 2026', value: '12000' },
-      ];
-      mockDb.raw = jest.fn().mockResolvedValue({ rows: pgRows });
-
-      const result = await dashboardService.getRevenueChart(2);
-
-      expect(result).toHaveLength(2);
-      expect(result[1].name).toBe('Feb 2026');
-      expect(result[1].value).toBe(12000);
-    });
-
-    it('handles pg raw returning array (not object with .rows)', async () => {
-      mockDb.client = { config: { client: 'pg' } };
-
-      const pgRows = [{ name: 'Mar 2026', value: '5000' }];
-      mockDb.raw = jest.fn().mockResolvedValue(pgRows); // Direct array
-
-      const result = await dashboardService.getRevenueChart(1);
-
-      expect(result[0].value).toBe(5000);
     });
   });
 

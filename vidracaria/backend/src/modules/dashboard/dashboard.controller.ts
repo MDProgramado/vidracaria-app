@@ -1,5 +1,7 @@
 import { Request, Response } from 'express';
 import { dashboardService } from './dashboard.service';
+import { pricingService } from './pricing.service';
+import { generatePricingExcel } from './pricingExcelGenerator';
 
 function parsePeriod(period: string): { startDate: Date; endDate: Date } {
   const endDate = new Date();
@@ -33,7 +35,8 @@ export const dashboardController = {
 
   async getRevenueChart(req: Request, res: Response) {
     try {
-      const chartData = await dashboardService.getRevenueChart(12);
+      const period = (req.query.period as string) || '30d';
+      const chartData = await dashboardService.getRevenueChart(period);
       res.json(chartData);
     } catch (error: any) {
       res.status(500).json({ error: error.message });
@@ -55,6 +58,52 @@ export const dashboardController = {
     try {
       const paymentsInfo = await dashboardService.getPendingPayments();
       res.json(paymentsInfo);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  },
+
+  async getPricingInsights(req: Request, res: Response) {
+    try {
+      const period = (req.query.period as string) || 'all';
+      const insights = await pricingService.getPricingInsights(period);
+      res.json(insights);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  },
+
+  async getPricingExcel(req: Request, res: Response) {
+    try {
+      const period = (req.query.period as string) || 'all';
+      const periodLabelMap: Record<string, string> = {
+        all: 'TODOS OS PERÍODOS',
+        '7d': 'ÚLTIMOS 7 DIAS',
+        '30d': 'ÚLTIMOS 30 DIAS',
+        '90d': 'ÚLTIMOS 90 DIAS',
+        '12m': 'ÚLTIMOS 12 MESES'
+      };
+
+      const insights = await pricingService.getPricingInsights(period);
+      const excelBuffer = await generatePricingExcel(
+        insights.items || [],
+        insights.summary || {},
+        periodLabelMap[period] || 'TODOS OS PERÍODOS'
+      );
+
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      res.setHeader('Content-Disposition', `attachment; filename=precos_praticados_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      res.setHeader('Content-Length', excelBuffer.length);
+      res.send(excelBuffer);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  },
+
+  async getFrequentBudgets(req: Request, res: Response) {
+    try {
+      const frequent = await dashboardService.getFrequentBudgets();
+      res.json(frequent);
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }

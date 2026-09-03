@@ -1,6 +1,7 @@
 import React from 'react';
 import { Client } from '../../services/clientService';
 import { Building2, User, Phone, Mail, MapPin, Edit2, Trash2 } from 'lucide-react';
+import { formatClientCode } from '../../utils/formatters';
 
 interface ClientInfoCardProps {
   client: Client;
@@ -20,7 +21,12 @@ export const ClientInfoCard: React.FC<ClientInfoCardProps> = ({ client, onEdit, 
             {isPJ ? <Building2 size={24} /> : <User size={24} />}
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-neutral-900 tracking-tight">{client.name}</h1>
+            <div className="flex items-center gap-2">
+              <span className="font-bold text-xs text-primary-700 bg-primary-50 px-2 py-0.5 rounded border border-primary-100">
+                {formatClientCode((client as any).code, client.id)}
+              </span>
+              <h1 className="text-2xl font-bold text-neutral-900 tracking-tight">{client.name}</h1>
+            </div>
             <p className="text-neutral-500 text-sm mt-0.5">
               {isPJ ? 'Pessoa Jurídica' : 'Pessoa Física'} • Cadastrado em {new Date(client.created_at).toLocaleDateString()}
             </p>

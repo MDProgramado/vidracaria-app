@@ -22,3 +22,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+
+vidracaria/backend/.env
+vidracaria/backend/.env.example
+vidracaria/backend/.env.development
+vidracaria/backend/.env.production
+vidracaria/backend/.env.test

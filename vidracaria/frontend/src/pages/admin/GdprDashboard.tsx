@@ -102,28 +102,29 @@ export function GdprDashboard() {
         </div>
 
         {/* Filtros de Status */}
-        <div className="flex bg-white rounded-lg p-1 border border-neutral-200 shadow-sm text-xs font-medium self-start sm:self-auto">
+        {/* Filtros de Status */}
+        <div className="flex flex-wrap bg-white rounded-xl p-1 border border-neutral-200 shadow-sm text-xs font-medium w-full sm:w-auto gap-1">
           <button
             onClick={() => setStatusFilter('ALL')}
-            className={`px-3 py-1.5 rounded-md transition-colors ${statusFilter === 'ALL' ? 'bg-primary-50 text-primary-700 font-bold' : 'text-neutral-600 hover:text-neutral-900'}`}
+            className={`px-3 py-1.5 rounded-lg transition-colors min-h-[36px] ${statusFilter === 'ALL' ? 'bg-primary-50 text-primary-700 font-bold' : 'text-neutral-600 hover:text-neutral-900'}`}
           >
             Todos ({requests.length})
           </button>
           <button
             onClick={() => setStatusFilter('PENDING')}
-            className={`px-3 py-1.5 rounded-md transition-colors ${statusFilter === 'PENDING' ? 'bg-amber-50 text-amber-700 font-bold' : 'text-neutral-600 hover:text-neutral-900'}`}
+            className={`px-3 py-1.5 rounded-lg transition-colors min-h-[36px] ${statusFilter === 'PENDING' ? 'bg-amber-50 text-amber-700 font-bold' : 'text-neutral-600 hover:text-neutral-900'}`}
           >
             Pendentes ({requests.filter(r => r.status === 'PENDING').length})
           </button>
           <button
             onClick={() => setStatusFilter('PROCESSED')}
-            className={`px-3 py-1.5 rounded-md transition-colors ${statusFilter === 'PROCESSED' ? 'bg-emerald-50 text-emerald-700 font-bold' : 'text-neutral-600 hover:text-neutral-900'}`}
+            className={`px-3 py-1.5 rounded-lg transition-colors min-h-[36px] ${statusFilter === 'PROCESSED' ? 'bg-emerald-50 text-emerald-700 font-bold' : 'text-neutral-600 hover:text-neutral-900'}`}
           >
             Processadas ({requests.filter(r => r.status === 'PROCESSED').length})
           </button>
           <button
             onClick={() => setStatusFilter('REJECTED')}
-            className={`px-3 py-1.5 rounded-md transition-colors ${statusFilter === 'REJECTED' ? 'bg-neutral-100 text-neutral-800 font-bold' : 'text-neutral-600 hover:text-neutral-900'}`}
+            className={`px-3 py-1.5 rounded-lg transition-colors min-h-[36px] ${statusFilter === 'REJECTED' ? 'bg-neutral-100 text-neutral-800 font-bold' : 'text-neutral-600 hover:text-neutral-900'}`}
           >
             Rejeitadas ({requests.filter(r => r.status === 'REJECTED').length})
           </button>
@@ -136,69 +137,113 @@ export function GdprDashboard() {
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-t-2 border-primary-500"></div>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left">
-              <thead className="bg-neutral-50 border-b border-neutral-200">
-                <tr className="text-neutral-500 text-xs uppercase tracking-wider">
-                  <th className="px-6 py-4 font-semibold">Cliente</th>
-                  <th className="px-6 py-4 font-semibold">Telefone</th>
-                  <th className="px-6 py-4 font-semibold">Status</th>
-                  <th className="px-6 py-4 font-semibold">Data Solicitação</th>
-                  <th className="px-6 py-4 font-semibold text-right">Ações</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-neutral-100">
-                {filteredRequests.map(req => (
-                  <tr key={req.id} className="hover:bg-neutral-50/50 transition-colors">
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-neutral-900">{req.client_name}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-600">{req.client_phone}</td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      {getStatusBadge(req.status)}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-600">
-                      {new Date(req.requested_at).toLocaleDateString('pt-BR')}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                      {req.status === 'PENDING' && (
-                        <div className="flex justify-end gap-2">
-                          <button
-                            onClick={() => setProcessModalId(req.id)}
-                            className="text-red-600 hover:text-red-700 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-lg border border-red-200 transition-colors inline-flex items-center gap-1.5 font-medium text-xs shadow-sm"
-                          >
-                            <Trash2 size={14} />
-                            Processar Exclusão
-                          </button>
-                          <button
-                            onClick={() => setRejectModalId(req.id)}
-                            className="text-neutral-700 hover:text-neutral-900 bg-neutral-100 hover:bg-neutral-200 px-3 py-1.5 rounded-lg border border-neutral-300 transition-colors inline-flex items-center gap-1.5 font-medium text-xs"
-                          >
-                            <XCircle size={14} />
-                            Rejeitar
-                          </button>
-                        </div>
-                      )}
-                    </td>
+          <>
+            {/* Desktop Table View */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left">
+                <thead className="bg-neutral-50 border-b border-neutral-200">
+                  <tr className="text-neutral-500 text-xs uppercase tracking-wider">
+                    <th className="px-6 py-4 font-semibold">Cliente</th>
+                    <th className="px-6 py-4 font-semibold">Telefone</th>
+                    <th className="px-6 py-4 font-semibold">Status</th>
+                    <th className="px-6 py-4 font-semibold">Data Solicitação</th>
+                    <th className="px-6 py-4 font-semibold text-right">Ações</th>
                   </tr>
-                ))}
-                {filteredRequests.length === 0 && (
-                  <tr>
-                    <td colSpan={5} className="px-6 py-12 text-center text-neutral-500">
-                      <ShieldAlert size={48} className="mx-auto text-neutral-300 mb-3" />
-                      <p className="font-medium text-neutral-700 text-sm">Nenhuma solicitação de exclusão de dados pendente.</p>
-                      <p className="text-xs text-neutral-400 mt-1">Todas as solicitações GDPR estão atualizadas.</p>
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-neutral-100">
+                  {filteredRequests.map(req => (
+                    <tr key={req.id} className="hover:bg-neutral-50/50 transition-colors">
+                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-neutral-900">{req.client_name}</td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-600">{req.client_phone}</td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        {getStatusBadge(req.status)}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-600">
+                        {new Date(req.requested_at).toLocaleDateString('pt-BR')}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                        {req.status === 'PENDING' && (
+                          <div className="flex justify-end gap-2">
+                            <button
+                              onClick={() => setProcessModalId(req.id)}
+                              className="text-red-600 hover:text-red-700 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-lg border border-red-200 transition-colors inline-flex items-center gap-1.5 font-medium text-xs shadow-sm min-h-[38px]"
+                            >
+                              <Trash2 size={14} />
+                              Processar Exclusão
+                            </button>
+                            <button
+                              onClick={() => setRejectModalId(req.id)}
+                              className="text-neutral-700 hover:text-neutral-900 bg-neutral-100 hover:bg-neutral-200 px-3 py-1.5 rounded-lg border border-neutral-300 transition-colors inline-flex items-center gap-1.5 font-medium text-xs min-h-[38px]"
+                            >
+                              <XCircle size={14} />
+                              Rejeitar
+                            </button>
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                  {filteredRequests.length === 0 && (
+                    <tr>
+                      <td colSpan={5} className="px-6 py-12 text-center text-neutral-500">
+                        <ShieldAlert size={48} className="mx-auto text-neutral-300 mb-3" />
+                        <p className="font-medium text-neutral-700 text-sm">Nenhuma solicitação de exclusão de dados pendente.</p>
+                        <p className="text-xs text-neutral-400 mt-1">Todas as solicitações GDPR estão atualizadas.</p>
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobile Cards View */}
+            <div className="block md:hidden divide-y divide-neutral-100">
+              {filteredRequests.map(req => (
+                <div key={req.id} className="p-4 space-y-3 bg-white">
+                  <div className="flex justify-between items-start">
+                    <div>
+                      <h4 className="font-bold text-neutral-900 text-sm">{req.client_name}</h4>
+                      <p className="text-xs text-neutral-500">{req.client_phone}</p>
+                    </div>
+                    {getStatusBadge(req.status)}
+                  </div>
+
+                  <div className="flex justify-between items-center text-xs text-neutral-500 pt-2 border-t border-neutral-50">
+                    <span>Solicitado em: <strong>{new Date(req.requested_at).toLocaleDateString('pt-BR')}</strong></span>
+                  </div>
+
+                  {req.status === 'PENDING' && (
+                    <div className="pt-2 flex justify-end gap-2">
+                      <button
+                        onClick={() => setProcessModalId(req.id)}
+                        className="px-3 py-2 bg-red-50 text-red-700 border border-red-200 rounded-lg text-xs font-bold flex items-center gap-1.5 min-h-[44px]"
+                      >
+                        <Trash2 size={14} /> Processar Exclusão
+                      </button>
+                      <button
+                        onClick={() => setRejectModalId(req.id)}
+                        className="px-3 py-2 bg-neutral-100 text-neutral-700 border border-neutral-200 rounded-lg text-xs font-bold flex items-center gap-1.5 min-h-[44px]"
+                      >
+                        <XCircle size={14} /> Rejeitar
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ))}
+              {filteredRequests.length === 0 && (
+                <div className="p-8 text-center text-neutral-500 text-xs">
+                  Nenhuma solicitação de exclusão de dados encontrada.
+                </div>
+              )}
+            </div>
+          </>
         )}
       </div>
 
       {/* Modal de Confirmação de Exclusão (Processar) */}
       {processModalId && (
-        <div className="fixed inset-0 bg-neutral-900/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden flex flex-col">
+        <div className="fixed inset-0 bg-neutral-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center z-50 p-0 sm:p-4">
+          <div className="bg-white rounded-t-2xl sm:rounded-2xl shadow-xl w-full max-w-md max-h-[85vh] overflow-y-auto flex flex-col">
             <div className="p-6 space-y-4">
               <div className="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto">
                 <AlertTriangle size={24} />
@@ -213,14 +258,14 @@ export function GdprDashboard() {
                 <button
                   onClick={() => setProcessModalId(null)}
                   disabled={submitting}
-                  className="flex-1 py-2.5 px-4 bg-white border border-neutral-200 text-neutral-700 font-medium rounded-lg hover:bg-neutral-50 text-sm"
+                  className="flex-1 py-3 px-4 bg-white border border-neutral-200 text-neutral-700 font-medium rounded-xl hover:bg-neutral-50 text-sm min-h-[44px]"
                 >
                   Cancelar
                 </button>
                 <button
                   onClick={handleConfirmProcess}
                   disabled={submitting}
-                  className="flex-1 py-2.5 px-4 bg-red-600 text-white font-medium rounded-lg hover:bg-red-700 text-sm shadow-sm disabled:opacity-50"
+                  className="flex-1 py-3 px-4 bg-red-600 text-white font-medium rounded-xl hover:bg-red-700 text-sm shadow-sm disabled:opacity-50 min-h-[44px]"
                 >
                   {submitting ? 'Processando...' : 'Sim, Anonimizar'}
                 </button>
@@ -232,11 +277,11 @@ export function GdprDashboard() {
 
       {/* Modal de Rejeição de Solicitação */}
       {rejectModalId && (
-        <div className="fixed inset-0 bg-neutral-900/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden flex flex-col">
+        <div className="fixed inset-0 bg-neutral-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center z-50 p-0 sm:p-4">
+          <div className="bg-white rounded-t-2xl sm:rounded-2xl shadow-xl w-full max-w-md max-h-[85vh] overflow-y-auto flex flex-col">
             <div className="flex justify-between items-center p-6 border-b border-neutral-100">
               <h3 className="text-lg font-bold text-neutral-900">Rejeitar Solicitação LGPD</h3>
-              <button onClick={() => setRejectModalId(null)} className="text-neutral-400 hover:text-neutral-600">
+              <button onClick={() => setRejectModalId(null)} className="text-neutral-400 hover:text-neutral-600 p-2 rounded-lg hover:bg-neutral-100 min-h-[44px] min-w-[44px] flex items-center justify-center">
                 <X size={20} />
               </button>
             </div>
@@ -256,14 +301,14 @@ export function GdprDashboard() {
                 <button
                   type="button"
                   onClick={() => setRejectModalId(null)}
-                  className="flex-1 py-2.5 px-4 bg-white border border-neutral-200 text-neutral-700 font-medium rounded-lg hover:bg-neutral-50 text-sm"
+                  className="flex-1 py-3 px-4 bg-white border border-neutral-200 text-neutral-700 font-medium rounded-xl hover:bg-neutral-50 text-sm min-h-[44px]"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="flex-1 py-2.5 px-4 bg-neutral-800 text-white font-medium rounded-lg hover:bg-neutral-900 text-sm shadow-sm disabled:opacity-50"
+                  className="flex-1 py-3 px-4 bg-neutral-800 text-white font-medium rounded-xl hover:bg-neutral-900 text-sm shadow-sm disabled:opacity-50 min-h-[44px]"
                 >
                   {submitting ? 'Rejeitando...' : 'Confirmar Rejeição'}
                 </button>

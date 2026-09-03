@@ -10,9 +10,10 @@ interface BudgetState {
   
   fetchBudgets: () => Promise<void>;
   fetchBudget: (id: string) => Promise<void>;
-  generateBudget: (clientId: string, text: string) => Promise<string | null>;
+  generateBudget: (clientId: string, text: string, templateId?: string | null, exampleId?: string | null) => Promise<string | null>;
   updateBudget: (id: string, data: any) => Promise<void>;
   updateStatus: (id: string, status: string) => Promise<void>;
+  deleteBudget: (id: string) => Promise<void>;
   clearCurrent: () => void;
 }
 
@@ -43,10 +44,10 @@ export const useBudgetStore = create<BudgetState>((set, get) => ({
     }
   },
 
-  generateBudget: async (clientId: string, text: string) => {
+  generateBudget: async (clientId: string, text: string, templateId?: string | null, exampleId?: string | null) => {
     set({ isLoading: true, error: null, parseResult: null });
     try {
-      const result = await budgetService.parseText(clientId, text);
+      const result = await budgetService.parseText(clientId, text, templateId, exampleId);
       set({ parseResult: result, currentBudget: result.budget, isLoading: false });
       return result.budget.id;
     } catch (error: any) {
@@ -76,6 +77,21 @@ export const useBudgetStore = create<BudgetState>((set, get) => ({
       set({ currentBudget: { ...get().currentBudget!, status: updated.status }, isLoading: false });
     } catch (error: any) {
       set({ error: error.message, isLoading: false });
+    }
+  },
+
+  deleteBudget: async (id: string) => {
+    set({ isLoading: true, error: null });
+    try {
+      await budgetService.delete(id);
+      set({
+        budgets: get().budgets.filter(b => b.id !== id),
+        currentBudget: get().currentBudget?.id === id ? null : get().currentBudget,
+        isLoading: false
+      });
+    } catch (error: any) {
+      set({ error: error.message, isLoading: false });
+      throw error;
     }
   },
 

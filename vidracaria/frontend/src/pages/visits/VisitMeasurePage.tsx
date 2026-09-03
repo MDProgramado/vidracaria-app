@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useBudgetStore } from '../../stores/budgetStore';
 import { CameraCapture } from '../../components/camera/CameraCapture';
+import { ErrorModal } from '../../components/shared/ErrorModal';
+import { SuccessModal } from '../../components/shared/SuccessModal';
 import { api } from '../../services/api';
 import { ChevronLeft, Camera, X, Check, Save } from 'lucide-react';
 
@@ -16,6 +18,8 @@ export const VisitMeasurePage: React.FC = () => {
   const [photos, setPhotos] = useState<File[]>([]);
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   useEffect(() => {
     if (id) {
@@ -51,7 +55,7 @@ export const VisitMeasurePage: React.FC = () => {
     if (photos.length < 5) {
       setPhotos([...photos, file]);
     } else {
-      alert("Máximo de 5 fotos atingido.");
+      setErrorMessage("Máximo de 5 fotos atingido. Remova uma foto antes de adicionar outra.");
     }
     setIsCameraOpen(false);
   };
@@ -64,11 +68,11 @@ export const VisitMeasurePage: React.FC = () => {
 
   const handleSave = async () => {
     if (!realWidth || !realHeight) {
-      alert("Preencha a largura e altura real.");
+      setErrorMessage("Preencha a largura e altura real antes de salvar.");
       return;
     }
     if (photos.length === 0) {
-      alert("Tire pelo menos uma foto do vão.");
+      setErrorMessage("Tire pelo menos uma foto do vão antes de salvar.");
       return;
     }
 
@@ -91,10 +95,9 @@ export const VisitMeasurePage: React.FC = () => {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
 
-      alert("Medição salva com sucesso!");
-      navigate(`/budgets/${id}`); // volta para visualizar o orçamento atualizado
+      setSuccessMessage("Medição salva com sucesso! O orçamento foi atualizado.");
     } catch (error: any) {
-      alert("Erro ao salvar medição: " + (error.response?.data?.error || error.message));
+      setErrorMessage("Erro ao salvar medição: " + (error.response?.data?.error || error.message));
     } finally {
       setIsSubmitting(false);
     }
@@ -226,6 +229,25 @@ export const VisitMeasurePage: React.FC = () => {
           </div>
         </div>
       )}
+
+      <ErrorModal
+        isOpen={Boolean(errorMessage)}
+        title="Atenção - Medição"
+        message={errorMessage || ''}
+        onClose={() => setErrorMessage(null)}
+      />
+
+      <SuccessModal
+        isOpen={Boolean(successMessage)}
+        title="Medição Salva com Sucesso"
+        message={successMessage || ''}
+        onClose={() => {
+          setSuccessMessage(null);
+          navigate(`/budgets/${id}`);
+        }}
+        actionLabel="Ver Orçamento"
+        onAction={() => navigate(`/budgets/${id}`)}
+      />
     </div>
   );
 };

@@ -4,6 +4,8 @@ export const parseBudgetSchema = z.object({
   body: z.object({
     client_id: z.string().uuid(),
     text: z.string().min(3, "Texto muito curto"),
+    template_id: z.string().uuid().optional().nullable(),
+    example_id: z.string().uuid().optional().nullable(),
   })
 });
 

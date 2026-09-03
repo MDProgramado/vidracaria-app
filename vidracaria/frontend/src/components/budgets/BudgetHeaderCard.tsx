@@ -30,17 +30,16 @@ export const BudgetHeaderCard: React.FC<BudgetHeaderCardProps> = ({ budget }) =>
       </div>
 
       <div className="p-5 bg-neutral-50 rounded-xl border border-neutral-100">
-        <h3 className="font-semibold text-neutral-900 uppercase text-xs tracking-wider mb-3">Dados do Cliente</h3>
-        <p className="text-neutral-900 text-lg font-medium">{budget.client?.name || 'Cliente Não Informado'}</p>
-        <div className="flex items-center gap-4 mt-1 text-sm text-neutral-600">
-          {budget.client?.phone && <p>{budget.client.phone}</p>}
-          {budget.client?.cpf_cnpj && (
-            <>
-              <span className="text-neutral-300">•</span>
-              <p>{budget.client.cpf_cnpj}</p>
-            </>
-          )}
-        </div>
+        <h3 className="font-semibold text-neutral-900 uppercase text-xs tracking-wider mb-2">Dados do Cliente</h3>
+        <p className="text-neutral-900 text-base font-bold">
+          Cliente: {budget.client?.name || (budget as any).client_name || 'N/A'}
+        </p>
+        {budget.client?.phone && (
+          <p className="text-sm text-neutral-600 mt-1 font-medium">Telefone: {budget.client.phone}</p>
+        )}
+        {budget.client?.email && (
+          <p className="text-sm text-neutral-600 mt-0.5 font-medium">Email: {budget.client.email}</p>
+        )}
       </div>
     </div>
   );

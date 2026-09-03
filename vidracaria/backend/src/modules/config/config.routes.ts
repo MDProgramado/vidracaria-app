@@ -42,4 +42,10 @@ router.put("/company", editRoles, configController.updateCompany);
 router.get("/parameters", viewRoles, configController.getParameters);
 router.put("/parameters", editRoles, configController.updateParameters);
 
+// Budget Examples (Exemplos de Sucesso)
+router.get("/examples", configController.getBudgetExamples);
+router.get("/examples/:id", configController.getBudgetExampleById);
+router.post("/examples", configController.createBudgetExample);
+router.delete("/examples/:id", configController.deleteBudgetExample);
+
 export default router;

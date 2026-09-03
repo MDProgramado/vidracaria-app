@@ -1,4 +1,4 @@
-﻿import { env } from './config/env';
+import { env } from './config/env';
 import db from './config/database';
 import bcrypt from 'bcrypt';
 
@@ -7,6 +7,7 @@ import app from './app';
 import { BackupService } from './modules/maintenance/backup.service';
 import './jobs/generatePdfJob'; // Initialize PDF Worker
 import { startImageCleanupJob } from './jobs/imageCleanupJob';
+import { startDueDateAlertJob } from './modules/finance/dueDateAlert.service';
 import { logger } from './shared/logger';
 
 const PORT = env.PORT || 3001;
@@ -45,8 +46,11 @@ const startServer = async () => {
 
   logger.info('â° Agendador de backup automÃ¡tico registrado (02:00 AM todos os dias).');
 
-  // Inicializa job semanal
+  // Inicializa job semanal de limpeza de imagens
   startImageCleanupJob();
+
+  // Alertas automáticos de vencimento (08:00 todos os dias)
+  startDueDateAlertJob();
 });
 
   // Handle graceful shutdown

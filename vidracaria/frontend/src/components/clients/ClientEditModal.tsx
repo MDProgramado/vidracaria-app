@@ -26,7 +26,7 @@ function FormInput({ label, value = '', onChange, type = 'text', required = fals
         value={value}
         onChange={e => onChange(e.target.value)}
         required={required}
-        className="w-full px-3 py-2 border border-neutral-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:outline-none"
+        className="w-full px-3 py-2.5 border border-neutral-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:outline-none min-h-[44px]"
       />
     </div>
   );
@@ -67,11 +67,11 @@ export const ClientEditModal: React.FC<ClientEditModalProps> = ({ isOpen, client
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-neutral-900/50 backdrop-blur-sm overflow-y-auto">
-      <div className="bg-white rounded-xl shadow-xl max-w-2xl w-full p-6 border border-neutral-200 space-y-6 relative my-8">
-        <div className="flex justify-between items-center border-b border-neutral-100 pb-4">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-neutral-900/50 backdrop-blur-sm overflow-y-auto">
+      <div className="bg-white rounded-t-2xl sm:rounded-2xl shadow-xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-4 sm:p-6 border border-neutral-200 space-y-5 relative my-auto">
+        <div className="flex justify-between items-center border-b border-neutral-100 pb-3">
           <h3 className="text-lg font-semibold text-neutral-900">Editar Dados do Cliente</h3>
-          <button onClick={onCancel} className="text-neutral-400 hover:text-neutral-600">
+          <button onClick={onCancel} className="text-neutral-400 hover:text-neutral-600 p-2 rounded-lg hover:bg-neutral-100 min-h-[44px] min-w-[44px] flex items-center justify-center">
             <X size={20} />
           </button>
         </div>
@@ -99,13 +99,13 @@ export const ClientEditModal: React.FC<ClientEditModalProps> = ({ isOpen, client
             <button
               type="button"
               onClick={onCancel}
-              className="px-4 py-2 text-sm font-medium text-neutral-700 bg-white border border-neutral-300 rounded-lg hover:bg-neutral-50"
+              className="px-4 py-2.5 text-sm font-medium text-neutral-700 bg-white border border-neutral-300 rounded-lg hover:bg-neutral-50 min-h-[44px]"
             >
               Cancelar
             </button>
             <button
               type="submit"
-              className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700"
+              className="flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 min-h-[44px]"
             >
               <Save size={16} /> Salvar Alterações
             </button>

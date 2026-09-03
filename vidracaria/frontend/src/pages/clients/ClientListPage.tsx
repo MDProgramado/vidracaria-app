@@ -3,33 +3,34 @@ import { useClientStore } from '../../stores/clientStore';
 import { ClientQuickForm } from '../../components/forms/ClientQuickForm';
 import { Search, Plus, User, Building2, ChevronLeft, ChevronRight, Eye } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { formatClientCode } from '../../utils/formatters';
 
 export const ClientListPage: React.FC = () => {
   const { clients, total, page, limit, totalPages, isLoading, fetchClients } = useClientStore();
   const [search, setSearch] = useState('');
   const [type, setType] = useState<'' | 'PF' | 'PJ'>('');
+  const [status, setStatus] = useState<'active' | 'deleted' | 'all'>('active');
   const [isQuickFormOpen, setIsQuickFormOpen] = useState(false);
 
   useEffect(() => {
-    // debounce search
     const handler = setTimeout(() => {
-      fetchClients({ search, type, page: 1, limit });
+      fetchClients({ search, type, status, page: 1, limit });
     }, 500);
     return () => clearTimeout(handler);
-  }, [search, type, limit, fetchClients]);
+  }, [search, type, status, limit, fetchClients]);
 
   useEffect(() => {
-    fetchClients({ search, type, page, limit });
-  }, [page]); // only refetch on page change separately from search
+    fetchClients({ search, type, status, page, limit });
+  }, [page, status]);
 
   const handlePageChange = (newPage: number) => {
     if (newPage > 0 && newPage <= totalPages) {
-      fetchClients({ search, type, page: newPage, limit });
+      fetchClients({ search, type, status, page: newPage, limit });
     }
   };
 
   const handleClientCreated = (_clientId: string) => {
-    fetchClients({ search, type, page: 1, limit });
+    fetchClients({ search, type, status, page: 1, limit });
   };
 
   return (
@@ -56,30 +57,50 @@ export const ClientListPage: React.FC = () => {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" size={18} />
           <input 
             type="text" 
-            placeholder="Buscar por nome, telefone ou CNPJ..." 
+            placeholder="Buscar por código (CLI-0001), nome, telefone ou CNPJ..." 
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full pl-10 pr-4 py-2 border border-neutral-300 rounded-lg text-sm text-neutral-900 placeholder-neutral-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all"
           />
         </div>
-        <div className="flex bg-neutral-100 rounded-lg p-1">
+        <div className="flex bg-neutral-100 rounded-lg p-1 min-h-[44px] items-center">
           <button 
             onClick={() => setType('')}
-            className={`px-4 py-1.5 text-sm font-medium rounded-md transition-all ${type === '' ? 'bg-white text-neutral-900 shadow-sm border border-neutral-200' : 'text-neutral-500 hover:text-neutral-700'}`}
+            className={`px-4 py-2 text-sm font-semibold rounded-md transition-all ${type === '' ? 'bg-white text-neutral-900 shadow-sm border border-neutral-200' : 'text-neutral-500 hover:text-neutral-700'}`}
           >
             Todos
           </button>
           <button 
             onClick={() => setType('PF')}
-            className={`px-4 py-1.5 text-sm font-medium rounded-md transition-all ${type === 'PF' ? 'bg-white text-neutral-900 shadow-sm border border-neutral-200' : 'text-neutral-500 hover:text-neutral-700'}`}
+            className={`px-4 py-2 text-sm font-semibold rounded-md transition-all ${type === 'PF' ? 'bg-white text-neutral-900 shadow-sm border border-neutral-200' : 'text-neutral-500 hover:text-neutral-700'}`}
           >
             Físico
           </button>
           <button 
             onClick={() => setType('PJ')}
-            className={`px-4 py-1.5 text-sm font-medium rounded-md transition-all ${type === 'PJ' ? 'bg-white text-neutral-900 shadow-sm border border-neutral-200' : 'text-neutral-500 hover:text-neutral-700'}`}
+            className={`px-4 py-2 text-sm font-semibold rounded-md transition-all ${type === 'PJ' ? 'bg-white text-neutral-900 shadow-sm border border-neutral-200' : 'text-neutral-500 hover:text-neutral-700'}`}
           >
             Jurídico
+          </button>
+        </div>
+        <div className="flex bg-neutral-100 rounded-lg p-1 min-h-[44px] items-center">
+          <button 
+            onClick={() => setStatus('active')}
+            className={`px-3 py-2 text-sm font-semibold rounded-md transition-all ${status === 'active' ? 'bg-white text-neutral-900 shadow-sm border border-neutral-200' : 'text-neutral-500 hover:text-neutral-700'}`}
+          >
+            Ativos
+          </button>
+          <button 
+            onClick={() => setStatus('deleted')}
+            className={`px-3 py-2 text-sm font-semibold rounded-md transition-all ${status === 'deleted' ? 'bg-white text-neutral-900 shadow-sm border border-neutral-200' : 'text-neutral-500 hover:text-neutral-700'}`}
+          >
+            Excluídos
+          </button>
+          <button 
+            onClick={() => setStatus('all')}
+            className={`px-3 py-2 text-sm font-semibold rounded-md transition-all ${status === 'all' ? 'bg-white text-neutral-900 shadow-sm border border-neutral-200' : 'text-neutral-500 hover:text-neutral-700'}`}
+          >
+            Todos
           </button>
         </div>
       </div>
@@ -98,53 +119,101 @@ export const ClientListPage: React.FC = () => {
             <p className="text-sm">Tente ajustar seus filtros de busca.</p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse whitespace-nowrap">
-              <thead>
-                <tr className="bg-neutral-50/50 border-b border-neutral-200">
-                  <th className="px-6 py-3 text-xs font-medium text-neutral-500 uppercase tracking-wider">Cliente</th>
-                  <th className="px-6 py-3 text-xs font-medium text-neutral-500 uppercase tracking-wider">Contato</th>
-                  <th className="px-6 py-3 text-xs font-medium text-neutral-500 uppercase tracking-wider">Documento</th>
-                  <th className="px-6 py-3 text-xs font-medium text-neutral-500 uppercase tracking-wider text-right">Ações</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-neutral-100">
-                {clients.map(client => (
-                  <tr key={client.id} className="hover:bg-neutral-50 transition-colors group">
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-3">
-                        <div className={`p-2 rounded-lg ${client.type === 'PJ' ? 'bg-indigo-50 text-indigo-600 border border-indigo-100' : 'bg-primary-50 text-primary-600 border border-primary-100'}`}>
-                          {client.type === 'PJ' ? <Building2 size={16} /> : <User size={16} />}
-                        </div>
-                        <div>
-                          <div className="font-medium text-neutral-900">{client.name}</div>
-                          <div className="text-xs text-neutral-500">{client.type === 'PJ' ? 'Pessoa Jurídica' : 'Pessoa Física'}</div>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="text-sm font-medium text-neutral-700">{client.phone}</div>
-                      <div className="text-xs text-neutral-500">{client.email || '--'}</div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-neutral-100 text-neutral-600 border border-neutral-200">
-                        {client.cpf_cnpj || '--'}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 text-right">
-                      <Link 
-                        to={`/clients/${client.id}`}
-                        className="inline-flex items-center justify-center p-2 text-neutral-400 hover:text-primary-600 hover:bg-primary-50 rounded-md transition-colors opacity-0 group-hover:opacity-100"
-                        title="Ver Detalhes"
-                      >
-                        <Eye size={18} />
-                      </Link>
-                    </td>
+          <>
+            {/* Desktop Table View */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left border-collapse whitespace-nowrap">
+                <thead>
+                  <tr className="bg-neutral-50/50 border-b border-neutral-200">
+                    <th className="px-6 py-3 text-xs font-medium text-neutral-500 uppercase tracking-wider">Código</th>
+                    <th className="px-6 py-3 text-xs font-medium text-neutral-500 uppercase tracking-wider">Cliente</th>
+                    <th className="px-6 py-3 text-xs font-medium text-neutral-500 uppercase tracking-wider">Contato</th>
+                    <th className="px-6 py-3 text-xs font-medium text-neutral-500 uppercase tracking-wider">Documento</th>
+                    <th className="px-6 py-3 text-xs font-medium text-neutral-500 uppercase tracking-wider text-right">Ações</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-neutral-100">
+                  {clients.map(client => (
+                    <tr key={client.id} className="hover:bg-neutral-50 transition-colors group">
+                      <td className="px-6 py-4">
+                        <span className="inline-flex items-center px-2.5 py-1 rounded text-xs font-bold bg-primary-50 text-primary-700 border border-primary-100">
+                          {formatClientCode((client as any).code, client.id)}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-3">
+                          <div className={`p-2 rounded-lg ${client.type === 'PJ' ? 'bg-indigo-50 text-indigo-600 border border-indigo-100' : 'bg-primary-50 text-primary-600 border border-primary-100'}`}>
+                            {client.type === 'PJ' ? <Building2 size={16} /> : <User size={16} />}
+                          </div>
+                          <div>
+                            <div className="font-medium text-neutral-900">{client.name}</div>
+                            <div className="text-xs text-neutral-500">{client.type === 'PJ' ? 'Pessoa Jurídica' : 'Pessoa Física'}</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="text-sm font-medium text-neutral-700">{client.phone}</div>
+                        <div className="text-xs text-neutral-500">{client.email || '--'}</div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-neutral-100 text-neutral-600 border border-neutral-200">
+                          {client.cpf_cnpj || '--'}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 text-right">
+                        <Link 
+                          to={`/clients/${client.id}`}
+                          className="inline-flex items-center justify-center p-2 text-primary-600 hover:bg-primary-50 rounded-md transition-colors min-h-[44px] min-w-[44px]"
+                          title="Ver Detalhes"
+                        >
+                          <Eye size={18} />
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobile Cards View */}
+            <div className="block md:hidden divide-y divide-neutral-100">
+              {clients.map(client => (
+                <div key={client.id} className="p-4 space-y-3 bg-white">
+                  <div className="flex items-center justify-between">
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-bold bg-primary-50 text-primary-700 border border-primary-100">
+                      {formatClientCode((client as any).code, client.id)}
+                    </span>
+                    <span className="text-xs font-medium text-neutral-500 px-2 py-0.5 bg-neutral-100 rounded-md">
+                      {client.type === 'PJ' ? 'Pessoa Jurídica' : 'Pessoa Física'}
+                    </span>
+                  </div>
+
+                  <div className="flex items-start gap-3">
+                    <div className={`p-2.5 rounded-lg shrink-0 ${client.type === 'PJ' ? 'bg-indigo-50 text-indigo-600' : 'bg-primary-50 text-primary-600'}`}>
+                      {client.type === 'PJ' ? <Building2 size={20} /> : <User size={20} />}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-bold text-neutral-900 text-base leading-snug">{client.name}</p>
+                      <p className="text-sm font-medium text-neutral-700 mt-0.5">{client.phone}</p>
+                      {client.email && <p className="text-xs text-neutral-500 truncate">{client.email}</p>}
+                      {client.cpf_cnpj && (
+                        <p className="text-xs text-neutral-500 mt-1 font-mono">{client.cpf_cnpj}</p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="pt-2 border-t border-neutral-100 flex justify-end">
+                    <Link
+                      to={`/clients/${client.id}`}
+                      className="px-4 py-2.5 bg-primary-50 text-primary-700 font-semibold text-xs rounded-xl flex items-center justify-center gap-1.5 hover:bg-primary-100 transition-colors min-h-[44px]"
+                    >
+                      <Eye size={14} /> Ver Ficha do Cliente
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
         )}
 
         {/* Pagination */}
@@ -157,14 +226,14 @@ export const ClientListPage: React.FC = () => {
               <button 
                 onClick={() => handlePageChange(page - 1)}
                 disabled={page === 1}
-                className="p-1 rounded-md hover:bg-neutral-200 disabled:opacity-50 text-neutral-600 transition-colors"
+                className="p-2.5 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg hover:bg-neutral-200 disabled:opacity-50 text-neutral-600 transition-colors"
               >
                 <ChevronLeft size={20} />
               </button>
               <button 
                 onClick={() => handlePageChange(page + 1)}
                 disabled={page === totalPages}
-                className="p-1 rounded-md hover:bg-neutral-200 disabled:opacity-50 text-neutral-600 transition-colors"
+                className="p-2.5 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg hover:bg-neutral-200 disabled:opacity-50 text-neutral-600 transition-colors"
               >
                 <ChevronRight size={20} />
               </button>

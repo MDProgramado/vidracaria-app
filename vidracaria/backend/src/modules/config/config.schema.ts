@@ -52,14 +52,61 @@ export const productTemplateSchema = z.object({
   })
 });
 
+export const pixKeyTypeEnum = z.enum(['cpf', 'cnpj', 'email', 'telefone', 'aleatoria']);
+export const bankAccountTypeEnum = z.enum(['corrente', 'poupanca']);
+export const defaultPaymentMethodEnum = z.enum(['PIX', 'TRANSFERENCIA', 'BOLETO']);
+
 export const companySettingsSchema = z.object({
   body: z.object({
     name: z.string().min(2),
-    cnpj: z.string().optional(),
-    phone: z.string().optional(),
-    email: z.string().email().optional().or(z.literal("")),
-    address: z.string().optional(),
-    logo_url: z.string().optional(),
+    cnpj: z.string().optional().nullable(),
+    phone: z.string().optional().nullable(),
+    email: z.string().email().optional().or(z.literal("")).nullable(),
+    address: z.string().optional().nullable(),
+    logo_url: z.string().optional().nullable(),
+    pix_key: z.string().optional().nullable(),
+    pix_key_type: pixKeyTypeEnum.optional().nullable().or(z.literal("")),
+    bank_name: z.string().optional().nullable(),
+    bank_agency: z.string().optional().nullable(),
+    bank_account: z.string().optional().nullable(),
+    bank_account_type: bankAccountTypeEnum.optional().nullable().or(z.literal("")),
+    payment_instructions: z.string().optional().nullable(),
+    default_payment_method: defaultPaymentMethodEnum.optional().nullable().or(z.literal("")),
+    price_profile: z.string().optional().nullable(),
+    instagram: z.string().optional().nullable(),
+    owner_name: z.string().optional().nullable(),
+    owner_role: z.string().optional().nullable(),
+  }).superRefine((data, ctx) => {
+    if (data.pix_key && data.pix_key.trim() !== '') {
+      const rawDigits = data.pix_key.replace(/\D/g, '');
+      const type = data.pix_key_type || 'cpf';
+
+      if (type === 'cpf' && rawDigits.length !== 11) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Chave PIX do tipo CPF deve conter 11 dígitos',
+          path: ['pix_key'],
+        });
+      } else if (type === 'cnpj' && rawDigits.length !== 14) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Chave PIX do tipo CNPJ deve conter 14 dígitos',
+          path: ['pix_key'],
+        });
+      } else if (type === 'email' && !z.string().email().safeParse(data.pix_key).success) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Chave PIX do tipo E-mail deve ser um endereço de e-mail válido',
+          path: ['pix_key'],
+        });
+      } else if (type === 'telefone' && (rawDigits.length < 10 || rawDigits.length > 11)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Chave PIX do tipo Telefone deve conter 10 ou 11 dígitos com DDD',
+          path: ['pix_key'],
+        });
+      }
+    }
   })
 });
 

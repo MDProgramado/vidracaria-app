@@ -11,7 +11,7 @@ interface ClientState {
   error: string | null;
   currentClient: ClientDetails | null;
 
-  fetchClients: (params?: { search?: string; type?: string; page?: number; limit?: number }) => Promise<void>;
+  fetchClients: (params?: { search?: string; type?: string; status?: string; page?: number; limit?: number }) => Promise<void>;
   fetchClientById: (id: string) => Promise<void>;
   createClient: (data: Partial<Client> & { privacy_accepted?: boolean }) => Promise<Client>;
   updateClient: (id: string, data: Partial<Client>) => Promise<Client>;

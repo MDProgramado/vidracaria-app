@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { api } from '../../services/api';
-import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, User, Plus, Clock, MapPin, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, User, Plus, Clock, MapPin, X, Info } from 'lucide-react';
+import { formatBudgetNumber } from '../../utils/formatters';
 
 import { ErrorModal } from '../../components/shared/ErrorModal';
 
@@ -10,6 +11,7 @@ export const SchedulePage: React.FC = () => {
   const [team, setTeam] = useState<any[]>([]);
   const [pending, setPending] = useState<{ pendingVisits: any[], pendingInstalls: any[] }>({ pendingVisits: [], pendingInstalls: [] });
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [selectedEvent, setSelectedEvent] = useState<any | null>(null);
   
   const [filterTeamId, setFilterTeamId] = useState<string>('');
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
@@ -106,7 +108,7 @@ export const SchedulePage: React.FC = () => {
           fetchData();
         }
       } else {
-        alert('Erro ao mover evento: ' + (err.response?.data?.error || err.message));
+        setErrorMessage('Erro ao mover evento: ' + (err.response?.data?.error || err.message));
       }
     }
   };
@@ -282,7 +284,7 @@ export const SchedulePage: React.FC = () => {
           style={{ backgroundColor: color, minHeight: '40px', zIndex: 1 }}
           onClick={(evt) => {
             evt.stopPropagation();
-            alert(`Evento: ${e.event_type === 'INSTALL' ? 'Instalação' : 'Visita'} - ${e.client_name}\nEndereço: ${e.address || 'Não informado'}`);
+            setSelectedEvent(e);
           }}
         >
           <div className="font-semibold tracking-tight truncate drop-shadow-sm">{e.event_type === 'INSTALL' ? `OS #${e.order_number}` : 'Visita'}</div>
@@ -297,10 +299,10 @@ export const SchedulePage: React.FC = () => {
       {/* Header */}
       <div className="p-4 md:p-6 border-b border-neutral-200 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white shrink-0">
         <div className="flex flex-col md:flex-row md:items-center gap-4 w-full md:w-auto">
-          <div className="flex bg-white rounded-lg border border-neutral-200 shadow-sm overflow-hidden">
-            <button onClick={prevWeek} className="p-2.5 text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900 transition-colors"><ChevronLeft size={18}/></button>
-            <button onClick={() => setCurrentDate(new Date())} className="px-4 py-2.5 text-sm font-medium text-neutral-700 border-x border-neutral-200 hover:bg-neutral-50 transition-colors">Hoje</button>
-            <button onClick={nextWeek} className="p-2.5 text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900 transition-colors"><ChevronRight size={18}/></button>
+          <div className="flex bg-white rounded-xl border border-neutral-200 shadow-sm overflow-hidden min-h-[44px]">
+            <button onClick={prevWeek} className="p-2.5 min-h-[44px] min-w-[44px] flex items-center justify-center text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900 active:scale-95 transition-transform"><ChevronLeft size={18}/></button>
+            <button onClick={() => setCurrentDate(new Date())} className="px-4 py-2.5 min-h-[44px] text-sm font-semibold text-neutral-700 border-x border-neutral-200 hover:bg-neutral-50 active:scale-95 transition-transform">Hoje</button>
+            <button onClick={nextWeek} className="p-2.5 min-h-[44px] min-w-[44px] flex items-center justify-center text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900 active:scale-95 transition-transform"><ChevronRight size={18}/></button>
           </div>
           <h2 className="text-xl font-bold text-neutral-900 tracking-tight capitalize">
             {weekDays[0].toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}
@@ -311,14 +313,14 @@ export const SchedulePage: React.FC = () => {
           <select 
             value={filterTeamId}
             onChange={(e) => setFilterTeamId(e.target.value)}
-            className="p-2.5 text-sm font-medium border border-neutral-200 text-neutral-700 rounded-lg bg-white shadow-sm flex-1 md:w-48 focus:ring-primary-500 focus:border-primary-500 transition-colors"
+            className="p-2.5 min-h-[44px] text-sm font-medium border border-neutral-200 text-neutral-700 rounded-xl bg-white shadow-sm flex-1 md:w-48 focus:ring-primary-500 focus:border-primary-500 transition-colors"
           >
             <option value="">Todas as equipes</option>
             {team.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
           <button 
             onClick={() => openCreateModal()}
-            className="bg-primary-600 hover:bg-primary-700 text-white px-4 py-2.5 rounded-lg flex items-center justify-center gap-2 shadow-sm transition-colors text-sm font-medium"
+            className="bg-primary-600 hover:bg-primary-700 active:scale-95 text-white px-4 py-2.5 rounded-xl flex items-center justify-center gap-2 shadow-sm transition-all text-sm font-bold min-h-[44px]"
           >
             <Plus size={18} />
             <span className="hidden sm:inline">Novo Evento</span>
@@ -330,44 +332,87 @@ export const SchedulePage: React.FC = () => {
         {/* Main Calendar Area */}
         <div className="flex-1 overflow-auto flex flex-col bg-white">
           {isMobile ? (
-            <div className="p-4 space-y-6">
+            <div className="p-3 sm:p-4 space-y-4">
               {weekDays.map(day => {
                 const dayEvents = events.filter(e => {
                   const start = new Date(e.start_time);
                   return start.getDate() === day.getDate() && start.getMonth() === day.getMonth();
                 });
-                if (dayEvents.length === 0) return null;
+
+                const isToday = day.getDate() === new Date().getDate() && day.getMonth() === new Date().getMonth();
                 
                 return (
-                  <div key={day.toISOString()}>
-                    <h3 className="font-semibold text-neutral-900 mb-3 border-b border-neutral-200 pb-2 capitalize">
-                      {day.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' })}
-                    </h3>
-                    <div className="space-y-3">
-                      {dayEvents.map(e => {
-                        const tMember = team.find(t => e.team_member_ids?.includes(t.id));
-                        return (
-                          <div key={e.id} className="bg-white border rounded-xl p-4 shadow-sm border-l-4" style={{ borderLeftColor: tMember?.color || '#3b82f6' }}>
-                            <div className="flex justify-between items-start mb-2">
-                              <span className="font-bold text-neutral-900 flex items-center gap-1.5"><Clock size={14} className="text-neutral-400"/>{new Date(e.start_time).toLocaleTimeString('pt-BR', {hour: '2-digit', minute:'2-digit'})}</span>
-                              <span className="text-xs bg-neutral-100 text-neutral-600 px-2.5 py-1 rounded-md font-medium tracking-wide">{e.event_type === 'INSTALL' ? 'Instalação' : 'Visita'}</span>
-                            </div>
-                            <p className="font-semibold text-neutral-900">{e.client_name}</p>
-                            <p className="text-sm text-neutral-500 truncate flex items-center gap-1.5 mt-1"><MapPin size={14} className="text-neutral-400"/> {e.address || 'Sem endereço'}</p>
-                            <p className="text-xs font-medium text-neutral-500 mt-3 flex items-center gap-1.5 bg-neutral-50 p-1.5 rounded w-fit"><User size={14}/> {tMember?.name || 'Não atribuído'}</p>
-                          </div>
-                        )
-                      })}
+                  <div key={day.toISOString()} className="bg-neutral-50/60 rounded-xl p-3 border border-neutral-200/80 shadow-sm">
+                    <div className="flex justify-between items-center mb-3 pb-2 border-b border-neutral-200">
+                      <div className="flex items-center gap-2">
+                        <span className={`text-sm font-bold capitalize ${isToday ? 'text-primary-600' : 'text-neutral-900'}`}>
+                          {day.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' })}
+                        </span>
+                        {isToday && (
+                          <span className="bg-primary-100 text-primary-700 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">
+                            Hoje
+                          </span>
+                        )}
+                      </div>
+                      <button
+                        onClick={() => openCreateModal(day, 9)}
+                        className="text-xs text-primary-600 font-semibold flex items-center gap-1 hover:underline"
+                      >
+                        <Plus size={14} /> Agendar
+                      </button>
                     </div>
+
+                    {dayEvents.length === 0 ? (
+                      <div className="text-center text-neutral-400 py-3 text-xs bg-white rounded-lg border border-dashed border-neutral-200">
+                        Nenhum compromisso agendado
+                      </div>
+                    ) : (
+                      <div className="space-y-2.5">
+                        {dayEvents.slice(0, 3).map(e => {
+                          const tMember = team.find(t => e.team_member_ids?.includes(t.id));
+                          return (
+                            <div 
+                              key={e.id} 
+                              onClick={() => setSelectedEvent(e)}
+                              className="bg-white border rounded-xl p-3 shadow-sm border-l-4 cursor-pointer hover:shadow-md transition-all" 
+                              style={{ borderLeftColor: tMember?.color || '#3b82f6' }}
+                            >
+                              <div className="flex justify-between items-start mb-1.5">
+                                <span className="font-bold text-neutral-900 text-xs flex items-center gap-1">
+                                  <Clock size={13} className="text-neutral-400"/>
+                                  {new Date(e.start_time).toLocaleTimeString('pt-BR', {hour: '2-digit', minute:'2-digit'})}
+                                </span>
+                                <span className="text-[10px] bg-neutral-100 text-neutral-600 px-2 py-0.5 rounded font-medium">
+                                  {e.event_type === 'INSTALL' ? 'Instalação' : 'Visita'}
+                                </span>
+                              </div>
+                              <p className="font-bold text-neutral-900 text-sm">{e.client_name}</p>
+                              {e.address && (
+                                <p className="text-xs text-neutral-500 truncate flex items-center gap-1 mt-1">
+                                  <MapPin size={12} className="text-neutral-400 shrink-0"/> {e.address}
+                                </p>
+                              )}
+                              <div className="mt-2 flex justify-between items-center">
+                                <span className="text-[11px] font-medium text-neutral-500 flex items-center gap-1 bg-neutral-50 px-2 py-0.5 rounded border border-neutral-100">
+                                  <User size={12}/> {tMember?.name || 'Não atribuído'}
+                                </span>
+                              </div>
+                            </div>
+                          );
+                        })}
+
+                        {dayEvents.length > 3 && (
+                          <div className="text-center pt-1">
+                            <span className="text-xs font-bold text-primary-600 bg-primary-50 px-3 py-1 rounded-full border border-primary-100">
+                              + {dayEvents.length - 3} mais evento{dayEvents.length - 3 > 1 ? 's' : ''} neste dia
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
-                )
+                );
               })}
-              {events.length === 0 && (
-                <div className="text-center text-neutral-400 py-12 bg-neutral-50/50 rounded-xl border border-dashed border-neutral-200">
-                  <CalendarIcon size={32} className="mx-auto mb-3 text-neutral-300" />
-                  <p className="font-medium text-neutral-600">Nenhum evento nesta semana.</p>
-                </div>
-              )}
             </div>
           ) : (
             <div className="min-w-[800px] h-full flex flex-col relative">
@@ -476,12 +521,12 @@ export const SchedulePage: React.FC = () => {
 
       {/* Modal de Criação de Evento */}
       {showCreateModal && (
-        <div className="fixed inset-0 bg-neutral-900/50 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden flex flex-col my-8">
-            <div className="flex justify-between items-center p-6 border-b border-neutral-100 bg-white">
+        <div className="fixed inset-0 bg-neutral-900/50 backdrop-blur-sm flex items-center justify-center z-50 p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[85vh] flex flex-col overflow-y-auto my-auto">
+            <div className="flex justify-between items-center p-4 sm:p-6 border-b border-neutral-100 bg-white shrink-0">
               <div>
-                <h2 className="text-xl font-bold text-neutral-900 tracking-tight">Criar Novo Evento</h2>
-                <p className="text-sm text-neutral-500 mt-0.5">Agende uma visita técnica ou instalação.</p>
+                <h2 className="text-lg sm:text-xl font-bold text-neutral-900 tracking-tight">Criar Novo Evento</h2>
+                <p className="text-xs sm:text-sm text-neutral-500 mt-0.5">Agende uma visita técnica ou instalação.</p>
               </div>
               <button 
                 onClick={() => setShowCreateModal(false)}
@@ -491,15 +536,15 @@ export const SchedulePage: React.FC = () => {
               </button>
             </div>
 
-            <form onSubmit={handleCreateSubmit} className="p-6 space-y-5 flex-1">
+            <form onSubmit={handleCreateSubmit} className="p-4 sm:p-6 space-y-4 overflow-y-auto flex-1">
               {/* Tipo de Evento */}
               <div>
-                <label className="block text-sm font-semibold text-neutral-700 uppercase tracking-wider mb-2">Tipo de Evento</label>
-                <div className="grid grid-cols-2 gap-3">
+                <label className="block text-xs font-semibold text-neutral-700 uppercase tracking-wider mb-2">Tipo de Evento</label>
+                <div className="grid grid-cols-2 gap-2 sm:gap-3">
                   <button
                     type="button"
                     onClick={() => handleEventTypeChange('VISIT')}
-                    className={`py-3 px-4 rounded-xl font-medium text-sm border transition-all ${
+                    className={`py-2.5 sm:py-3 px-3 sm:px-4 rounded-xl font-medium text-xs sm:text-sm border transition-all ${
                       eventType === 'VISIT'
                         ? 'bg-primary-50 border-primary-500 text-primary-700 shadow-sm'
                         : 'bg-white border-neutral-200 text-neutral-600 hover:bg-neutral-50'
@@ -510,7 +555,7 @@ export const SchedulePage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleEventTypeChange('INSTALL')}
-                    className={`py-3 px-4 rounded-xl font-medium text-sm border transition-all ${
+                    className={`py-2.5 sm:py-3 px-3 sm:px-4 rounded-xl font-medium text-xs sm:text-sm border transition-all ${
                       eventType === 'INSTALL'
                         ? 'bg-primary-50 border-primary-500 text-primary-700 shadow-sm'
                         : 'bg-white border-neutral-200 text-neutral-600 hover:bg-neutral-50'
@@ -523,37 +568,51 @@ export const SchedulePage: React.FC = () => {
 
               {/* Item Vinculado (Orçamento ou OS) */}
               <div>
-                <label className="block text-sm font-medium text-neutral-700 mb-1.5">
+                <label className="block text-xs font-medium text-neutral-700 mb-1.5">
                   {eventType === 'VISIT' ? 'Orçamento Vinculado' : 'Ordem de Serviço Vinculada'}
                 </label>
                 {eventType === 'VISIT' ? (
-                  <select
-                    value={selectedBudgetId}
-                    onChange={(e) => handleBudgetIdChange(e.target.value)}
-                    required
-                    className="w-full bg-white border border-neutral-300 text-neutral-900 text-sm rounded-lg p-3 focus:ring-primary-500 focus:border-primary-500 shadow-sm"
-                  >
-                    <option value="">-- Selecione um Orçamento --</option>
-                    {pending.pendingVisits.map(b => (
-                      <option key={b.id} value={b.id}>
-                        Orçamento #{b.id.substring(0, 8)} - {b.client_name}
-                      </option>
-                    ))}
-                  </select>
+                  pending.pendingVisits.length === 0 ? (
+                    <div className="w-full bg-amber-50 border border-amber-200 text-amber-700 text-xs sm:text-sm rounded-lg p-3 flex items-center gap-2">
+                      <span className="text-base">⚠️</span>
+                      <span className="font-medium">Nenhum orçamento ativo encontrado. Crie um orçamento primeiro em <strong>Novo Orçamento</strong>.</span>
+                    </div>
+                  ) : (
+                    <select
+                      value={selectedBudgetId}
+                      onChange={(e) => handleBudgetIdChange(e.target.value)}
+                      required
+                      className="w-full bg-white border border-neutral-300 text-neutral-900 text-xs sm:text-sm rounded-lg p-2.5 sm:p-3 focus:ring-primary-500 focus:border-primary-500 shadow-sm"
+                    >
+                      <option value="">-- Selecione um Orçamento --</option>
+                      {pending.pendingVisits.map(b => (
+                        <option key={b.id} value={b.id}>
+                          Orç. {formatBudgetNumber(b.number, b.id)} - {b.client_name}
+                        </option>
+                      ))}
+                    </select>
+                  )
                 ) : (
-                  <select
-                    value={selectedOrderId}
-                    onChange={(e) => handleOrderIdChange(e.target.value)}
-                    required
-                    className="w-full bg-white border border-neutral-300 text-neutral-900 text-sm rounded-lg p-3 focus:ring-primary-500 focus:border-primary-500 shadow-sm"
-                  >
-                    <option value="">-- Selecione uma OS --</option>
-                    {pending.pendingInstalls.map(o => (
-                      <option key={o.id} value={o.id}>
-                        OS #{o.number} - {o.client_name}
-                      </option>
-                    ))}
-                  </select>
+                  pending.pendingInstalls.length === 0 ? (
+                    <div className="w-full bg-amber-50 border border-amber-200 text-amber-700 text-xs sm:text-sm rounded-lg p-3 flex items-center gap-2">
+                      <span className="text-base">⚠️</span>
+                      <span className="font-medium">Nenhuma OS ativa encontrada. Aprove um orçamento para gerar uma Ordem de Serviço.</span>
+                    </div>
+                  ) : (
+                    <select
+                      value={selectedOrderId}
+                      onChange={(e) => handleOrderIdChange(e.target.value)}
+                      required
+                      className="w-full bg-white border border-neutral-300 text-neutral-900 text-xs sm:text-sm rounded-lg p-2.5 sm:p-3 focus:ring-primary-500 focus:border-primary-500 shadow-sm"
+                    >
+                      <option value="">-- Selecione uma OS --</option>
+                      {pending.pendingInstalls.map(o => (
+                        <option key={o.id} value={o.id}>
+                          OS {formatBudgetNumber(o.number, o.id)} - {o.client_name}
+                        </option>
+                      ))}
+                    </select>
+                  )
                 )}
               </div>
 
@@ -566,7 +625,7 @@ export const SchedulePage: React.FC = () => {
                     value={eventDate}
                     onChange={(e) => setEventDate(e.target.value)}
                     required
-                    className="w-full bg-white border border-neutral-300 text-neutral-900 text-sm rounded-lg p-2.5 focus:ring-primary-500 focus:border-primary-500 shadow-sm"
+                    className="w-full bg-white border border-neutral-300 text-neutral-900 text-xs sm:text-sm rounded-lg p-2.5 focus:ring-primary-500 focus:border-primary-500 shadow-sm"
                   />
                 </div>
                 <div>
@@ -576,7 +635,7 @@ export const SchedulePage: React.FC = () => {
                     value={startTime}
                     onChange={(e) => setStartTime(e.target.value)}
                     required
-                    className="w-full bg-white border border-neutral-300 text-neutral-900 text-sm rounded-lg p-2.5 focus:ring-primary-500 focus:border-primary-500 shadow-sm"
+                    className="w-full bg-white border border-neutral-300 text-neutral-900 text-xs sm:text-sm rounded-lg p-2.5 focus:ring-primary-500 focus:border-primary-500 shadow-sm"
                   />
                 </div>
                 <div>
@@ -586,18 +645,18 @@ export const SchedulePage: React.FC = () => {
                     value={endTime}
                     onChange={(e) => setEndTime(e.target.value)}
                     required
-                    className="w-full bg-white border border-neutral-300 text-neutral-900 text-sm rounded-lg p-2.5 focus:ring-primary-500 focus:border-primary-500 shadow-sm"
+                    className="w-full bg-white border border-neutral-300 text-neutral-900 text-xs sm:text-sm rounded-lg p-2.5 focus:ring-primary-500 focus:border-primary-500 shadow-sm"
                   />
                 </div>
               </div>
 
               {/* Instalador / Equipe Responsável */}
               <div>
-                <label className="block text-sm font-medium text-neutral-700 mb-1.5">Instalador Responsável</label>
+                <label className="block text-xs font-medium text-neutral-700 mb-1.5">Instalador Responsável</label>
                 <select
                   value={selectedTeamMemberId}
                   onChange={(e) => setSelectedTeamMemberId(e.target.value)}
-                  className="w-full bg-white border border-neutral-300 text-neutral-900 text-sm rounded-lg p-3 focus:ring-primary-500 focus:border-primary-500 shadow-sm"
+                  className="w-full bg-white border border-neutral-300 text-neutral-900 text-xs sm:text-sm rounded-lg p-2.5 sm:p-3 focus:ring-primary-500 focus:border-primary-500 shadow-sm"
                 >
                   <option value="">-- Selecione o membro da equipe --</option>
                   {team.map(t => (
@@ -608,34 +667,34 @@ export const SchedulePage: React.FC = () => {
 
               {/* Endereço */}
               <div>
-                <label className="block text-sm font-medium text-neutral-700 mb-1.5">Endereço do Local</label>
+                <label className="block text-xs font-medium text-neutral-700 mb-1.5">Endereço do Local</label>
                 <input
                   type="text"
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
                   placeholder="Rua, Número, Bairro, Cidade..."
-                  className="w-full bg-white border border-neutral-300 text-neutral-900 text-sm rounded-lg p-3 focus:ring-primary-500 focus:border-primary-500 shadow-sm"
+                  className="w-full bg-white border border-neutral-300 text-neutral-900 text-xs sm:text-sm rounded-lg p-2.5 sm:p-3 focus:ring-primary-500 focus:border-primary-500 shadow-sm"
                 />
               </div>
 
               {/* Observações */}
               <div>
-                <label className="block text-sm font-medium text-neutral-700 mb-1.5">Observações (opcional)</label>
+                <label className="block text-xs font-medium text-neutral-700 mb-1.5">Observações (opcional)</label>
                 <textarea
                   rows={2}
                   value={obs}
                   onChange={(e) => setObs(e.target.value)}
-                  placeholder="Instruções ou detalhes adicionais para o instalador..."
-                  className="w-full bg-white border border-neutral-300 text-neutral-900 text-sm rounded-lg p-3 focus:ring-primary-500 focus:border-primary-500 shadow-sm resize-y"
+                  placeholder="Instruções ou detalhes adicionais..."
+                  className="w-full bg-white border border-neutral-300 text-neutral-900 text-xs sm:text-sm rounded-lg p-2.5 sm:p-3 focus:ring-primary-500 focus:border-primary-500 shadow-sm resize-y"
                 />
               </div>
 
               {/* Ações */}
-              <div className="flex gap-3 pt-3">
+              <div className="flex flex-col-reverse sm:flex-row gap-2 sm:gap-3 pt-3">
                 <button
                   type="button"
                   onClick={() => setShowCreateModal(false)}
-                  className="flex-1 py-3 px-4 bg-white border border-neutral-200 text-neutral-700 font-medium rounded-xl hover:bg-neutral-50 transition-colors text-sm"
+                  className="w-full sm:flex-1 py-2.5 sm:py-3 px-4 bg-white border border-neutral-200 text-neutral-700 font-medium rounded-xl hover:bg-neutral-50 transition-colors text-xs sm:text-sm"
                 >
                   Cancelar
                 </button>
@@ -661,10 +720,84 @@ export const SchedulePage: React.FC = () => {
 
       <ErrorModal
         isOpen={Boolean(errorMessage)}
-        title="Agenda - Regra do Sistema"
+        title="Agenda - Erro"
         message={errorMessage || ''}
         onClose={() => setErrorMessage(null)}
       />
+
+      {/* Modal de informação do evento (clique no card) */}
+      {selectedEvent && (
+        <div className="fixed inset-0 bg-neutral-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => setSelectedEvent(null)}>
+          <div className="bg-white rounded-xl shadow-2xl max-w-sm w-full max-h-[85vh] overflow-y-auto p-6 relative animate-in fade-in zoom-in-95 duration-200" onClick={e => e.stopPropagation()}>
+            <button
+              onClick={() => setSelectedEvent(null)}
+              className="absolute top-3 right-3 text-neutral-400 hover:text-neutral-600 transition-colors p-2 rounded-lg hover:bg-neutral-100 min-h-[44px] min-w-[44px] flex items-center justify-center"
+            >
+              <X size={20} />
+            </button>
+
+            <div className="flex items-center gap-3 mb-5">
+              <div
+                className="w-3 h-10 rounded-full shrink-0"
+                style={{ backgroundColor: team.find(t => selectedEvent.team_member_ids?.includes(t.id))?.color || '#6366f1' }}
+              />
+              <div>
+                <span className="text-xs font-bold uppercase tracking-wider text-neutral-400">
+                  {selectedEvent.event_type === 'INSTALL' ? '🛠️ Instalação' : '🔍 Visita Técnica'}
+                </span>
+                <h3 className="text-lg font-bold text-neutral-900 tracking-tight leading-tight">
+                  {selectedEvent.event_type === 'INSTALL'
+                    ? `OS ${formatBudgetNumber(selectedEvent.order_number, selectedEvent.order_id)}`
+                    : `Orçamento ${formatBudgetNumber(selectedEvent.budget_number || selectedEvent.order_budget_number, selectedEvent.budget_id)}`}
+                </h3>
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <div className="flex items-start gap-3 text-sm">
+                <User size={16} className="text-neutral-400 mt-0.5 shrink-0" />
+                <div>
+                  <p className="text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-0.5">Cliente</p>
+                  <p className="font-semibold text-neutral-800">{selectedEvent.client_name}</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3 text-sm">
+                <Clock size={16} className="text-neutral-400 mt-0.5 shrink-0" />
+                <div>
+                  <p className="text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-0.5">Horário</p>
+                  <p className="font-semibold text-neutral-800">
+                    {new Date(selectedEvent.start_time).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} –{' '}
+                    {new Date(selectedEvent.end_time).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3 text-sm">
+                <MapPin size={16} className="text-neutral-400 mt-0.5 shrink-0" />
+                <div>
+                  <p className="text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-0.5">Endereço</p>
+                  <p className="font-medium text-neutral-700">{selectedEvent.address || 'Não informado'}</p>
+                </div>
+              </div>
+              {team.find(t => selectedEvent.team_member_ids?.includes(t.id)) && (
+                <div className="flex items-start gap-3 text-sm">
+                  <Info size={16} className="text-neutral-400 mt-0.5 shrink-0" />
+                  <div>
+                    <p className="text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-0.5">Responsável</p>
+                    <p className="font-medium text-neutral-700">{team.find(t => selectedEvent.team_member_ids?.includes(t.id))?.name}</p>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <button
+              onClick={() => setSelectedEvent(null)}
+              className="mt-6 w-full py-2.5 bg-neutral-100 hover:bg-neutral-200 text-neutral-800 text-sm font-semibold rounded-lg transition-colors"
+            >
+              Fechar
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

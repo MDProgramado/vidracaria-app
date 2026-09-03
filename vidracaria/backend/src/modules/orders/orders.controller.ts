@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { ordersService } from './orders.service';
+import db from '../../config/database';
 
 export const ordersController = {
   async create(req: Request, res: Response) {
@@ -16,6 +17,21 @@ export const ordersController = {
     try {
       const orders = await ordersService.listOrders();
       res.json(orders);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  },
+
+  async getOne(req: Request, res: Response) {
+    try {
+      const order = await db('work_orders')
+        .join('budgets', 'work_orders.budget_id', 'budgets.id')
+        .join('clients', 'budgets.client_id', 'clients.id')
+        .where('work_orders.id', req.params.id)
+        .select('work_orders.*', 'clients.name as client_name', 'budgets.total')
+        .first();
+      if (!order) return res.status(404).json({ error: 'OS não encontrada' });
+      res.json(order);
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
@@ -86,6 +102,27 @@ export const ordersController = {
       const { action } = req.body; // 'sent' | 'purchased'
       const list = await ordersService.updatePurchaseListStatus(req.params.id as string, action);
       res.json(list);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  },
+
+  async updateDueDate(req: Request, res: Response) {
+    try {
+      const { id } = req.params;
+      const { due_date } = req.body;
+
+      if (!due_date) {
+        return res.status(400).json({ error: 'due_date é obrigatório.' });
+      }
+
+      const parsed = new Date(due_date);
+      if (isNaN(parsed.getTime())) {
+        return res.status(400).json({ error: 'due_date inválido. Use o formato YYYY-MM-DD.' });
+      }
+
+      const order = await ordersService.updateOrderDueDate(String(id), String(due_date));
+      res.json(order);
     } catch (error: any) {
       res.status(400).json({ error: error.message });
     }

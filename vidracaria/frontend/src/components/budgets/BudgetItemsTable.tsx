@@ -27,7 +27,27 @@ export const BudgetItemsTable: React.FC<BudgetItemsTableProps> = ({
 
   return (
     <div className="bg-white p-6 md:p-8 rounded-xl shadow-sm border border-neutral-200">
-      <div className="overflow-x-auto">
+      {/* Mobile: cards */}
+      <div className="block sm:hidden space-y-3">
+        {items.map((item, index) => (
+          <div key={item.id || index} className="bg-neutral-50 rounded-xl border border-neutral-200 p-4 space-y-2">
+            <div className="flex justify-between items-start gap-2">
+              <p className="font-bold text-neutral-900 text-sm">{item.description}</p>
+              <span className="font-bold text-neutral-900 text-sm whitespace-nowrap">{formatBRL(item.total_price)}</span>
+            </div>
+            <div className="flex justify-between items-center text-xs text-neutral-500 pt-2 border-t border-neutral-200/60">
+              <span>Qtd: <strong className="text-neutral-700">{item.quantity} {item.unit}</strong></span>
+              <span>Unit: <strong className="text-neutral-700">{formatBRL(item.unit_price)}</strong></span>
+            </div>
+          </div>
+        ))}
+        {items.length === 0 && (
+          <p className="text-xs text-neutral-400 italic text-center py-4">Nenhum item cadastrado.</p>
+        )}
+      </div>
+
+      {/* Desktop: tabela */}
+      <div className="hidden sm:block overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="border-b border-neutral-300 text-neutral-500">

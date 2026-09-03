@@ -2,31 +2,34 @@ import PDFDocument from 'pdfkit';
 import { formatCurrency, formatDate, formatBudgetNumber } from '../../shared/formatters';
 
 // ═══════════════════════════════════════
-// DESIGN TOKENS — Minimalist / High-end
+// DESIGN TOKENS — Manutenção de Envidraçamento
 // ═══════════════════════════════════════
 const C = {
-  text:      '#1A1A1A',  // Almost black — primary text
-  muted:     '#6B7280',  // Gray — secondary text
-  line:      '#E5E7EB',  // Thin rule color
-  accent:    '#374151',  // Subtle dark gray for emphasis
+  primary:   '#0055A4', // Blue — section titles & highlighted total
+  accent:    '#28A745', // Green — alternative highlight (reserved)
+  text:      '#333333', // Main body text
+  muted:     '#666666', // Secondary text
+  light:     '#9AA5B1', // Footer / hints
+  line:      '#D9DEE3', // Thin rule color
   white:     '#FFFFFF',
 };
 
 // A4 in points (595.28 × 841.89)
 const MM = 2.8346;              // 1mm in points
-const MARGIN = Math.round(15 * MM);   // 15mm ≈ 42pt
+const MARGIN = Math.round(17 * MM);   // 17mm ≈ 48pt
 const PW = 595.28;              // Page width
 const PH = 841.89;              // Page height
-const CW = PW - MARGIN * 2;    // Content width ≈ 510pt
+const CW = PW - MARGIN * 2;    // Content width ≈ 499pt
 
-// Compact row heights to fit 20 items on 1 page
-const ROW_H   = 16;  // Item row
-const GAP     = 14;  // Section gap
-const LINE_W  = 0.5; // Thin rule width
+const GAP = 18;               // Section gap
+const LINE_W = 0.7;           // Rule width
+const BODY = 11;              // Body font size
+const SECTION = 14;           // Section title size
+const TOTAL = 16;             // Total value size
 
-// Table column offsets (from left margin)
-const COL_QTY   = CW - 160;  // Quantity column
-const COL_TOTAL = CW - 80;   // Total column (80pt wide = room for R$ 99.999,00)
+// Fallback guarantee text used when no dynamic source is configured.
+// Can be overridden via company.payment_instructions (CONDIÇÕES COMERCIAIS → GARANTIA).
+const DEFAULT_GARANTIA = 'Garantia de 12 meses sobre o serviço realizado';
 
 export interface PdfGeneratorOptions {
   companyLogo?: string;
@@ -38,12 +41,16 @@ export interface PdfGeneratorOptions {
     email?: string;
     address?: string;
     logo_url?: string;
+    instagram?: string;
+    owner_name?: string;
+    owner_role?: string;
   };
 }
 
 // ═══════════════════════════════════════
-// VALIDITY DATE HELPER
+// HELPERS
 // ═══════════════════════════════════════
+
 function validityDate(createdAt: string | Date | undefined, days: number): string {
   const base = createdAt ? new Date(createdAt) : new Date();
   if (isNaN(base.getTime())) return formatDate(new Date());
@@ -52,7 +59,7 @@ function validityDate(createdAt: string | Date | undefined, days: number): strin
   return formatDate(d);
 }
 
-// Format date as "06 de agosto de 2026"
+/** Format date as "06 de agosto de 2026" */
 function formatDateLong(dateVal: string | Date | null | undefined): string {
   const months = [
     'janeiro','fevereiro','março','abril','maio','junho',
@@ -61,6 +68,40 @@ function formatDateLong(dateVal: string | Date | null | undefined): string {
   const d = dateVal ? new Date(dateVal) : new Date();
   if (isNaN(d.getTime())) return formatDateLong(new Date());
   return `${String(d.getDate()).padStart(2,'0')} de ${months[d.getMonth()]} de ${d.getFullYear()}`;
+}
+
+function fmtNum(n: number | string | null | undefined): number {
+  const v = Number(n);
+  return isNaN(v) ? 0 : v;
+}
+
+/**
+ * Parse a numeric payment split such as "60/40", "60%/40%", "50/50".
+ * Returns [leftPct, rightPct] or null when not applicable.
+ */
+function parsePaymentSplit(cond: string | null | undefined): [number, number] | null {
+  if (!cond) return null;
+  const m = cond.replace(/%/g, '').match(/^\s*(\d{1,3})\s*\/\s*(\d{1,3})\s*$/);
+  if (!m) return null;
+  const a = parseInt(m[1], 10);
+  const b = parseInt(m[2], 10);
+  if (isNaN(a) || isNaN(b) || a + b !== 100) return null;
+  return [a, b];
+}
+
+/** Split an observation/payment-instructions string into a bullet list of lines. */
+function lines(text: string | null | undefined): string[] {
+  if (!text) return [];
+  return text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+}
+
+/** Ensure y has room; if not, add a page and return new y. */
+function ensureSpace(doc: PDFKit.PDFDocument, y: number, needed: number): number {
+  if (y + needed > PH - MARGIN - 10) {
+    doc.addPage();
+    return MARGIN;
+  }
+  return y;
 }
 
 // ═══════════════════════════════════════
@@ -77,7 +118,7 @@ export async function generateBudgetPdf(budget: any, options: PdfGeneratorOption
 
       const co = options.company || {};
       const companyName = co.name || 'Vidraçaria System';
-      const validDays = budget.validity_days || 7;
+      const validDays = Number(budget.validity_days) || 7;
 
       const doc = new PDFDocument({
         size: 'A4',
@@ -86,7 +127,7 @@ export async function generateBudgetPdf(budget: any, options: PdfGeneratorOption
         info: {
           Title: `Orçamento ${formatBudgetNumber(budget.number, budget.id)}`,
           Author: companyName,
-          Subject: 'Orçamento comercial',
+          Subject: 'Orçamento de serviço',
           Creator: 'Vidraçaria System',
         },
       });
@@ -97,39 +138,30 @@ export async function generateBudgetPdf(budget: any, options: PdfGeneratorOption
 
       let y = MARGIN;
 
-      // ─── HEADER ──────────────────────────
-      y = drawHeader(doc, y, companyName, co, logo);
+      // ─── TOPO / IMAGEM ILUSTRATIVA ───
+      y = drawBanner(doc, y, companyName, logo, budget);
 
-      // ─── THIN RULE ───────────────────────
-      y = rule(doc, y);
+      // ─── CLIENTE ───
+      y = drawClientBlock(doc, y, budget);
 
-      // ─── BUDGET META ─────────────────────
-      y = drawMeta(doc, y, budget, validDays);
+      // ─── ESCOPO DO SERVIÇO ───
+      y = drawScope(doc, y, budget);
 
-      // ─── CLIENT ──────────────────────────
-      y = drawClient(doc, y, budget);
+      // ─── INVESTIMENTO TOTAL ───
+      y = drawInvestment(doc, y, budget);
 
-      // ─── THIN RULE ───────────────────────
-      y = rule(doc, y);
+      // ─── CONDIÇÕES COMERCIAIS ───
+      y = drawTerms(doc, y, budget, co, validDays);
 
-      // ─── ITEMS TABLE ─────────────────────
-      y = drawTable(doc, y, budget);
-
-      // ─── TOTALS ──────────────────────────
-      y = drawTotals(doc, y, budget);
-
-      // ─── PAYMENT ─────────────────────────
-      y = drawPayment(doc, y, budget, validDays);
-
-      // ─── OBSERVATIONS ────────────────────
+      // ─── OBSERVAÇÕES ───
       if (budget.obs) {
         y = drawObs(doc, y, budget.obs);
       }
 
-      // ─── FOOTER (last page only) ─────────
+      // ─── ASSINATURA E CONTATO (last page only) ───
       const range = doc.bufferedPageRange();
       doc.switchToPage(range.start + range.count - 1);
-      drawFooter(doc, companyName, co);
+      drawSignature(doc, companyName, co);
 
       doc.end();
     } catch (err) {
@@ -139,295 +171,270 @@ export async function generateBudgetPdf(budget: any, options: PdfGeneratorOption
 }
 
 // ═══════════════════════════════════════
-// DRAWING FUNCTIONS
+// SECTION TITLE HELPER
 // ═══════════════════════════════════════
-
-/** Thin horizontal rule. Returns new y. */
-function rule(doc: PDFKit.PDFDocument, y: number): number {
-  y += GAP * 0.5;
-  doc.save()
-     .moveTo(MARGIN, y)
-     .lineTo(MARGIN + CW, y)
-     .lineWidth(LINE_W)
-     .stroke(C.line)
-     .restore();
-  return y + GAP * 0.5;
+function sectionTitle(doc: PDFKit.PDFDocument, y: number, text: string): number {
+  y = ensureSpace(doc, y, 60);
+  doc.font('Helvetica-Bold').fontSize(SECTION).fillColor(C.primary);
+  doc.text(text, MARGIN, y);
+  return y + 20;
 }
 
-/** Ensure y has room; if not, add page and return new y. */
-function ensureSpace(doc: PDFKit.PDFDocument, y: number, needed: number): number {
-  if (y + needed > PH - MARGIN - 30) {
-    doc.addPage();
-    return MARGIN;
-  }
-  return y;
-}
-
-// ─── HEADER ───────────────────────────
-
-function drawHeader(
+// ═══════════════════════════════════════
+// TOPO — imagem ilustrativa / marca d'água
+// ═══════════════════════════════════════
+function drawBanner(
   doc: PDFKit.PDFDocument, y: number,
-  companyName: string, co: any, logo?: string
+  companyName: string, logo?: string, budget?: any
 ): number {
-  const logoMaxW = Math.round(40 * MM); // 40mm
-  const logoMaxH = Math.round(15 * MM); // 15mm
-  let textX = MARGIN;
+  const bandH = 92;
 
-  // Logo (small, discrete)
+  // Background band (light gray) spanning content width
+  doc.save()
+     .roundedRect(MARGIN, y, CW, bandH, 8)
+     .fillColor('#F2F5F8')
+     .fill()
+     .restore();
+
+  const innerX = MARGIN + 20;
+  const innerW = CW - 40;
+  const cx = MARGIN + CW / 2;
+
+  // Logo / illustrative image — centered top, faded
+  let logoH = 0;
   if (logo) {
     try {
-      doc.image(logo, MARGIN, y, {
-        fit: [logoMaxW, logoMaxH],
-      });
-      textX = MARGIN + logoMaxW + 12;
+      const maxW = 96;
+      const maxH = 36;
+      doc.save().opacity(0.9).image(logo, cx - maxW / 2, y + 16, {
+        fit: [maxW, maxH],
+        align: 'center',
+        valign: 'center',
+      }).restore();
+      logoH = 36 + 16;
     } catch {
-      // Logo load failed — just show text
+      // logo load failed — draw placeholder without crashing
     }
+  } else {
+    // Placeholder: draw a subtle monogram circle
+    const d = 30;
+    const px = cx - d / 2;
+    const py = y + 16;
+    doc.save().circle(px + d / 2, py + d / 2, d / 2).fillColor(C.light).fill().restore();
+    doc.font('Helvetica-Bold').fontSize(14).fillColor(C.white)
+      .text((companyName || 'V').charAt(0).toUpperCase(), px + d / 2, py + 7, {
+        width: 0, align: 'center',
+      });
+    logoH = 16 + 30;
   }
 
-  // Company name
-  doc.font('Helvetica-Bold').fontSize(14).fillColor(C.text);
-  doc.text(companyName, textX, y + 2, { width: CW - (textX - MARGIN), align: 'left' });
+  // Title below logo
+  const ty = y + Math.max(logoH + 6, 14);
+  doc.font('Helvetica-Bold').fontSize(16).fillColor(C.primary);
+  doc.text('ORÇAMENTO DE SERVIÇO', MARGIN, ty, { width: CW, align: 'center' });
 
-  // Company details line
-  const details: string[] = [];
-  if (co.cnpj) details.push(co.cnpj);
-  if (co.phone) details.push(co.phone);
-  if (co.email) details.push(co.email);
-  if (co.address) details.push(co.address);
+  // Date + number line
+  const num = formatBudgetNumber(budget?.number, budget?.id);
+  const dateTxt = formatDateLong(budget?.created_at);
+  doc.font('Helvetica').fontSize(10).fillColor(C.muted);
+  doc.text(`Nº ${num}  ·  ${dateTxt}  ·  ${companyName}`, MARGIN, ty + 20, {
+    width: CW, align: 'center',
+  });
 
-  if (details.length > 0) {
-    doc.font('Helvetica').fontSize(8).fillColor(C.muted);
-    doc.text(details.join('  ·  '), textX, y + 20, { width: CW - (textX - MARGIN) });
-  }
-
-  return y + Math.max(logoMaxH, 34) + 4;
+  return y + bandH + 20;
 }
 
-// ─── BUDGET META ──────────────────────
-
-function drawMeta(doc: PDFKit.PDFDocument, y: number, budget: any, validDays: number): number {
-  y += 2;
-
-  // "ORÇAMENTO" — large, light weight
-  doc.font('Helvetica').fontSize(22).fillColor(C.accent);
-  doc.text('ORÇAMENTO', MARGIN, y);
-  y += 26;
-
-  // Number
-  const budgetNum = formatBudgetNumber(budget.number, budget.id);
-  doc.font('Helvetica-Bold').fontSize(11).fillColor(C.text);
-  doc.text(`Nº ${budgetNum}`, MARGIN, y);
-  y += 18;
-
-  // Date (long format)
-  doc.font('Helvetica').fontSize(9).fillColor(C.muted);
-  doc.text(formatDateLong(budget.created_at), MARGIN, y);
-  y += 14;
-
-  // Validity
-  doc.text(`Validade: ${validDays} dias (até ${validityDate(budget.created_at, validDays)})`, MARGIN, y);
-  y += GAP;
-
-  return y;
+// ═══════════════════════════════════════
+// CLIENTE + LOCAL DO SERVIÇO
+// ═══════════════════════════════════════
+function clientAddress(client: any): string {
+  if (!client) return '';
+  const parts: string[] = [];
+  const street = client.billing_street || client.address || '';
+  const number = client.billing_number || '';
+  const comp = client.billing_complement || '';
+  const nbhd = client.billing_neighborhood || '';
+  const city = client.billing_city || '';
+  const state = client.billing_state || '';
+  if (street) parts.push(comp ? `${street}, ${number} - ${comp}` : `${street}, ${number}`);
+  else if (number) parts.push(number);
+  if (nbhd) parts.push(nbhd);
+  if (city) parts.push(state ? `${city} - ${state}` : city);
+  return parts.join(' - ');
 }
 
-// ─── CLIENT ───────────────────────────
-
-function drawClient(doc: PDFKit.PDFDocument, y: number, budget: any): number {
+function drawClientBlock(doc: PDFKit.PDFDocument, y: number, budget: any): number {
   if (!budget.client) return y;
 
-  doc.font('Helvetica').fontSize(9).fillColor(C.muted);
-  doc.text('Cliente:', MARGIN, y);
-  doc.font('Helvetica-Bold').fontSize(9).fillColor(C.text);
-  doc.text(budget.client.name || '—', MARGIN + 48, y);
-  y += 14;
+  y = ensureSpace(doc, y, 90);
 
-  if (budget.client.phone) {
-    doc.font('Helvetica').fontSize(9).fillColor(C.muted);
-    doc.text('Telefone:', MARGIN, y);
-    doc.font('Helvetica').fillColor(C.text);
-    doc.text(budget.client.phone, MARGIN + 48, y);
-    y += 14;
-  }
+  doc.font('Helvetica-Bold').fontSize(BODY + 1).fillColor(C.primary);
+  doc.text('CLIENTE', MARGIN, y);
+  y += 20;
 
+  doc.font('Helvetica-Bold').fontSize(12).fillColor(C.text);
+  doc.text(budget.client.name || '—', MARGIN, y, { width: CW });
+
+  const clientLines: string[] = [];
   if (budget.client.document || budget.client.cpf_cnpj) {
-    doc.font('Helvetica').fontSize(9).fillColor(C.muted);
-    doc.text('Documento:', MARGIN, y);
-    doc.font('Helvetica').fillColor(C.text);
-    doc.text(budget.client.document || budget.client.cpf_cnpj, MARGIN + 60, y);
-    y += 14;
+    clientLines.push(`CPF/CNPJ: ${budget.client.document || budget.client.cpf_cnpj}`);
   }
+  if (budget.client.phone) {
+    clientLines.push(`Telefone: ${budget.client.phone}`);
+  }
+  if (clientLines.length > 0) {
+    doc.font('Helvetica').fontSize(BODY).fillColor(C.muted);
+    doc.text(clientLines.join('   ·   '), MARGIN, y + 18, { width: CW });
+  }
+  y += 18 + (clientLines.length > 0 ? 20 : 0);
 
-  return y;
+  return y + GAP;
 }
 
-// ─── ITEMS TABLE ──────────────────────
-
-function drawTable(doc: PDFKit.PDFDocument, y: number, budget: any): number {
+function drawScope(doc: PDFKit.PDFDocument, y: number, budget: any): number {
+  y = sectionTitle(doc, y, 'ESCOPO');
   const items = budget.items;
   if (!items || !Array.isArray(items) || items.length === 0) {
-    doc.font('Helvetica').fontSize(9).fillColor(C.muted);
-    doc.text('Nenhum item.', MARGIN, y);
-    return y + ROW_H;
+    doc.font('Helvetica').fontSize(BODY).fillColor(C.muted);
+    doc.text('Nenhum item no orçamento.', MARGIN, y, { width: CW });
+    return y + 18 + GAP;
   }
 
-  // Table header
-  doc.font('Helvetica-Bold').fontSize(8).fillColor(C.muted);
-  doc.text('DESCRIÇÃO', MARGIN, y);
-  doc.text('QTD', MARGIN + COL_QTY, y, { width: COL_TOTAL - COL_QTY - 4, align: 'right' });
-  doc.text('TOTAL', MARGIN + COL_TOTAL, y, { width: CW - COL_TOTAL, align: 'right' });
-  y += 12;
-
-  // Header underline
-  doc.save()
-     .moveTo(MARGIN, y)
-     .lineTo(MARGIN + CW, y)
-     .lineWidth(LINE_W)
-     .stroke(C.line)
-     .restore();
-  y += 6;
-
-  // Rows
   for (const item of items) {
-    y = ensureSpace(doc, y, ROW_H + 20);
-
-    const desc = item.description || '';
-    const qty = `${item.quantity} ${item.unit || 'un'}`;
-    const total = formatCurrency(item.total_price);
-
-    doc.font('Helvetica').fontSize(9).fillColor(C.text);
-    doc.text(desc, MARGIN, y, { width: COL_QTY - 8 });
-
-    doc.font('Helvetica').fontSize(9).fillColor(C.muted);
-    doc.text(qty, MARGIN + COL_QTY, y, { width: COL_TOTAL - COL_QTY - 4, align: 'right' });
-
-    doc.font('Courier').fontSize(9).fillColor(C.text);
-    doc.text(total, MARGIN + COL_TOTAL, y, { width: CW - COL_TOTAL, align: 'right' });
-
-    y += ROW_H;
+    y = ensureSpace(doc, y, 30);
+    const desc = item.description || 'Item sem descrição';
+    const qtyPart = item.quantity != null ? ` (${item.quantity} ${item.unit || 'un'})` : '';
+    doc.font('Helvetica').fontSize(BODY).fillColor(C.text);
+    doc.text(`•  ${desc}${qtyPart}`, MARGIN, y + 2, {
+      width: CW - 12,
+      lineGap: 3,
+    });
+    const used = doc.heightOfString(`•  ${desc}${qtyPart}`, {
+      width: CW - 12, lineGap: 3,
+    });
+    y += used + 6;
   }
 
-  // Bottom rule
-  y += 2;
+  return y + GAP;
+}
+
+function drawInvestment(doc: PDFKit.PDFDocument, y: number, budget: any): number {
+  y = sectionTitle(doc, y, 'INVESTIMENTO TOTAL');
+
+  // Display area with highlighted total
+  const boxY = y;
+  const boxH = 54;
+  doc.save()
+     .roundedRect(MARGIN, boxY, CW, boxH, 8)
+     .fillColor('#EAF2FB')
+     .fill()
+     .restore();
+
+  doc.font('Helvetica-Bold').fontSize(BODY).fillColor(C.text);
+  doc.text('Valor total do serviço:', MARGIN + 18, boxY + 12, { width: CW - 36 });
+
+  doc.font('Helvetica-Bold').fontSize(TOTAL).fillColor(C.primary);
+  doc.text(formatCurrency(budget.total), MARGIN + 18, boxY + 28, { width: CW - 36 });
+
+  return boxY + boxH + GAP;
+}
+
+function drawTerms(
+  doc: PDFKit.PDFDocument, y: number, budget: any, co: any, validDays: number
+): number {
+  y = sectionTitle(doc, y, 'CONDIÇÕES COMERCIAIS');
+  y = ensureSpace(doc, y, 110);
+
+  const total = fmtNum(budget.total);
+  const cond: string | undefined = budget.payment_condition;
+
+  // ── PAGAMENTO ──
+  const paymentLines: string[] = [];
+  const split = parsePaymentSplit(cond);
+  if (split) {
+    const [a, b] = split;
+    paymentLines.push(`${a}% na aprovação: ${formatCurrency((total * a) / 100)}`);
+    paymentLines.push(`${b}% na conclusão: ${formatCurrency((total * b) / 100)}`);
+  } else if (cond) {
+    paymentLines.push(cond);
+  } else {
+    paymentLines.push('50% na aprovação: ' + formatCurrency(total / 2));
+    paymentLines.push('50% na conclusão: ' + formatCurrency(total / 2));
+  }
+
+  // ── PRAZO ──
+  const prazoLines: string[] = [];
+  prazoLines.push(`${validDays} dias úteis após aprovação`);
+  prazoLines.push(`Validade até ${validityDate(budget.created_at, validDays)}`);
+
+  // ── GARANTIA ──
+  const garantiaLines = lines(co.payment_instructions);
+  const garantia = (garantiaLines.length > 0 ? garantiaLines : [DEFAULT_GARANTIA]);
+
+  const colCount = 3;
+  const colGap = 16;
+  const colW = (CW - colGap * (colCount - 1)) / colCount;
+
+  const colData: { title: string; rows: string[] }[] = [
+    { title: 'PAGAMENTO', rows: paymentLines },
+    { title: 'PRAZO', rows: prazoLines },
+    { title: 'GARANTIA', rows: garantia },
+  ];
+
+  colData.forEach((col, i) => {
+    const x = MARGIN + i * (colW + colGap);
+    doc.font('Helvetica-Bold').fontSize(BODY).fillColor(C.primary);
+    doc.text(col.title, x, y, { width: colW });
+
+    let cy = y + 16;
+    for (const row of col.rows) {
+      doc.font('Helvetica').fontSize(BODY).fillColor(C.text);
+      doc.text(row, x, cy, { width: colW, lineGap: 2 });
+      cy += doc.heightOfString(row, { width: colW, lineGap: 2 }) + 2;
+    }
+  });
+
+  // bottom rule under the 3-column grid
+  const rowsUsed = Math.max(paymentLines.length, prazoLines.length, garantiaLines.length);
+  y += 16 + rowsUsed * 18 + 8;
   doc.save()
      .moveTo(MARGIN, y)
      .lineTo(MARGIN + CW, y)
      .lineWidth(LINE_W)
      .stroke(C.line)
      .restore();
-  y += GAP * 0.6;
 
-  return y;
+  return y + GAP;
 }
-
-// ─── TOTALS ───────────────────────────
-
-function drawTotals(doc: PDFKit.PDFDocument, y: number, budget: any): number {
-  y = ensureSpace(doc, y, 70);
-
-  const labelX = MARGIN + CW - 220;
-  const valueX = MARGIN + CW - 110;
-  const valueW = 110;
-
-  // Subtotal
-  doc.font('Helvetica').fontSize(9).fillColor(C.muted);
-  doc.text('SUBTOTAL', labelX, y, { width: 100, align: 'right' });
-  doc.font('Courier').fontSize(9).fillColor(C.text);
-  doc.text(formatCurrency(budget.subtotal), valueX, y, { width: valueW, align: 'right' });
-  y += 16;
-
-  // Discount
-  if (budget.discount_value && Number(budget.discount_value) > 0) {
-    doc.font('Helvetica').fontSize(9).fillColor(C.muted);
-    doc.text('DESCONTO', labelX, y, { width: 100, align: 'right' });
-    doc.font('Courier').fontSize(9).fillColor(C.muted);
-    const discText = budget.discount_type === 'PERCENT'
-      ? `- ${budget.discount_value}%`
-      : `- ${formatCurrency(budget.discount_value)}`;
-    doc.text(discText, valueX, y, { width: valueW, align: 'right' });
-    y += 16;
-  }
-
-  // Double thin line before TOTAL
-  doc.save()
-     .moveTo(labelX, y)
-     .lineTo(MARGIN + CW, y)
-     .lineWidth(LINE_W)
-     .stroke(C.line)
-     .moveTo(labelX, y + 2.5)
-     .lineTo(MARGIN + CW, y + 2.5)
-     .lineWidth(LINE_W)
-     .stroke(C.line)
-     .restore();
-  y += 10;
-
-  // TOTAL — larger, bold
-  doc.font('Helvetica-Bold').fontSize(12).fillColor(C.text);
-  doc.text('TOTAL', labelX, y, { width: 100, align: 'right' });
-  doc.font('Courier-Bold').fontSize(12).fillColor(C.text);
-  doc.text(formatCurrency(budget.total), valueX, y, { width: valueW, align: 'right' });
-  y += GAP + 6;
-
-  return y;
-}
-
-// ─── PAYMENT ──────────────────────────
-
-function drawPayment(doc: PDFKit.PDFDocument, y: number, budget: any, validDays: number): number {
-  y = ensureSpace(doc, y, 60);
-
-  const total = Number(budget.total || 0);
-  const half = total / 2;
-
-  doc.font('Helvetica').fontSize(9).fillColor(C.muted);
-
-  const cond = budget.payment_condition;
-  if (!cond || cond === '50/50' || cond === 'A combinar') {
-    doc.text(`50% entrada: ${formatCurrency(half)}`, MARGIN, y);
-    y += 14;
-    doc.text(`50% na instalação: ${formatCurrency(half)}`, MARGIN, y);
-    y += 14;
-  } else {
-    doc.text(`Condição: ${cond}`, MARGIN, y);
-    y += 14;
-  }
-
-  doc.text(`Prazo: ${validDays} dias úteis após aprovação`, MARGIN, y);
-  y += GAP;
-
-  return y;
-}
-
-// ─── OBSERVATIONS ─────────────────────
 
 function drawObs(doc: PDFKit.PDFDocument, y: number, obs: string): number {
-  y = ensureSpace(doc, y, 40);
+  y = sectionTitle(doc, y, 'OBSERVAÇÕES');
 
-  // Thin rule before obs
-  doc.save()
-     .moveTo(MARGIN, y)
-     .lineTo(MARGIN + CW, y)
-     .lineWidth(LINE_W)
-     .stroke(C.line)
-     .restore();
-  y += GAP * 0.6;
+  const obsLines = lines(obs);
+  if (obsLines.length === 0) {
+    doc.font('Helvetica').fontSize(BODY).fillColor(C.muted);
+    doc.text('-  ', MARGIN, y, { width: CW });
+    return y + 18 + GAP;
+  }
 
-  doc.font('Helvetica').fontSize(8).fillColor(C.muted);
-  doc.text('Observações:', MARGIN, y);
-  y += 12;
-  doc.text(obs, MARGIN, y, { width: CW });
-  y += GAP;
+  for (const l of obsLines) {
+    y = ensureSpace(doc, y, 24);
+    doc.font('Helvetica').fontSize(BODY).fillColor(C.text);
+    doc.text(`-  ${l}`, MARGIN, y + 2, { width: CW - 12, lineGap: 2 });
+    y += doc.heightOfString(`-  ${l}`, { width: CW - 12, lineGap: 2 }) + 4;
+  }
 
-  return y;
+  return y + GAP;
 }
 
-// ─── FOOTER (last page only) ──────────
+// ═══════════════════════════════════════
+// ASSINATURA E CONTATO (footer — last page only)
+// ═══════════════════════════════════════
+function drawSignature(doc: PDFKit.PDFDocument, companyName: string, co: any): void {
+  const y = PH - MARGIN - 96;
+  const halfW = CW / 2;
 
-function drawFooter(doc: PDFKit.PDFDocument, companyName: string, co: any) {
-  const y = PH - MARGIN - 24;
-
-  // Thin rule
+  // thin rule above signature
   doc.save()
      .moveTo(MARGIN, y)
      .lineTo(MARGIN + CW, y)
@@ -435,12 +442,61 @@ function drawFooter(doc: PDFKit.PDFDocument, companyName: string, co: any) {
      .stroke(C.line)
      .restore();
 
-  const ty = y + 8;
-  doc.font('Helvetica').fontSize(8).fillColor(C.muted);
-  doc.text('Agradecemos a preferência.', MARGIN, ty);
+  const ownerName = co.owner_name || '';
+  const ownerRole = co.owner_role || '';
 
-  const footerParts: string[] = [companyName];
-  if (co.phone) footerParts.push(co.phone);
-  if (co.email) footerParts.push(co.email);
-  doc.text(footerParts.join('  ·  '), MARGIN, ty + 12, { width: CW });
+  // Photographic-signature style line (dashed) + stroke
+  const sigY = y + 6;
+
+  // Left: signature block (dashed line + name/role)
+  doc.font('Helvetica').fontSize(10).fillColor(C.light);
+  doc.text('Assinatura do responsável', MARGIN, sigY, { width: halfW - 20 });
+
+  const dashY = sigY + 14;
+  let dx = MARGIN;
+  while (dx < MARGIN + halfW - 20) {
+    doc.moveTo(dx, dashY).lineTo(dx + 12, dashY).lineWidth(LINE_W).stroke(C.muted);
+    dx += 18;
+  }
+
+  if (ownerName) {
+    doc.font('Helvetica-Bold').fontSize(10).fillColor(C.text);
+    doc.text(ownerName, MARGIN, dashY + 6, { width: halfW - 20 });
+  }
+  if (ownerRole || companyName) {
+    doc.font('Helvetica').fontSize(9).fillColor(C.muted);
+    doc.text([ownerRole, companyName].filter(Boolean).join(' · '), MARGIN, dashY + 18, {
+      width: halfW - 20,
+    });
+  }
+
+  // Right: contact block
+  const cx = MARGIN + halfW + 20;
+  const cw = halfW - 20;
+  doc.font('Helvetica-Bold').fontSize(10).fillColor(C.primary);
+  doc.text('CONTATO', cx, sigY, { width: cw });
+
+  const contactParts: string[] = [];
+  if (co.phone) contactParts.push(co.phone);
+  if (co.email) contactParts.push(co.email);
+  if (co.instagram) contactParts.push(`@${co.instagram.replace(/^@/, '')}`);
+  if (contactParts.length === 0) contactParts.push(companyName);
+
+  doc.font('Helvetica').fontSize(9).fillColor(C.muted);
+  doc.text(contactParts.join('\n'), cx, sigY + 16, {
+    width: cw, lineGap: 2,
+  });
+
+  if (co.address) {
+    doc.font('Helvetica').fontSize(9).fillColor(C.muted);
+    doc.text(co.address, cx, sigY + 16 + contactParts.length * 12 + 4, {
+      width: cw, lineGap: 2,
+    });
+  }
+
+  const footY = PH - MARGIN - 24;
+  doc.font('Helvetica').fontSize(8).fillColor(C.light);
+  doc.text('Documento gerado eletronicamente pelo Sistema Vidraçaria.', MARGIN, footY, {
+    width: CW, align: 'center',
+  });
 }

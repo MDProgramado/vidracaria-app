@@ -41,6 +41,9 @@ class HealthMetrics {
         rpm: 0,
         response_time_ms_avg_5m: 0,
         error_rate_percentage: 0,
+        requests_last_5m: 0,
+        avg_latency_ms: 0,
+        error_rate_pct: 0,
       };
     }
 
@@ -51,10 +54,16 @@ class HealthMetrics {
     const avgDuration = totalDuration / count;
     const rpm = count / 5; // Total de requests dividido por 5 minutos
 
+    const roundedAvg = Math.round(avgDuration * 100) / 100;
+    const roundedErr = Math.round(errorRate * 100) / 100;
+
     return {
       rpm: Math.round(rpm * 100) / 100,
-      response_time_ms_avg_5m: Math.round(avgDuration * 100) / 100,
-      error_rate_percentage: Math.round(errorRate * 100) / 100,
+      response_time_ms_avg_5m: roundedAvg,
+      error_rate_percentage: roundedErr,
+      requests_last_5m: count,
+      avg_latency_ms: roundedAvg,
+      error_rate_pct: roundedErr,
     };
   }
 

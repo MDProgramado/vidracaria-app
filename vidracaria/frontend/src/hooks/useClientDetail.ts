@@ -34,7 +34,7 @@ export function useClientDetail() {
   useEffect(() => {
     if (id) {
       budgetService.getByClient(id, 100)
-        .then(setBudgets)
+        .then(res => setBudgets(Array.isArray(res) ? res : (res as any)?.data || []))
         .catch(() => setBudgets([]));
     }
   }, [id]);

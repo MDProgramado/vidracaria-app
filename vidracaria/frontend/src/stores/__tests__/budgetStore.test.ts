@@ -44,7 +44,7 @@ describe('budgetStore', () => {
     const result = await store.generateBudget('c1', 'orçamento teste');
 
     expect(result).toBe('b1');
-    expect(budgetService.parseText).toHaveBeenCalledWith('c1', 'orçamento teste');
+    expect(budgetService.parseText).toHaveBeenCalledWith('c1', 'orçamento teste', undefined, undefined);
     expect(useBudgetStore.getState().currentBudget).toEqual(mockBudget);
     expect(useBudgetStore.getState().parseResult).toEqual(mockParseResult);
     expect(useBudgetStore.getState().isLoading).toBe(false);

@@ -4,6 +4,7 @@ import {
   extractMeasuresInfo,
   extractGlassInfo,
   extractLaborInfo,
+  extractPricingInfo,
   findTemplate,
   ProductInfo,
   MeasuresInfo,
@@ -21,6 +22,10 @@ export interface ParsedBudget {
   include_labor: boolean;
   labor_type_id: string | null;
   client_name: string | null;
+  /** Área total declarada diretamente no texto (m²) — ex.: "120 m²". */
+  total_area_m2: number | null;
+  /** Preço por metro quadrado declarado no texto — ex.: "550 reais por m²". */
+  unit_price_m2: number | null;
   warnings: string[];
   ambiguous_fields: string[];
 }
@@ -122,6 +127,8 @@ export async function parseBudgetText(text: string): Promise<ParsedBudget> {
       include_labor: false,
       labor_type_id: null,
       client_name: null,
+      total_area_m2: null,
+      unit_price_m2: null,
       warnings: ['Texto muito curto. Descreva o serviço com mais detalhes.'],
       ambiguous_fields: ['product_type', 'width', 'height', 'glass_type']
     };
@@ -131,6 +138,7 @@ export async function parseBudgetText(text: string): Promise<ParsedBudget> {
   const measures = extractMeasuresInfo(text);
   const glassType = extractGlassInfo(text);
   const includeLabor = extractLaborInfo(text);
+  const pricing = extractPricingInfo(text);
 
   const { warnings, ambiguous_fields } = buildWarnings({ product: productType, measures, glass: glassType });
 
@@ -144,6 +152,8 @@ export async function parseBudgetText(text: string): Promise<ParsedBudget> {
     template_matched: Boolean(template),
     width_cm: measures ? measures.width : null,
     height_cm: measures ? measures.height : null,
+    total_area_m2: pricing.total_area_m2,
+    unit_price_m2: pricing.unit_price_m2,
     glass_type_id: glassInfo ? glassInfo.id : null,
     glass_name: glassInfo ? glassInfo.name : null,
     include_labor: includeLabor,

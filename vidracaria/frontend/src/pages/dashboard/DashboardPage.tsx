@@ -8,6 +8,14 @@ import { DollarSign, CheckCircle, TrendingUp, AlertTriangle } from 'lucide-react
 
 const COLORS = ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6'];
 
+const periodTitles: Record<string, string> = {
+  '7d': 'Receita (Últimos 7 Dias)',
+  '30d': 'Receita (Últimos 30 Dias)',
+  '90d': 'Receita (Últimos 90 Dias)',
+  '12m': 'Receita Mensal (12 Meses)',
+  'all': 'Receita (Todo o Período)'
+};
+
 export function DashboardPage() {
   const [period, setPeriod] = useState('30d');
   
@@ -18,17 +26,17 @@ export function DashboardPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetchData();
+    fetchData(period);
   }, [period]);
 
-  const fetchData = async () => {
+  const fetchData = async (periodParam: string) => {
     setLoading(true);
     try {
       const [summaryRes, revRes, prodRes, payRes] = await Promise.all([
-        api.get(`/dashboard/summary?period=${period}`),
-        api.get(`/dashboard/revenue-chart`),
-        api.get(`/dashboard/top-products?period=${period}`),
-        api.get(`/dashboard/pending-payments`)
+        api.get(`/dashboard/summary?period=${periodParam}`),
+        api.get(`/dashboard/revenue-chart?period=${periodParam}`),
+        api.get(`/dashboard/top-products?period=${periodParam}`),
+        api.get(`/dashboard/pending-payments?period=${periodParam}`)
       ]);
 
       setSummary(summaryRes.data);
@@ -129,14 +137,16 @@ export function DashboardPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         
         {/* Gráfico de Barras: Receita */}
-        <div className="bg-white rounded-xl shadow-sm border border-neutral-200 p-6 lg:col-span-2">
-          <h2 className="text-base font-semibold text-neutral-900 mb-6">Receita Mensal (12 Meses)</h2>
+        <div className="bg-white rounded-xl shadow-sm border border-neutral-200 p-4 sm:p-6 lg:col-span-2">
+          <h2 className="text-base font-semibold text-neutral-900 mb-6">
+            {periodTitles[period] || 'Receita'}
+          </h2>
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={revenueData} margin={{ top: 0, right: 0, left: -20, bottom: 0 }}>
+              <BarChart data={revenueData} margin={{ top: 0, right: 0, left: -10, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5E5E5" />
-                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#737373', fontSize: 12 }} dy={10} />
-                <YAxis axisLine={false} tickLine={false} tick={{ fill: '#737373', fontSize: 12 }} tickFormatter={(value) => `R$${value/1000}k`} />
+                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#737373', fontSize: 11 }} dy={10} />
+                <YAxis axisLine={false} tickLine={false} tick={{ fill: '#737373', fontSize: 11 }} tickFormatter={(value) => `R$${value/1000}k`} />
                 <RechartsTooltip 
                   formatter={(value: any) => [formatCurrency(Number(value)), 'Receita']}
                   cursor={{fill: '#F5F5F5'}}
@@ -149,18 +159,18 @@ export function DashboardPage() {
         </div>
 
         {/* Gráfico de Pizza: Produtos */}
-        <div className="bg-white rounded-xl shadow-sm border border-neutral-200 p-6">
+        <div className="min-w-0 bg-white rounded-xl shadow-sm border border-neutral-200 p-4 sm:p-6">
           <h2 className="text-base font-semibold text-neutral-900 mb-6">Top 5 Produtos</h2>
-          <div className="h-72 relative">
+          <div className="h-80 sm:h-72 relative">
             {topProducts.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
                     data={topProducts}
                     cx="50%"
-                    cy="45%"
-                    innerRadius={65}
-                    outerRadius={85}
+                    cy="40%"
+                    innerRadius={55}
+                    outerRadius={75}
                     paddingAngle={2}
                     dataKey="value"
                     stroke="none"
@@ -173,7 +183,7 @@ export function DashboardPage() {
                     formatter={(value: any) => formatCurrency(Number(value))}
                     contentStyle={{ borderRadius: '8px', border: '1px solid #E5E5E5', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
                   />
-                  <Legend verticalAlign="bottom" height={36} iconType="circle" wrapperStyle={{ fontSize: '12px', color: '#525252' }}/>
+                  <Legend verticalAlign="bottom" height={36} wrapperStyle={{ fontSize: '12px' }} />
                 </PieChart>
               </ResponsiveContainer>
             ) : (
@@ -208,30 +218,51 @@ export function DashboardPage() {
         </div>
         
         {payments?.overdueList && payments.overdueList.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse whitespace-nowrap">
-              <thead>
-                <tr className="bg-neutral-50/50 border-b border-neutral-200">
-                  <th className="px-5 py-3 text-xs font-medium text-neutral-500 uppercase tracking-wider">Descrição</th>
-                  <th className="px-5 py-3 text-xs font-medium text-neutral-500 uppercase tracking-wider">Vencimento</th>
-                  <th className="px-5 py-3 text-xs font-medium text-neutral-500 uppercase tracking-wider text-right">Valor</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-neutral-100 text-sm">
-                {payments.overdueList.map((item: any) => (
-                  <tr key={item.id} className="hover:bg-neutral-50 transition-colors">
-                    <td className="px-5 py-3 text-neutral-800 font-medium">{item.description}</td>
-                    <td className="px-5 py-3">
-                      <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-50 text-red-700 border border-red-100">
-                        {new Date(item.due_date).toLocaleDateString('pt-BR')}
-                      </span>
-                    </td>
-                    <td className="px-5 py-3 text-right font-medium text-neutral-900">{formatCurrency(item.amount)}</td>
+          <>
+            {/* Desktop Table View */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left border-collapse whitespace-nowrap">
+                <thead>
+                  <tr className="bg-neutral-50/50 border-b border-neutral-200">
+                    <th className="px-5 py-3 text-xs font-medium text-neutral-500 uppercase tracking-wider">Descrição</th>
+                    <th className="px-5 py-3 text-xs font-medium text-neutral-500 uppercase tracking-wider">Vencimento</th>
+                    <th className="px-5 py-3 text-xs font-medium text-neutral-500 uppercase tracking-wider text-right">Valor</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-neutral-100 text-sm">
+                  {payments.overdueList.map((item: any) => (
+                    <tr key={item.id} className="hover:bg-neutral-50 transition-colors">
+                      <td className="px-5 py-3 text-neutral-800 font-medium">{item.description}</td>
+                      <td className="px-5 py-3">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-50 text-red-700 border border-red-100">
+                          {new Date(item.due_date).toLocaleDateString('pt-BR')}
+                        </span>
+                      </td>
+                      <td className="px-5 py-3 text-right font-medium text-neutral-900">{formatCurrency(item.amount)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobile Cards View */}
+            <div className="block md:hidden divide-y divide-neutral-100">
+              {payments.overdueList.map((item: any) => (
+                <div key={item.id} className="p-4 space-y-2 bg-white">
+                  <div className="flex justify-between items-start">
+                    <span className="font-bold text-neutral-900 text-sm">{item.description}</span>
+                    <span className="text-base font-bold text-red-600">{formatCurrency(item.amount)}</span>
+                  </div>
+                  <div className="flex justify-between items-center text-xs">
+                    <span className="text-neutral-500">Vencimento:</span>
+                    <span className="font-bold px-2 py-0.5 rounded bg-red-50 text-red-700 border border-red-100">
+                      {new Date(item.due_date).toLocaleDateString('pt-BR')}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
         ) : (
           <div className="p-8 text-center text-sm text-neutral-400">Nenhuma parcela atrasada identificada.</div>
         )}

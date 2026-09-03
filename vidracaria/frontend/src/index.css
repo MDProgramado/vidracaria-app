@@ -49,16 +49,43 @@
 }
 
 @layer base {
-  html {
-    -webkit-text-size-adjust: 100%;
-    text-size-adjust: 100%;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-  }
   * {
+    -webkit-text-size-adjust: 100%;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-font-smoothing: antialiased;
+    text-size-adjust: 100%;
     @apply border-neutral-200;
   }
   body {
     @apply bg-neutral-50 text-neutral-800 font-sans;
   }
 }
+
+/* Garantir que inputs não deem zoom no iOS */
+@media screen and (max-width: 428px) {
+  input, select, textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* Melhorar scroll em mobile com aceleração por toque */
+.scrollbar-thin {
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Esconder scrollbar mantendo rolagem */
+.hide-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Área de toque mínima padrão */
+.touch-target {
+  min-height: 44px;
+  min-width: 44px;
+}
+

@@ -7,8 +7,20 @@ interface PrivateRouteProps {
 }
 
 export function PrivateRoute({ children }: PrivateRouteProps) {
-  const { isAuthenticated } = useAuthStore();
-  
+  const { isAuthenticated, isInitializing } = useAuthStore();
+
+  // Show spinner while checking session on page reload (F5)
+  if (isInitializing) {
+    return (
+      <div className="flex h-screen w-screen items-center justify-center bg-neutral-50">
+        <div className="flex flex-col items-center gap-3">
+          <div className="h-10 w-10 animate-spin rounded-full border-b-2 border-t-2 border-primary-600"></div>
+          <span className="text-xs font-semibold text-neutral-500">Carregando sessão...</span>
+        </div>
+      </div>
+    );
+  }
+
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
   }

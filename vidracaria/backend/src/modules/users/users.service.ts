@@ -38,6 +38,16 @@ export const usersService = {
       role: role || 'USER',
       team_member_id: team_member_id || null
     }).returning(['id', 'name', 'email', 'role', 'team_member_id', 'created_at']);
+
+    // Welcome Notification
+    const { notificationsService } = await import('../notifications/notifications.service');
+    notificationsService.createNotification({
+      user_id: user.id,
+      title: 'Bem-vindo(a)!',
+      message: `Bem-vindo(a) ao sistema Vidraçaria OS, ${user.name}!`,
+      type: 'INFO',
+      link: '/dashboard'
+    }).catch(() => {});
     
     return user;
   },

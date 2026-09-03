@@ -38,16 +38,24 @@ export const installsService = {
         refusal_reason: validated.refusal_reason || null
       });
 
-      // 3. Atualizar Status da OS
+      // 3. Atualizar Status da OS e ajustar due_date se estiver nulo (e.g., saldo de 50/50)
+      const today = new Date();
+      const currentOrder = await trx('work_orders').where('id', orderId).first();
+      
+      const updatePayload: any = {
+        status: 'CONCLUIDO_AGUARDANDO_PAGAMENTO',
+        updated_at: today
+      };
+
+      if (!currentOrder.due_date) {
+        updatePayload.due_date = today;
+      }
+
       await trx('work_orders')
         .where('id', orderId)
-        .update({ 
-          status: 'CONCLUIDO_AGUARDANDO_PAGAMENTO',
-          updated_at: new Date()
-        });
+        .update(updatePayload);
 
       // 4. Registrar Evento
-      const currentOrder = await trx('work_orders').where('id', orderId).first();
       await trx('order_events').insert({
         order_id: orderId,
         status_from: currentOrder?.status || 'EM_INSTALACAO',

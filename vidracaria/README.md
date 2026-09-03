@@ -5,13 +5,14 @@
 ![License](https://img.shields.io/badge/license-MIT-blue)
 ![Version](https://img.shields.io/badge/version-v1.0.0-blue)
 
-**Vidraçaria OS** é um sistema completo e moderno de gestão empresarial (ERP/CRM) desenvolvido sob medida para vidraçarias. O sistema cobre todo o ciclo de vida operacional: inteligência de orçamento com Processamento de Linguagem Natural (NLP), recálculo automático por M² com arredondamento comercial, agendamento de visitas técnicas, fluxo de produção visual (Kanban), geração automática de lista de compras com margem de perda de 10%, aplicativo PWA mobile para instaladores com captura de fotos e assinatura digital touch, e gestão financeira com cobrança via WhatsApp.
+**Vidraçaria OS** é um sistema completo e moderno de gestão empresarial (ERP/CRM) desenvolvido sob medida para vidraçarias. O sistema cobre todo o ciclo de vida operacional: inteligência de orçamento com Processamento de Linguagem Natural (NLP), sugestão de preços por IA (OpenRouter) com perfil de preço e revisão manual, recálculo automático por M² com arredondamento comercial, agendamento de visitas técnicas, fluxo de produção visual (Kanban), geração automática de lista de compras com margem de perda de 10%, aplicativo PWA mobile para instaladores com captura de fotos e assinatura digital touch, e gestão financeira com cobrança via WhatsApp.
 
 ---
 
 ## 📚 Sumário
 - [📸 Capturas de Tela](#-capturas-de-tela)
 - [📋 Módulos Implementados](#-módulos-implementados)
+- [🤖 Sugestão de Preços com IA](#-sugestão-de-preços-com-ia)
 - [🛠️ Tech Stack](#️-tech-stack)
 - [⚙️ Pré-requisitos](#️-pré-requisitos)
 - [🚀 Como Iniciar (Desenvolvimento)](#-como-iniciar-desenvolvimento)
@@ -43,14 +44,27 @@
 |---|--------|-----------|
 | 1 | **Autenticação & RBAC** | Login/Logout com JWT (access 15min + refresh 7d), bcrypt 12 rounds |
 | 2 | **Clientes** | CRUD completo de clientes PF/PJ com busca rápida e gestão LGPD |
-| 3 | **Configurações & Tabela de Preços** | Cadastro de vidros, perfis de alumínio, ferragens, mão de obra e templates |
-| 4 | **Orçamentos Inteligentes** | Assistente NLP por texto livre, calculadora de M² com arredondamento e PDF |
+| 3 | **Configurações & Tabela de Preços** | Cadastro de vidros, perfis de alumínio, ferragens, mão de obra, templates e perfil de preço (Econômico/Padrão/Premium) |
+| 4 | **Orçamentos Inteligentes** | Assistente NLP por texto livre, calculadora de M² com arredondamento, sugestão de preços por IA para itens sem preço cadastrado, PDF e revisão manual de preços sugeridos |
 | 5 | **Visitas Técnicas** | Agendamento e medição técnica no local com câmera integrada |
 | 6 | **Produção (Kanban)** | Quadro visual drag-and-drop de OS e geração de lista de compras (+10% perda) |
 | 7 | **Agenda Visual** | Calendário semanal/mensal com alocação de instaladores e técnicos |
 | 8 | **Gestão de Equipe** | Cadastro de instaladores, técnicos e vendedores |
 | 9 | **Baixa de Instalação (PWA)** | App móvel com upload de fotos da instalação finalizada e assinatura touch |
 | 10 | **Financeiro & Cobrança** | Contas a receber, histórico de pagamentos e link de cobrança WhatsApp |
+
+---
+
+## 🤖 Sugestão de Preços com IA
+
+Quando um orçamento é gerado pelo assistente NLP (`POST /api/budgets/parse`), a IA sugere preços realistas para itens **sem preço cadastrado no banco** (vidros, acessórios e mão de obra):
+
+- **Provedor:** OpenRouter (`openai/gpt-4o-mini` por padrão, ou o modelo configurado em `OPENROUTER_MODEL`), ativado quando `AI_PROVIDER=openrouter`.
+- **Contexto estruturado:** parâmetros extraídos pelo parser + tabela de preços de referência de mercado (`marketPrices.ts`) + perfil de preço da empresa.
+- **Perfil de preço:** `ECONOMICO` (0.85×), `PADRAO` (1.0×) e `PREMIUM` (1.2×), configurável em **Configurações → Empresa → Perfil de Preço** e aplicado sobre as respostas da IA.
+- **Sem estimativa quando a IA falha:** se o provedor não for `openrouter`, não houver chave `OPENROUTER_API_KEY` ou a chamada falhar/expirar, `suggestPrices` retorna `null` e o item permanece sem preço — o vidraceiro preenche manualmente (nenhum preço é inventado, ANTI-001).
+- **Revisão obrigatória:** itens com `ai_suggested = true` exibem o selo "🤖 Preço sugerido" na página do orçamento. O vidraceiro pode clicar em **Ajustar** para editar o preço manualmente (`PUT /api/budget-items/:id`), o que remove a flag `ai_suggested`. Enquanto houver itens não revisados, um alerta é exibido.
+- **Segurança:** preço cadastrado no banco **nunca** é sobrescrito (ANTI-001) e itens só podem ser alterados em orçamentos em elaboração (ANTI-005).
 
 ---
 
@@ -69,6 +83,7 @@
 - **Persistência de Dados:** Knex.js (Query Builder) + PostgreSQL
 - **Filas & Cache:** BullMQ + Redis
 - **Segurança & Validação:** Zod, Helmet, Express Rate Limit, bcrypt
+- **IA (Sugestão de Preços):** OpenRouter Chat Completions (JSON), tabela de preços de referência local
 - **Logs & Monitoramento:** Winston (Logs estruturados)
 - **Testes:** Jest + Supertest
 
@@ -184,7 +199,7 @@ O projeto possui **4 níveis de testes automatizados**, cobrindo desde unidades 
 
 ### 1. Testes Unitários e de Integração no Backend (Jest)
 
-Localizados em `backend/src/modules/**/__tests__/` e `backend/tests/` (**21 suítes de teste, 174 testes unitários e de integração 100% aprovados**).
+Localizados em `backend/src/modules/**/__tests__/`, `backend/src/shared/__tests__/` e `backend/src/__tests__/integration/` (**55 suítes de teste, 529 testes unitários e de integração 100% aprovados**).
 
 #### Rodar todos os testes do backend:
 ```bash
@@ -259,6 +274,19 @@ npm run test:setup
   ```bash
   cd backend
   npx jest src/modules/health/__tests__/health.service.test.ts
+  ```
+
+- **Sugestão de Preços por IA e Preços de Referência:**
+  ```bash
+  cd backend
+  npx jest src/shared/__tests__/ai.service.test.ts
+  npx jest src/shared/__tests__/marketPrices.test.ts
+  ```
+
+- **Fluxo Completo de Orçamento com IA (integração):**
+  ```bash
+  cd backend
+  npx jest src/__tests__/integration/budgetFlow.test.ts
   ```
 
 ---
@@ -365,6 +393,9 @@ O projeto gerencia configurações por meio do `dotenv-flow` (`.env.development`
 | `REDIS_URL` | Conexão Redis (Cache e Filas) | `redis://localhost:6379` |
 | `RATE_LIMIT_LOGIN_MAX` | Tentativas máximas de login por IP | `5` |
 | `RATE_LIMIT_API_MAX` | Limite de requisições por IP/minuto | `100` |
+| `AI_PROVIDER` | Provedor de IA para sugestão de preços | `openrouter` (vazio/outro desativa a sugestão via IA) |
+| `OPENROUTER_API_KEY` | Chave da API OpenRouter para sugestão de preços por IA | Opcional (sem chave, itens sem preço cadastrado ficam para preenchimento manual) |
+| `OPENROUTER_MODEL` | Modelo OpenRouter usado nas sugestões de preço | `openai/gpt-4o-mini` |
 | `BACKUP_DIR` | Diretório para salvamento dos backups | `./backups` |
 | `S3_ENDPOINT` / `S3_ACCESS_KEY` / `S3_SECRET_KEY` | Credenciais do Storage MinIO/S3 | Opcional (se usar cloud storage) |
 
@@ -393,6 +424,7 @@ O sistema foi construído respeitando as regras invioláveis de negócio da vidr
 | **ANTI-002** | Todo acessório obrigatório do template deve compor o orçamento | ✅ Garantido |
 | **ANTI-003** | Cálculo de M² arredonda para CIMA no padrão comercial (fração de 50mm) | ✅ Garantido |
 | **ANTI-004** | Orçamento aprovado que gerou OS torna-se imutável | ✅ Garantido |
+| **ANTI-005** | Itens de orçamento só podem ser alterados enquanto o orçamento estiver em elaboração | ✅ Garantido |
 | **ANTI-007** | A lista de compras de materiais adiciona automaticamente 10% de margem de perda | ✅ Garantido |
 | **ANTI-008** | Proibido agendar/realizar instalação sem insumos comprados | ✅ Garantido |
 | **ANTI-010** | Exigência de no mínimo 1 foto anexada para finalizar a instalação no PWA | ✅ Garantido |
@@ -414,6 +446,7 @@ vidracaria/
 ├── backend/                       # API REST Node.js + Express + TypeScript
 │   ├── src/
 │   │   ├── modules/               # Módulos do sistema (budgets, clients, orders, etc.)
+│   │   ├── shared/                # Serviços compartilhados (IA de preços, preços de referência)
 │   │   ├── database/              # Migrations, Seeds e Knexfile
 │   │   ├── middleware/            # Auth, Rate Limit, Error Handler
 │   │   └── utils/                 # Helpers, Calculadoras, Loggers

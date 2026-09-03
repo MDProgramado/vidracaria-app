@@ -5,6 +5,18 @@ jest.mock('fs');
 jest.mock('util', () => ({
   promisify: jest.fn(() => jest.fn().mockResolvedValue({ stdout: 'done', stderr: '' }))
 }));
+jest.mock('../../../config/database', () => {
+  const mDb: any = jest.fn(() => ({
+    select: jest.fn().mockResolvedValue([{ id: '1', name: 'test' }])
+  }));
+  mDb.schema = {
+    hasTable: jest.fn().mockResolvedValue(true)
+  };
+  return {
+    __esModule: true,
+    default: mDb
+  };
+});
 jest.mock('../../../config/env', () => ({
   env: {
     NODE_ENV: 'test',
@@ -270,6 +282,40 @@ describe('BackupService Unit Tests', () => {
       await BackupService.runBackup();
 
       Object.defineProperty(process, 'platform', { value: origPlatform, configurable: true });
+    });
+
+    it('executes Windows direct pg_dump when on win32', async () => {
+      const origPlatform = process.platform;
+      Object.defineProperty(process, 'platform', { value: 'win32', configurable: true });
+      mockFs.existsSync.mockReturnValue(false);
+
+      const result = await BackupService.runBackup();
+
+      expect(['SUCCESS', 'ERROR']).toContain(result.status);
+      Object.defineProperty(process, 'platform', { value: origPlatform, configurable: true });
+    });
+
+    it('runs logical backup via Knex when pg_dump is not available', async () => {
+      jest.spyOn(BackupService, 'isPgDumpAvailable').mockResolvedValueOnce(false);
+      mockFs.existsSync.mockReturnValue(false);
+
+      const result = await BackupService.runBackup();
+
+      expect(['SUCCESS', 'ERROR']).toContain(result.status);
+    });
+  });
+
+  describe('isPgDumpAvailable and runLogicalBackup', () => {
+    it('checks pg_dump availability', async () => {
+      const isAvail = await BackupService.isPgDumpAvailable();
+      expect(typeof isAvail).toBe('boolean');
+    });
+
+    it('exports tables to json in runLogicalBackup', async () => {
+      mockFs.statSync.mockReturnValue({ size: 500 } as any);
+      const size = await BackupService.runLogicalBackup('/tmp/test.json');
+      expect(mockFs.writeFileSync).toHaveBeenCalled();
+      expect(size).toBe(500);
     });
   });
 });

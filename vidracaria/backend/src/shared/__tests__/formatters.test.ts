@@ -3,6 +3,7 @@ import {
   formatDate,
   formatBudgetNumber,
   translateBudgetStatus,
+  translateStatus,
   BUDGET_STATUS_LABELS
 } from '../formatters';
 
@@ -87,6 +88,15 @@ describe('formatters shared utility', () => {
 
     it('returns original status string if not present in mapping', () => {
       expect(translateBudgetStatus('CUSTOM_STATUS')).toBe('CUSTOM_STATUS');
+    });
+  });
+
+  describe('translateStatus alias', () => {
+    it('works identically to translateBudgetStatus', () => {
+      expect(translateStatus('EM_ELABORACAO')).toBe('Em Elaboração');
+      expect(translateStatus('APROVADO_OS_GERADA')).toBe('Aprovado (OS Gerada)');
+      expect(translateStatus('PAGO')).toBe('Pago');
+      expect(translateStatus('FINALIZADO')).toBe('Finalizado');
     });
   });
 });

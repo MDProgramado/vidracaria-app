@@ -20,6 +20,9 @@ import auditRoutes from './modules/audit/audit.routes';
 import gdprRoutes from './modules/gdpr/gdpr.routes';
 import usersRoutes from './modules/users/users.routes';
 import dashboardRoutes from './modules/dashboard/dashboard.routes';
+import notificationsRoutes from './modules/notifications/notifications.routes';
+import fiscalRoutes from './modules/fiscal/fiscal.routes';
+import aiRoutes from './modules/ai/ai.routes';
 import { healthMetrics } from './modules/health/health.metrics';
 import { requestLogger } from './middleware/requestLogger';
 import { apiRateLimiter } from './middleware/rateLimit';
@@ -48,8 +51,20 @@ app.use((req, res, next) => {
   next();
 });
 app.use(cors({
-  origin: env.CORS_ORIGIN ? env.CORS_ORIGIN.split(',') : 'http://localhost:5173',
-  credentials: true // necessary to send/receive cookies
+  origin: (origin, callback) => {
+    if (!origin) return callback(null, true);
+
+    if (env.NODE_ENV === 'production') {
+      if (origin === env.FRONTEND_URL) {
+        return callback(null, true);
+      }
+    } else if (origin.startsWith('http://localhost:')) {
+      return callback(null, true);
+    }
+
+    callback(new Error('Not allowed by CORS'));
+  },
+  credentials: true,
 }));
 import path from 'path';
 import fs from 'fs';
@@ -80,6 +95,17 @@ app.use('/health', healthRoutes);
 // General Rate Limiter for all /api routes
 app.use('/api', apiRateLimiter);
 
+import { clientsController } from './modules/clients/clients.controller';
+import { budgetController } from './modules/budgets/budgets.controller';
+import { authenticate, authorize } from './middleware/auth';
+import { auditMiddleware } from './middleware/audit';
+
+// Direct attachment routes for cross-module access
+app.delete('/api/attachments/:attachmentId', authenticate, authorize(['ADMIN', 'GERENTE', 'VENDEDOR']), clientsController.deleteAttachment);
+
+// Revisão de preços sugeridos pela IA: ajuste manual de um item de orçamento.
+app.put('/api/budget-items/:id', authenticate, authorize(['ADMIN', 'GERENTE', 'VENDEDOR']), auditMiddleware('budget_items', 'budget_items'), budgetController.updateItem);
+
 // Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/audit', auditRoutes);
@@ -95,7 +121,10 @@ app.use('/api/team', teamRoutes);
 app.use('/api/schedule', scheduleRoutes);
 app.use('/api/installs', installsRoutes);
 app.use('/api/finance', financeRoutes);
+app.use('/api/notifications', notificationsRoutes);
 app.use('/api/maintenance', maintenanceRoutes);
+app.use('/api/fiscal', fiscalRoutes);
+app.use('/api/ai', aiRoutes);
 
 // Global error handler
 app.use(errorHandler);

@@ -12,37 +12,60 @@ function formatClientOutput(client: any): any {
 }
 
 export class ClientsService {
-  async getClients(query: { search?: string; type?: string; page?: number; limit?: number }) {
-    const { search, type, page = 1, limit = 10 } = query;
-    const offset = (page - 1) * limit;
+  async getClients(query: { search?: string; type?: string; status?: string; page?: number; limit?: number }) {
+    const pageNum = Math.max(1, Number(query.page) || 1);
+    const limitNum = Math.max(1, Math.min(100, Number(query.limit) || 10));
+    const { search, type, status } = query;
+    const offset = (pageNum - 1) * limitNum;
 
-    let qb = db("clients").whereNull("deleted_at");
+    let qb = db("clients");
+
+    if (status === "deleted") {
+      qb = qb.whereNotNull("deleted_at");
+    } else if (status === "all") {
+      // no filter
+    } else {
+      // default: active only
+      qb = qb.whereNull("deleted_at");
+    }
 
     if (type) {
       qb = qb.where("type", type);
     }
 
+    const hasCodeCol = await db.schema.hasColumn("clients", "code");
+
     if (search) {
+      const escapedSearch = search.replace(/[%_]/g, '\\$&');
+      const cleanCode = search.replace(/\D/g, '');
+      const parsedCode = cleanCode ? parseInt(cleanCode, 10) : null;
+      // "code" é INTEGER no Postgres (int4) e os códigos são sequenciais pequenos.
+      // Evita overflow ao buscar por telefones/CPF com muitos dígitos.
+      const codeInRange = parsedCode !== null && !isNaN(parsedCode) && parsedCode <= 2147483647;
+
       qb = qb.where(function() {
-        this.where("name", "ilike", `%${search}%`)
-            .orWhere("phone", "ilike", `%${search}%`)
-            .orWhere("cpf_cnpj", "ilike", `%${search}%`);
+        this.where("name", "ilike", `%${escapedSearch}%`)
+            .orWhere("phone", "ilike", `%${escapedSearch}%`)
+            .orWhere("cpf_cnpj", "ilike", `%${escapedSearch}%`);
+        if (hasCodeCol && codeInRange) {
+          this.orWhere("code", parsedCode);
+        }
       });
     }
 
     const [countResult] = await qb.clone().count("id as total");
     const total = parseInt(countResult.total as string, 10);
 
-    const data = await qb.select("*").orderBy("created_at", "desc").limit(limit).offset(offset);
+    const data = await qb.select("*").orderBy("created_at", "desc").limit(limitNum).offset(offset);
     const formattedData = data.map((client: any) => formatClientOutput(client));
 
     return {
       data: formattedData,
       meta: {
         total,
-        page,
-        limit,
-        totalPages: Math.ceil(total / limit),
+        page: pageNum,
+        limit: limitNum,
+        totalPages: Math.ceil(total / limitNum),
       }
     };
   }
@@ -61,10 +84,31 @@ export class ClientsService {
   }
 
   async createClient(data: CreateClientDTO, ipAddress: string) {
-    // Check unique phone
-    const existing = await db("clients").where({ phone: data.phone }).whereNull("deleted_at").first();
-    if (existing) {
-      throw new Error("Telefone já cadastrado em outro cliente");
+    // Check unique phone — including soft-deleted to avoid constraint violations
+    const existingActive = await db("clients").where({ phone: data.phone }).whereNull("deleted_at").first();
+    if (existingActive) {
+      throw new Error("Telefone já cadastrado em outro cliente ativo");
+    }
+    const existingDeleted = await db("clients").where({ phone: data.phone }).whereNotNull("deleted_at").first();
+    if (existingDeleted) {
+      // Reactivate the soft-deleted client instead of creating a duplicate
+      const { privacy_accepted, ...clientData } = data;
+      const updatePayload: any = { ...clientData, deleted_at: null, updated_at: db.fn.now() };
+      if (updatePayload.cpf_cnpj) {
+        updatePayload.cpf_cnpj = encrypt(updatePayload.cpf_cnpj);
+      }
+      const [reactivated] = await db("clients")
+        .where({ id: existingDeleted.id })
+        .update(updatePayload)
+        .returning("*");
+      if (privacy_accepted) {
+        await db("consents").insert({
+          client_id: reactivated.id,
+          type: 'PRIVACY_POLICY',
+          ip_address: ipAddress
+        });
+      }
+      return formatClientOutput(reactivated);
     }
 
     const { privacy_accepted, ...clientData } = data;
@@ -73,7 +117,17 @@ export class ClientsService {
       clientData.cpf_cnpj = encrypt(clientData.cpf_cnpj);
     }
 
-    const [client] = await db("clients").insert(clientData).returning("*");
+    // Auto-generate sequential client code
+    const hasCodeCol = await db.schema.hasColumn("clients", "code");
+    let insertData: any = { ...clientData };
+
+    if (hasCodeCol) {
+      const maxRow = await db('clients').max('code as max_code').first();
+      const code = (Number(maxRow?.max_code) || 0) + 1;
+      insertData.code = code;
+    }
+
+    const [client] = await db("clients").insert(insertData).returning("*");
     
     if (privacy_accepted) {
       await db("consents").insert({

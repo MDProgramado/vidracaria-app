@@ -1,5 +1,6 @@
 import db from '../../config/database';
 import { CreateOrderSchema, UpdateOrderStatusSchema, AddPurchaseItemSchema } from './orders.schema';
+import { notificationsService } from '../notifications/notifications.service';
 
 export const ordersService = {
   async listOrders() {
@@ -32,26 +33,64 @@ export const ordersService = {
     return grouped;
   },
 
-  async createOrderFromBudget(budgetId: string) {
+  async createOrderFromBudget(budgetId: string, overrideDueDate?: string | null) {
     return await db.transaction(async (trx) => {
+      // Verificar se orçamento existe e está aprovado
       const budget = await trx('budgets').where('id', budgetId).first();
       if (!budget) throw new Error('Orçamento não encontrado');
       if (budget.status !== 'APROVADO_OS_GERADA' && budget.status !== 'ENVIADO_AGUARDANDO_APROVACAO') {
         throw new Error('Orçamento deve estar aprovado para gerar OS');
       }
+      
+      // Verificar se já existe OS para este orçamento
+      const existingOrder = await trx('work_orders').where('budget_id', budgetId).first();
+      if (existingOrder && existingOrder.id !== budgetId && existingOrder.budget_id === budgetId) {
+        throw new Error('Já existe uma Ordem de Serviço para este orçamento');
+      }
 
-      // Generate sequence number with explicit alias and fallback
-      const seqRes = await trx.raw("SELECT nextval('order_number_seq') AS nextval");
-      const rawVal = seqRes.rows[0]?.nextval || seqRes.rows[0]?.[Object.keys(seqRes.rows[0])[0]];
-      const orderNumber = parseInt(rawVal);
-      if (isNaN(orderNumber)) {
+      // Gerar número sequencial da OS
+      let orderNumber: number | undefined;
+      try {
+        const seqRes = await trx.raw("SELECT nextval('order_number_seq') AS nextval");
+        if (seqRes && seqRes.rows && seqRes.rows[0]) {
+          const rawVal = seqRes.rows[0]?.nextval ?? seqRes.rows[0]?.[Object.keys(seqRes.rows[0])[0]];
+          orderNumber = parseInt(rawVal);
+        }
+      } catch (e) {
+        // raw query failed or not supported
+      }
+
+      if (!orderNumber || isNaN(orderNumber)) {
+        const query = trx('work_orders');
+        if (typeof (query as any).max === 'function') {
+          const [{ max }] = await (query as any).max('number as max');
+          if (max !== undefined && max !== null && !isNaN(Number(max))) {
+            orderNumber = Number(max) + 1;
+          }
+        }
+      }
+
+      if (!orderNumber || isNaN(orderNumber)) {
         throw new Error("Não foi possível obter o número da OS da sequence 'order_number_seq'");
+      }
+
+      // Calcular due_date: usa override se fornecido, senão calcula pela condição de pagamento
+      let dueDate: Date | null = null;
+      if (overrideDueDate) {
+        const parsed = new Date(overrideDueDate);
+        if (!isNaN(parsed.getTime())) {
+          dueDate = parsed;
+        }
+      }
+      if (!dueDate) {
+        dueDate = ordersService._calculateDueDate(budget.payment_condition);
       }
 
       const [order] = await trx('work_orders').insert({
         budget_id: budgetId,
         number: orderNumber,
-        status: 'AGUARDANDO_COMPRA'
+        status: 'AGUARDANDO_COMPRA',
+        due_date: dueDate
       }).returning('*');
 
       await trx('budgets').where('id', budgetId).update({ status: 'APROVADO_OS_GERADA' });
@@ -61,8 +100,41 @@ export const ordersService = {
         order_id: order.id
       });
 
+      const budgetNum = budget.number ? `#${String(budget.number).padStart(4, '0')}` : `#${budgetId.substring(0, 8)}`;
+      await notificationsService.createNotification({
+        title: 'Orçamento Aprovado',
+        message: `Orçamento ${budgetNum} foi aprovado! OS #${orderNumber} gerada.`,
+        type: 'INFO',
+        link: `/budgets/${budgetId}`
+      }).catch(() => {});
+
       return order;
     });
+  },
+
+  /** Calcula a data de vencimento baseada na condição de pagamento do orçamento */
+  _calculateDueDate(paymentCondition: string | null): Date | null {
+    if (!paymentCondition) return null;
+    const cond = paymentCondition.toLowerCase();
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    if (cond.includes('vista') || cond.includes('avista') || cond.includes('à vista')) {
+      return today;
+    }
+    if (cond.includes('60')) {
+      const d = new Date(today);
+      d.setDate(d.getDate() + 60);
+      return d;
+    }
+    if (cond.includes('30')) {
+      const d = new Date(today);
+      d.setDate(d.getDate() + 30);
+      return d;
+    }
+    // "50/50", "A Combinar", outros → null (definido na finalização)
+    return null;
   },
 
   async updateOrderStatus(orderId: string, status: string, userId?: string) {
@@ -92,6 +164,16 @@ export const ordersService = {
         user_id: userId || null
       });
 
+      if (validated.status === 'PRONTO_PARA_INSTALACAO') {
+        const osNum = updated.number ? `#${String(updated.number).padStart(4, '0')}` : `#${orderId.substring(0, 8)}`;
+        await notificationsService.createNotification({
+          title: 'OS Pronta para Instalação',
+          message: `OS ${osNum} está pronta para instalar!`,
+          type: 'ACTION',
+          link: '/schedule'
+        }).catch(() => {});
+      }
+
       return updated;
     });
   },
@@ -100,8 +182,17 @@ export const ordersService = {
     const pList = await db('purchase_lists').where('order_id', orderId).first();
     if (!pList) throw new Error('Lista de compras não encontrada para esta OS');
 
-    const items = await db('purchase_items').where('list_id', pList.id);
-    return { ...pList, items };
+    const items = await db('purchase_items').where('list_id', pList.id).orderBy('is_glass', 'desc');
+
+    // Enrich with order info
+    const order = await db('work_orders')
+      .join('budgets', 'work_orders.budget_id', 'budgets.id')
+      .join('clients', 'budgets.client_id', 'clients.id')
+      .where('work_orders.id', orderId)
+      .select('work_orders.number', 'work_orders.status', 'clients.name as client_name')
+      .first();
+
+    return { ...pList, items, order_number: order?.number, client_name: order?.client_name, order_status: order?.status };
   },
 
   async generatePurchaseListFromBudget(orderId: string) {
@@ -170,7 +261,20 @@ export const ordersService = {
       }
 
       const updatedItems = await trx('purchase_items').where('list_id', pList.id);
-      return { ...pList, items: updatedItems };
+      const orderInfo = await trx('work_orders')
+        .join('budgets', 'work_orders.budget_id', 'budgets.id')
+        .join('clients', 'budgets.client_id', 'clients.id')
+        .where('work_orders.id', orderId)
+        .select('work_orders.number', 'work_orders.status', 'clients.name as client_name')
+        .first();
+
+      return {
+        ...pList,
+        items: updatedItems,
+        order_number: orderInfo?.number,
+        client_name: orderInfo?.client_name,
+        order_status: orderInfo?.status
+      };
     });
   },
 
@@ -204,6 +308,76 @@ export const ordersService = {
       .update(updateData)
       .returning('*');
 
+    // Ao marcar como comprado, avança automaticamente a OS para MATERIAIS_COMPRADOS
+    if (action === 'purchased') {
+      const order = await db('work_orders').where('id', orderId).first();
+      if (order && order.status === 'AGUARDANDO_COMPRA') {
+        await db('work_orders').where('id', orderId).update({
+          status: 'MATERIAIS_COMPRADOS',
+          updated_at: new Date()
+        });
+        await db('order_events').insert({
+          order_id: orderId,
+          status_from: 'AGUARDANDO_COMPRA',
+          status_to: 'MATERIAIS_COMPRADOS',
+          user_id: null
+        });
+      }
+    }
+
     return updated;
+  },
+
+  async updateOrderDueDate(orderId: string, dueDate: string) {
+    const order = await db('work_orders').where('id', orderId).first();
+    if (!order) throw new Error('OS não encontrada');
+
+    const parsed = new Date(dueDate);
+    if (isNaN(parsed.getTime())) {
+      throw new Error('Data de vencimento inválida.');
+    }
+
+    const [updated] = await db('work_orders')
+      .where('id', orderId)
+      .update({
+        due_date:   parsed,
+        updated_at: new Date()
+      })
+      .returning('*');
+
+    // Return enriched order (same shape as getReceivables row)
+    const enriched = await db('work_orders')
+      .join('budgets', 'work_orders.budget_id', 'budgets.id')
+      .join('clients', 'budgets.client_id', 'clients.id')
+      .leftJoin('payments', 'work_orders.id', 'payments.order_id')
+      .where('work_orders.id', orderId)
+      .whereNull('work_orders.deleted_at')
+      .select(
+        'work_orders.id',
+        'work_orders.number as order_number',
+        'work_orders.status',
+        'work_orders.scheduled_for',
+        'work_orders.due_date',
+        'budgets.total',
+        'budgets.id as budget_id',
+        'clients.name as client_name',
+        'clients.phone as client_phone'
+      )
+      .sum('payments.amount as total_paid')
+      .groupBy(
+        'work_orders.id',
+        'work_orders.number',
+        'work_orders.status',
+        'work_orders.scheduled_for',
+        'work_orders.due_date',
+        'budgets.id',
+        'budgets.total',
+        'clients.id',
+        'clients.name',
+        'clients.phone'
+      )
+      .first();
+
+    return enriched || updated;
   }
 };
