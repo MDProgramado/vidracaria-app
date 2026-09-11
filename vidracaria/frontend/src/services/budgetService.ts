@@ -14,6 +14,11 @@ export interface BudgetItem {
   ai_suggested?: boolean;
   ai_confidence?: 'high' | 'medium' | 'low' | null;
   ai_log_id?: string | null;
+  category?: string | null;
+  image_gen_status?: 'sem_geracao' | 'gerando' | 'pendente_aprovacao' | 'aprovado' | 'descartado' | 'erro_geracao';
+  base_photo_url?: string | null;
+  generated_image_url?: string | null;
+  image_gen_error?: string | null;
 }
 
 export interface Budget {

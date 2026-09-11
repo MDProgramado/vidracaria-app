@@ -24,6 +24,6 @@ docker-compose -f docker-compose.prod.yml exec backend npm run migrate
 
 # 6. Verificação de Saúde (Healthcheck)
 echo "✅ Deploy finalizado! Verificando saúde da aplicação..."
-curl -f http://localhost:3333/api/health || echo "⚠️ Atenção: Rota de healthcheck falhou."
+curl -f http://localhost/api/health || echo "⚠️ Atenção: Rota de healthcheck falhou."
 
 echo "🎉 Vidraçaria OS v1.0.0 está online!"

@@ -89,6 +89,7 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:-vidracaria_secure_pass_2024}
       DATABASE_URL: postgres://${DB_USER:-vidracaria_user}:${DB_PASSWORD:-vidracaria_secure_pass_2024}@postgres:5432/${DB_NAME:-vidracaria}
       REDIS_URL: redis://redis:6379
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost}
       JWT_SECRET: ${JWT_SECRET:-CHANGE_ME_IN_PRODUCTION_32_CHARS_MIN_KEY}
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-CHANGE_ME_REFRESH_IN_PRODUCTION_SECURE_KEY}
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost}

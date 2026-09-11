@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useBudgetStore } from '../../stores/budgetStore';
 import { BudgetItem } from '../../services/budgetService';
 import { Save, X, Plus, Trash2 } from 'lucide-react';
+import { ItemImagesPanel } from '../../components/budgets/ItemImagesPanel';
 
 export const BudgetEditPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -255,6 +256,13 @@ export const BudgetEditPage: React.FC = () => {
               )}
             </div>
           </div>
+
+          {/* FOTOS POR ITEM (status + foto do ambiente por item) */}
+          <ItemImagesPanel
+            items={items}
+            loadingStatus={!!isLoading}
+            onStatusChange={() => {}}
+          />
         </div>
 
         <div className="space-y-6 lg:sticky lg:top-6">

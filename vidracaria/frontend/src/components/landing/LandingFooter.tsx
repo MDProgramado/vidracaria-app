@@ -1,10 +1,11 @@
 import { Link } from 'react-router-dom';
-import { Briefcase } from 'lucide-react';
+import { Frame } from 'lucide-react';
+import { SITE } from '../../config/site';
 
 const PRODUCT_LINKS = [
-  { label: 'Funcionalidades', href: '#features' },
+  { label: 'Serviços', href: '#features' },
   { label: 'Depoimentos', href: '#testimonials' },
-  { label: 'Acessar Sistema', href: '/login' },
+  { label: 'Acesso ao Sistema', href: '/login' },
 ];
 
 const LEGAL_LINKS = [
@@ -19,12 +20,35 @@ export function LandingFooter() {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-10">
           <div className="md:col-span-2">
             <Link to="/" className="flex items-center gap-2 text-white font-bold text-lg mb-4">
-              <Briefcase size={20} className="text-primary-400" />
-              Vidraçaria OS
+              <Frame size={20} className="text-primary-400" />
+              KM Vidraçaria
             </Link>
             <p className="text-sm leading-relaxed max-w-sm">
-              Sistema completo de gestão para vidraçarias e vidraceiros profissionais. Orçamentos, produção, financeiro e instalações em um só lugar.
+              Box de banheiro, espelhos sob medida, envidraçamento de sacadas, janelas,
+              portas, guarda-corpo e fachadas. Medição no local e instalação profissional
+              com garantia de 90 dias.
             </p>
+            <div className="mt-5 space-y-2 text-sm">
+              <a
+                href={SITE.whatsapp}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block text-neutral-400 hover:text-white transition-colors"
+              >
+                WhatsApp: {SITE.phoneDisplay}
+              </a>
+              <a href={SITE.url} className="block text-neutral-400 hover:text-white transition-colors">
+                kmvidraçaria.com.br
+              </a>
+              <a
+                href={SITE.instagramUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block text-neutral-400 hover:text-white transition-colors"
+              >
+                @{SITE.instagram}
+              </a>
+            </div>
           </div>
 
           <div>
@@ -66,10 +90,10 @@ export function LandingFooter() {
 
         <div className="mt-12 pt-8 border-t border-neutral-800 flex flex-col sm:flex-row items-center justify-between gap-4">
           <p className="text-xs">
-            &copy; {new Date().getFullYear()} Vidraçaria OS. Todos os direitos reservados.
+            &copy; {new Date().getFullYear()} KM Vidraçaria. Todos os direitos reservados.
           </p>
           <p className="text-xs">
-            Feito com dedicação para vidraçarias brasileiras.
+            Orçamento rápido pelo WhatsApp: {SITE.phoneDisplay}.
           </p>
         </div>
       </div>

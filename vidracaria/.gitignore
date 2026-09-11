@@ -12,9 +12,12 @@ dist/
 coverage/
 logs/
 backups/
+uploads/
 
 # Sistema
 .DS_Store
 Thumbs.db
 desktop.ini
 *.log
+projeto.tar.gz
+EOF

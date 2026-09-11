@@ -6,6 +6,7 @@ import cron from 'node-cron';
 import app from './app';
 import { BackupService } from './modules/maintenance/backup.service';
 import './jobs/generatePdfJob'; // Initialize PDF Worker
+import { startImageGenerationWorker } from './jobs/imageGenerationJob';
 import { startImageCleanupJob } from './jobs/imageCleanupJob';
 import { startDueDateAlertJob } from './modules/finance/dueDateAlert.service';
 import { logger } from './shared/logger';
@@ -48,6 +49,9 @@ const startServer = async () => {
 
   // Inicializa job semanal de limpeza de imagens
   startImageCleanupJob();
+
+  // Worker de geração de previews (Fonte 2)
+  startImageGenerationWorker();
 
   // Alertas automáticos de vencimento (08:00 todos os dias)
   startDueDateAlertJob();

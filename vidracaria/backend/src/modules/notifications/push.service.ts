@@ -6,8 +6,8 @@ import { logger } from '../../shared/logger';
 // IMPORTANT: never call generateVAPIDKeys() at runtime — it creates new
 // keys every restart, invalidating all existing push subscriptions.
 const vapidKeys = {
-  publicKey: process.env.VAPID_PUBLIC_KEY || 'BKaqgRFlmH4i_2C7W6N0T4Lr8uX1E6V5D3y9F2M7J8K0S4H1P5Q9W7X3Z6A2B0C',
-  privateKey: process.env.VAPID_PRIVATE_KEY || 'x8K0S4H1P5Q9W7X3Z6A2B0C_dG1234567890abcdef',
+  publicKey: process.env.VAPID_PUBLIC_KEY || 'BIv7Ajk5jjTZAxAWsKJbwUmovghhoSAx76FZxQPydDYsuv5d3gyrDbtV3CL4-G_ixtq_QgUJfB7w9l2Hzj-1jYg',
+  privateKey: process.env.VAPID_PRIVATE_KEY || 'WLhczMLxkiFJWe78oUCZ5-6O37shqnSDM_8BLIxw-a8',
 };
 
 if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) {
@@ -26,6 +26,9 @@ try {
   );
 } catch (e: any) {
   logger.warn('Aviso VAPID setup:', e?.message);
+  // Se as chaves são inválidas, anula para não entregar uma chave quebrada ao frontend.
+  vapidKeys.publicKey = '';
+  vapidKeys.privateKey = '';
 }
 
 export const pushService = {

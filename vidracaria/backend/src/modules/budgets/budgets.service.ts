@@ -273,10 +273,21 @@ private getProfile(parameters: Record<string, any>): string {
         `Área total informada: ${parsed.total_area_m2} m². Aplicada diretamente no item de vidro.`
       );
     } else if (!width || !height) {
-      // Se NÃO tem medidas e nem área total, usar um valor padrão (100x100) com aviso
-      width = 100;
-      height = 100;
-      parsed.warnings.push('Medidas não informadas. Usando 100x100cm como padrão. Ajuste as medidas reais.');
+      if (parsed.single_measure_m) {
+        // Medida única interpretada (ex.: "janela 1,5m" -> largura 150cm).
+        // Usa a medida como largura e uma altura padrão, avisando para confirmar.
+        width = Math.round(parsed.single_measure_m * 100);
+        if (!height) height = 100;
+        parsed.warnings.push(
+          `Medida única de ${parsed.single_measure_m} m interpretada como largura (${width}cm). ` +
+          'Confirme a altura real do serviço.'
+        );
+      } else {
+        // Se NÃO tem medidas e nem área total, usar um valor padrão (100x100) com aviso
+        width = 100;
+        height = 100;
+        parsed.warnings.push('Medidas não informadas. Usando 100x100cm como padrão. Ajuste as medidas reais.');
+      }
     }
 
     parsed.width_cm = width;

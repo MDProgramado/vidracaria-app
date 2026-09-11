@@ -4,7 +4,7 @@ import { useAuthStore } from '../../stores/authStore';
 import { 
   LayoutDashboard, Users, LogOut, FileText, Briefcase, 
   Calendar as CalendarIcon, Wrench, DollarSign, Database,
-  Menu, X, ChevronDown, Settings2, BarChart3, Package, Receipt, Bot
+  Menu, X, ChevronDown, Settings2, BarChart3, Package, Receipt, Bot, Images
 } from 'lucide-react';
 import { NotificationBell } from './NotificationBell';
 import { getPageTitle } from '../../config/routeTitles';
@@ -58,7 +58,8 @@ const NAV_GROUPS: NavGroup[] = [
       { to: '/clients', icon: Users, label: 'Clientes', roles: ['ADMIN', 'GERENTE', 'VENDEDOR'] },
       { to: '/budgets', icon: FileText, label: 'Orçamentos', roles: ['ADMIN', 'GERENTE', 'VENDEDOR'] },
       { to: '/budgets/new', icon: FileText, label: 'Novo Orçamento', roles: ['ADMIN', 'GERENTE', 'VENDEDOR'] },
-      { to: '/config/templates', icon: Package, label: 'Modelos de Orçamento', roles: ['ADMIN', 'GERENTE', 'VENDEDOR'] }
+      { to: '/config/templates', icon: Package, label: 'Modelos de Orçamento', roles: ['ADMIN', 'GERENTE', 'VENDEDOR'] },
+      { to: '/config/reference-photos', icon: Images, label: 'Fotos de Referência', roles: ['ADMIN', 'GERENTE', 'VENDEDOR'] }
     ]
   },
   {

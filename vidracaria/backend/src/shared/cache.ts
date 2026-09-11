@@ -23,6 +23,8 @@ class CacheService {
         this.redisSub = new Redis(env.REDIS_URL, { maxRetriesPerRequest: 1 });
 
         this.redisClient.on('error', (err) => logger.warn(`[Cache] Redis error: ${err.message}`));
+        this.redisPub.on('error', (err) => logger.warn(`[Cache] Redis pub error: ${err.message}`));
+        this.redisSub.on('error', (err) => logger.warn(`[Cache] Redis sub error: ${err.message}`));
         
         // Listen to pub/sub for cache invalidations across instances
         this.redisSub.subscribe('config:updated', (err) => {

@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
-import { Link } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
+import { MessageCircle } from 'lucide-react';
+
+const WHATSAPP = 'https://wa.me/5571988107367';
 
 export function CtaSection() {
   return (
@@ -18,19 +19,21 @@ export function CtaSection() {
 
           <div className="relative z-10">
             <h2 className="text-3xl sm:text-4xl font-bold text-white tracking-tight">
-              Pronto para organizar sua vidraçaria?
+              Pronto para transformar seu ambiente?
             </h2>
             <p className="mt-4 text-lg text-white/70 max-w-xl mx-auto">
-              Comece agora e transforme a gestão do seu negócio. Sem cartão de crédito, sem burocracia.
+              Receba seu orçamento em até 24h e agende a medição no local sem compromisso. Atendemos Salvador e região metropolitana.
             </p>
             <div className="mt-8">
-              <Link
-                to="/login"
+              <a
+                href={WHATSAPP}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="group inline-flex items-center gap-2 px-8 py-4 bg-white text-primary-700 font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-[1.02] text-base"
               >
-                Começar Agora
-                <ArrowRight size={18} className="group-hover:translate-x-0.5 transition-transform" />
-              </Link>
+                Chamar no WhatsApp
+                <MessageCircle size={18} className="group-hover:translate-x-0.5 transition-transform" />
+              </a>
             </div>
           </div>
         </motion.div>

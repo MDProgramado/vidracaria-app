@@ -1,24 +1,9 @@
-# Vidraçaria OS
+# KM Vidraçaria
 
-Sistema de gestão para vidraçarias e vidraceiros profissionais.
+Vidraçaria em Salvador especializada em box de banheiro em vidro temperado,
+espelhos sob medida, envidraçamento de sacadas, janelas, portas de vidro,
+guarda-corpo, tampos de mesa e fachadas comerciais.
 
-Orçamentos em segundos, produção organizada, financeiro no controle.
-
-## Funcionalidades
-
-- IA de orçamento por texto e áudio
-- Kanban de produção
-- Agenda de instalações
-- Controle financeiro completo
-- Baixa de instalação com foto e assinatura digital
-- Notas fiscais (NFS-e, NFe, NFC-e)
-- Emissão de orçamentos em PDF e WhatsApp
-- Backup automático
-- Conformidade LGPD
-
-## Links
-
-- Página inicial: https://www.vidracariaos.com.br/
-- Acesso ao sistema: https://www.vidracariaos.com.br/login
-- Política de Privacidade: https://www.vidracariaos.com.br/privacy
-- Termos de Uso: https://www.vidracariaos.com.br/terms
+Contato: WhatsApp (71) 98810-7367
+Site: https://xn--kmvidraaria-s9a.com.br
+Área de atendimento: Salvador e região metropolitana

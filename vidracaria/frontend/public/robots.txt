@@ -1,20 +1,5 @@
 User-agent: *
 Allow: /
-Disallow: /dashboard
-Disallow: /clients
-Disallow: /budgets
-Disallow: /kanban
-Disallow: /purchases
-Disallow: /production
-Disallow: /orders
-Disallow: /visits
-Disallow: /installs
-Disallow: /team
-Disallow: /schedule
-Disallow: /finance
-Disallow: /fiscal
-Disallow: /config
-Disallow: /admin
-Disallow: /users
+Disallow: /api/
 
-Sitemap: https://www.vidracariaos.com.br/sitemap.xml
+Sitemap: https://xn--kmvidraaria-s9a.com.br/sitemap.xml

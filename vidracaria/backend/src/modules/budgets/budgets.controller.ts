@@ -6,6 +6,7 @@ import { pdfQueue } from '../../config/queue';
 import { ordersService } from '../orders/orders.service';
 import { pricingService } from '../dashboard/pricing.service';
 import { logger } from '../../shared/logger';
+import db from '../../config/database';
 
 export class BudgetController {
   
@@ -120,10 +121,27 @@ export class BudgetController {
       const budgetId = req.params.id as string;
       const budget = await budgetService.getBudget(budgetId);
       if (!budget) return res.status(404).json({ error: 'Orçamento não encontrado' });
-      
+
+      // Requisito de aprovação: exportação só é liberada depois que TODAS as
+      // pendências de aprovação deste orçamento forem resolvidas (aprovadas ou
+      // descartadas). Itens em "gerando" NÃO bloqueiam (tratados como indisponíveis).
+      const { itemImageService } = await import('../budgetImages/itemImage.service');
+      const pendings = await itemImageService.listPendings(budgetId);
+      if (pendings.length > 0) {
+        return res.status(409).json({
+          error: 'Existem imagens pendentes de aprovação neste orçamento',
+          pendings: pendings.map((p: any) => ({
+            id: p.id,
+            description: p.description,
+            base_photo_url: p.base_photo_url,
+            generated_image_url: p.generated_image_url,
+          })),
+        });
+      }
+
       // PDFs em cache: se já foi gerado e orçamento está congelado,
       // baixa o arquivo (S3 ou local) e devolve o binário do PDF.
-      if (budget.pdf_url && (budget.status !== 'RASCUNHO')) {
+      if (budget.pdf_url && budget.status !== 'RASCUNHO') {
         const { storage } = await import('../../shared/storage');
         const file = await storage.getFile(budget.pdf_url);
         if (file && file.buffer.length > 0) {
@@ -131,12 +149,15 @@ export class BudgetController {
           res.setHeader('Content-Disposition', `inline; filename=orcamento_${budget.id.substring(0, 8)}.pdf`);
           return res.send(file.buffer);
         }
-        // Se não conseguir ler o arquivo em cache, cai para a geração normal abaixo.
+        // Cache indisponível (arquivo removido/erro de leitura) → regenera abaixo.
       }
 
-      if (pdfQueue) {
-        const job = await pdfQueue.add({ budgetId });
-        return res.status(202).json({ jobId: job.id, status: 'queued', estimatedTime: '10s' });
+      // Resolve a imagem de cada item (Fonte 2 aprovado → Fonte 1 → nenhuma).
+      if (Array.isArray(budget.items)) {
+        for (const item of budget.items) {
+          const resolved = await itemImageService.resolvePdfImage(item);
+          item._pdfImage = resolved;
+        }
       }
 
       // Fetch company settings for PDF header/footer
@@ -148,14 +169,39 @@ export class BudgetController {
         // If config service is unavailable, proceed with defaults
       }
 
-      // Fallback síncrono
+      // Geração síncrona: o frontend espera o binário do PDF na resposta.
       const pdfBuffer = await generateBudgetPdf(budget, { company });
       const budgetNum = budget.number ? String(budget.number).padStart(4, '0') : budget.id.substring(0, 8);
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', `inline; filename=orcamento_${budgetNum}.pdf`);
-      return res.send(pdfBuffer);
+      res.send(pdfBuffer);
+
+      // Persistência em segundo plano (best-effort) para que as próximas
+      // requisições sejam servidas pelo cache (S3 ou disco local).
+      this.persistPdf(budget, pdfBuffer).catch(() => {});
     } catch (error: any) {
       return res.status(500).json({ error: error.message });
+    }
+  }
+
+  /** Salva o PDF gerado no storage e grava a URL no orçamento (falha silenciosa). */
+  private async persistPdf(budget: any, pdfBuffer: Buffer): Promise<void> {
+    if (budget.status === 'RASCUNHO') return;
+    try {
+      const { storage } = await import('../../shared/storage');
+      const url = await storage.saveFile({
+        buffer: pdfBuffer,
+        originalname: `orcamento_${budget.id.substring(0, 8)}.pdf`,
+        mimetype: 'application/pdf',
+      });
+      if (url) {
+        await db('budgets').where('id', budget.id).update({
+          pdf_url: url,
+          updated_at: db.fn.now(),
+        });
+      }
+    } catch {
+      // Persistência é best-effort; se falhar, a geração síncrona segue funcionando.
     }
   }
 

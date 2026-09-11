@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Briefcase, Menu, X } from 'lucide-react';
+import { Frame, Menu, X } from 'lucide-react';
 
 const NAV_LINKS = [
-  { label: 'Funcionalidades', href: '#features' },
+  { label: 'Serviços', href: '#features' },
   { label: 'Depoimentos', href: '#testimonials' },
 ];
 
@@ -16,8 +16,8 @@ export function LandingNavbar() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           <Link to="/" className="flex items-center gap-2 text-neutral-900 font-bold tracking-tight">
-            <Briefcase size={22} className="text-primary-600" />
-            <span className="text-lg">Vidraçaria OS</span>
+            <Frame size={22} className="text-primary-600" />
+            <span className="text-lg">KM Vidraçaria</span>
           </Link>
 
           <div className="hidden md:flex items-center gap-8">

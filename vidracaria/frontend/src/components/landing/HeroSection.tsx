@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
-import { Link } from 'react-router-dom';
-import { ArrowRight, Play } from 'lucide-react';
+import { MapPin, MessageCircle } from 'lucide-react';
+
+const WHATSAPP = 'https://wa.me/5571988107367';
 
 export function HeroSection() {
   return (
@@ -22,8 +23,8 @@ export function HeroSection() {
           transition={{ duration: 0.6 }}
         >
           <div className="inline-flex items-center gap-2 px-4 py-2 bg-white/10 backdrop-blur-sm border border-white/20 rounded-full text-white/80 text-sm font-medium mb-8">
-            <Play size={14} className="fill-current" />
-            Gestão completa para vidraçarias
+            <MapPin size={14} className="fill-current" />
+            Vidraçaria em Salvador · Medição no local
           </div>
         </motion.div>
 
@@ -33,11 +34,11 @@ export function HeroSection() {
           transition={{ duration: 0.6, delay: 0.15 }}
           className="text-4xl sm:text-5xl lg:text-7xl font-bold text-white leading-tight tracking-tight"
         >
-          Sistema para{' '}
+          KM Vidraçaria —{' '}
           <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-200 to-cyan-200">
-            Vidraçarias
+            Vidros Sob Medida
           </span>{' '}
-          e Vidraceiros Profissionais
+          em Salvador
         </motion.h1>
 
         <motion.p
@@ -46,8 +47,8 @@ export function HeroSection() {
           transition={{ duration: 0.6, delay: 0.3 }}
           className="mt-6 text-lg sm:text-xl text-white/70 max-w-2xl mx-auto leading-relaxed"
         >
-          Orçamentos em segundos, produção organizada, financeiro no controle.
-          Tudo o que sua vidraçaria precisa em um só lugar.
+          Box de banheiro, espelhos, envidraçamento de sacadas e mais. Medição no
+          local e instalação profissional com garantia.
         </motion.p>
 
         <motion.div
@@ -56,18 +57,20 @@ export function HeroSection() {
           transition={{ duration: 0.6, delay: 0.45 }}
           className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4"
         >
-          <Link
-            to="/login"
+          <a
+            href={WHATSAPP}
+            target="_blank"
+            rel="noopener noreferrer"
             className="group inline-flex items-center gap-2 px-8 py-4 bg-white text-primary-700 font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-[1.02] text-base"
           >
-            Testar Grátis
-            <ArrowRight size={18} className="group-hover:translate-x-0.5 transition-transform" />
-          </Link>
+            Solicitar Orçamento
+            <MessageCircle size={18} className="group-hover:translate-x-0.5 transition-transform" />
+          </a>
           <a
             href="#features"
             className="inline-flex items-center gap-2 px-8 py-4 border border-white/30 text-white font-semibold rounded-xl hover:bg-white/10 transition-all duration-200 text-base"
           >
-            Ver Demonstração
+            Ver Serviços
           </a>
         </motion.div>
 
@@ -79,15 +82,15 @@ export function HeroSection() {
         >
           <div className="flex items-center gap-2">
             <div className="w-2 h-2 rounded-full bg-green-400" />
-            100% Online
+            Medição no local
           </div>
           <div className="flex items-center gap-2">
             <div className="w-2 h-2 rounded-full bg-green-400" />
-            Sem instalação
+            Instalação profissional
           </div>
           <div className="flex items-center gap-2">
             <div className="w-2 h-2 rounded-full bg-green-400" />
-            Suporte incluso
+            Garantia de 90 dias
           </div>
         </motion.div>
       </div>

@@ -11,6 +11,7 @@ export const ROUTE_TITLES: Array<{ pattern: RegExp; title: string }> = [
   { pattern: /^\/finance/, title: 'Financeiro' },
   { pattern: /^\/fiscal/, title: 'Notas Fiscais' },
   { pattern: /^\/config\/templates/, title: 'Modelos de Orçamento' },
+  { pattern: /^\/config\/reference-photos/, title: 'Fotos de Referência' },
   { pattern: /^\/config\/ai-performance/, title: 'Desempenho da IA' },
   { pattern: /^\/config/, title: 'Configurações' },
   { pattern: /^\/admin/, title: 'Administração' },
@@ -23,9 +24,11 @@ export const ROUTE_TITLES: Array<{ pattern: RegExp; title: string }> = [
   { pattern: /^\/backup/, title: 'Backup' },
   { pattern: /^\/health/, title: 'Saúde do Sistema' },
   { pattern: /^\/profile/, title: 'Meu Perfil' },
+  { pattern: /^\/servicos/, title: 'Serviços' },
+  { pattern: /^\/contato/, title: 'Contato' },
 ];
 
 export function getPageTitle(pathname: string): string {
   const route = ROUTE_TITLES.find(r => r.pattern.test(pathname));
-  return route?.title || 'Vidraçaria OS';
+  return route?.title || 'KM Vidraçaria';
 }

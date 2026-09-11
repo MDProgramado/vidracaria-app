@@ -4,23 +4,23 @@ import { Star } from 'lucide-react';
 const TESTIMONIALS = [
   {
     quote:
-      'Nunca mais errei uma medida. A IA interpreta tudo que eu falo e gera o orçamento certinho. Economizo horas por semana.',
-    name: 'Carlos Mendes',
-    role: 'Vidraceiro — São Paulo, SP',
-    initials: 'CM',
+      'A medição foi precisa e a instalação impecável. O box do banheiro ficou perfeito e a equipe ainda deixou tudo limpo após o serviço.',
+    name: 'Mariana Costa',
+    role: 'Arquiteta — Pituba, Salvador',
+    initials: 'MC',
   },
   {
     quote:
-      'Meus orçamentos ficaram prontos em minutos. Antes eu levava quase uma hora por cliente. Agora atendo o dobro no mesmo tempo.',
-    name: 'Ana Paula Rocha',
-    role: 'Proprietária — Vidraçaria Aura',
-    initials: 'AR',
+      'Pedido o orçamento pelo WhatsApp e tudo foi muito rápido. O envidraçamento da sacada valorizou muito o apartamento.',
+    name: 'João Pedro Santana',
+    role: 'Engenheiro — Caminho das Árvores, Salvador',
+    initials: 'JS',
   },
   {
     quote:
-      'O controle financeiro mudou meu negócio. Sei exatamente quem pagou, quem deve e quando cobrar. Nunca mais perdi uma receber.',
-    name: 'Roberto Silva',
-    role: 'Gerente — Vidraçaria Total',
+      'Os espelhos sob medida ficaram lindos na sala de jantar. Acabamento caprichado e prazo cumprido. Recomendo a KM Vidraçaria.',
+    name: 'Renata Souza',
+    role: 'Cliente — Brotas, Salvador',
     initials: 'RS',
   },
 ];
@@ -54,7 +54,7 @@ export function TestimonialsSection() {
             O que nossos clientes dizem
           </h2>
           <p className="mt-4 text-lg text-neutral-500 max-w-2xl mx-auto">
-            Vidraçarias de todo o Brasil já transformaram sua gestão com o Vidraçaria OS.
+            Clientes atendidos com box, espelhos e envidraçamento em Salvador e região.
           </p>
         </motion.div>
 

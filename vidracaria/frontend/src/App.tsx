@@ -20,6 +20,7 @@ const BackupPage = lazy(() => import('./pages/config/BackupPage').then(module =>
 const AuditPage = lazy(() => import('./pages/config/AuditPage').then(module => ({ default: module.AuditPage })));
 const HealthPage = lazy(() => import('./pages/config/HealthPage').then(module => ({ default: module.HealthPage })));
 const AiPerformancePage = lazy(() => import('./pages/config/AiPerformancePage').then(module => ({ default: module.AiPerformancePage })));
+const ReferencePhotosPage = lazy(() => import('./pages/config/ReferencePhotosPage').then(module => ({ default: module.ReferencePhotosPage })));
 const BudgetListPage = lazy(() => import('./pages/budgets/BudgetListPage').then(module => ({ default: module.BudgetListPage })));
 const BudgetNewPage = lazy(() => import('./pages/budgets/BudgetNewPage').then(module => ({ default: module.BudgetNewPage })));
 const BudgetViewPage = lazy(() => import('./pages/budgets/BudgetViewPage').then(module => ({ default: module.BudgetViewPage })));
@@ -39,6 +40,8 @@ const DashboardPage = lazy(() => import('./pages/dashboard/DashboardPage').then(
 const PricingInsightsPage = lazy(() => import('./pages/dashboard/PricingInsightsPage').then(module => ({ default: module.PricingInsightsPage })));
 const UsersPage = lazy(() => import('./pages/admin/UsersPage').then(module => ({ default: module.UsersPage })));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then(module => ({ default: module.NotFoundPage })));
+const ServicesPage = lazy(() => import('./pages/landing/ServicesPage').then(module => ({ default: module.ServicesPage })));
+const ContactPage = lazy(() => import('./pages/landing/ContactPage').then(module => ({ default: module.ContactPage })));
 
 // Loading Fallback
 const PageLoading = () => (
@@ -84,6 +87,8 @@ function App() {
       <Route path="/login" element={<LoginPage />} />
 
       {/* Página pública: landing page para não autenticados, dashboard para autenticados */}
+      <Route path="/servicos" element={<Suspense fallback={<PageLoading />}><ServicesPage /></Suspense>} />
+      <Route path="/contato" element={<Suspense fallback={<PageLoading />}><ContactPage /></Suspense>} />
       <Route path="/privacy" element={<Suspense fallback={<PageLoading />}><PrivacyPage /></Suspense>} />
       <Route path="/terms" element={<Suspense fallback={<PageLoading />}><TermsPage /></Suspense>} />
 
@@ -104,6 +109,7 @@ function App() {
         <Route path="config/audit" element={<PrivateRoute><Suspense fallback={<PageLoading />}><AuditPage /></Suspense></PrivateRoute>} />
         <Route path="config/health" element={<PrivateRoute><Suspense fallback={<PageLoading />}><HealthPage /></Suspense></PrivateRoute>} />
         <Route path="config/ai-performance" element={<PrivateRoute><Suspense fallback={<PageLoading />}><AiPerformancePage /></Suspense></PrivateRoute>} />
+        <Route path="config/reference-photos" element={<PrivateRoute><Suspense fallback={<PageLoading />}><ReferencePhotosPage /></Suspense></PrivateRoute>} />
 
         {/* Budget Routes */}
         <Route path="budgets" element={<PrivateRoute><Suspense fallback={<PageLoading />}><BudgetListPage /></Suspense></PrivateRoute>} />

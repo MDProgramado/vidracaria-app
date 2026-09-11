@@ -1,57 +1,57 @@
 import { motion } from 'framer-motion';
-import { Brain, Kanban, CalendarDays, DollarSign, Camera, Shield } from 'lucide-react';
+import { Bath, Ruler, Sun, DoorOpen, Shield, Building2 } from 'lucide-react';
 
 const FEATURES = [
   {
-    icon: Brain,
-    title: 'IA de Orçamento',
+    icon: Bath,
+    title: 'Box de Banheiro em Vidro Temperado',
     description:
-      'Crie orçamentos por texto ou áudio. A inteligência artificial interpreta suas medições e gera o orçamento completo em segundos.',
+      'Box fixo e correr em vidro temperado com perfis de alumínio e acabamento sob medida, com segurança para o seu banheiro.',
     color: 'from-violet-500 to-purple-600',
     bgColor: 'bg-violet-50',
     iconColor: 'text-violet-600',
   },
   {
-    icon: Kanban,
-    title: 'Kanban de Produção',
+    icon: Ruler,
+    title: 'Espelhos Sob Medida',
     description:
-      'Acompanhe cada etapa da produção com visual intuitivo. Do orçamento aprovado até a instalação, nada passa despercebido.',
+      'Espelhos de qualquer tamanho para residências, academias e comércios, com corte preciso, instalação caprichada e excelente acabamento.',
     color: 'from-blue-500 to-cyan-600',
     bgColor: 'bg-blue-50',
     iconColor: 'text-blue-600',
   },
   {
-    icon: CalendarDays,
-    title: 'Agenda de Instalações',
+    icon: Sun,
+    title: 'Envidraçamento de Sacadas',
     description:
-      'Organize visitas técnicas e instalações com agenda integrada. Equipe sempre sabe onde e quando comparecer.',
+      'Varandas envidraçadas que protegem do vento e da chuva sem esconder a vista e a luz natural — conforto e valorização do imóvel.',
     color: 'from-emerald-500 to-green-600',
     bgColor: 'bg-emerald-50',
     iconColor: 'text-emerald-600',
   },
   {
-    icon: DollarSign,
-    title: 'Financeiro Completo',
+    icon: DoorOpen,
+    title: 'Janelas e Portas de Vidro',
     description:
-      'Controle pagamentos, receitas, despesas e fluxo de caixa. Relatórios claros para tomar decisões assertivas.',
+      'Janelas de correr e portas de vidro temperado para comércio e residência, com durabilidade, vedação e acabamento profissional.',
     color: 'from-amber-500 to-orange-600',
     bgColor: 'bg-amber-50',
     iconColor: 'text-amber-600',
   },
   {
-    icon: Camera,
-    title: 'Baixa com Foto e Assinatura',
+    icon: Shield,
+    title: 'Guarda-Corpo',
     description:
-      'Finalize instalações com registro fotográfico e assinatura digital do cliente. Prova solidária de que tudo foi entregue.',
+      'Guarda-corpos em vidro laminado ou temperado para sacadas, escadas e mezaninos — segurança e elegância sem abrir mão da vista.',
     color: 'from-rose-500 to-pink-600',
     bgColor: 'bg-rose-50',
     iconColor: 'text-rose-600',
   },
   {
-    icon: Shield,
-    title: 'Segurança LGPD',
+    icon: Building2,
+    title: 'Tampos e Fachadas Comerciais',
     description:
-      'Dados dos seus clientes protegidos em conformidade com a Lei Geral de Proteção de Dados. Total tranquilidade.',
+      'Tampos de mesa em vidro e fachadas de vidro temperado e laminado que dão presença e sofisticação ao seu estabelecimento.',
     color: 'from-teal-500 to-cyan-600',
     bgColor: 'bg-teal-50',
     iconColor: 'text-teal-600',
@@ -84,10 +84,10 @@ export function FeaturesGrid() {
           className="text-center mb-16"
         >
           <h2 className="text-3xl sm:text-4xl font-bold text-neutral-900 tracking-tight">
-            Tudo que sua vidraçaria precisa
+            Vidro sob medida para cada ambiente
           </h2>
           <p className="mt-4 text-lg text-neutral-500 max-w-2xl mx-auto">
-            Funcionalidades pensadas especificamente para o dia a dia de vidraçarias e vidraceiros profissionais.
+            Medição no local, fabricação e instalação profissional com garantia de 90 dias em Salvador e região metropolitana.
           </p>
         </motion.div>
 

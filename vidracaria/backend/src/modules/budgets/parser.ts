@@ -2,6 +2,7 @@ import db from "../../config/database";
 import {
   extractProductInfo,
   extractMeasuresInfo,
+  extractSingleMeasureM,
   extractGlassInfo,
   extractLaborInfo,
   extractPricingInfo,
@@ -10,6 +11,7 @@ import {
   MeasuresInfo,
   GlassInfo
 } from "./extractors";
+import { aiParseBudget, AiParsedBudget } from "../../shared/aiParser.service";
 
 export interface ParsedBudget {
   product_type: string | null;
@@ -26,6 +28,12 @@ export interface ParsedBudget {
   total_area_m2: number | null;
   /** Preço por metro quadrado declarado no texto — ex.: "550 reais por m²". */
   unit_price_m2: number | null;
+  /** Medida única declarada em metros (ex.: "janela 1,5m"). Preenchida para o service interpretar. */
+  single_measure_m: number | null;
+  /** Indica se a IA (LLM) foi acionada para interpretar o texto natural. */
+  ai_used: boolean;
+  /** Breve explicação da IA sobre o que foi entendido (para debug). */
+  ai_reasoning: string | null;
   warnings: string[];
   ambiguous_fields: string[];
 }
@@ -129,16 +137,53 @@ export async function parseBudgetText(text: string): Promise<ParsedBudget> {
       client_name: null,
       total_area_m2: null,
       unit_price_m2: null,
+      single_measure_m: null,
+      ai_used: false,
+      ai_reasoning: null,
       warnings: ['Texto muito curto. Descreva o serviço com mais detalhes.'],
       ambiguous_fields: ['product_type', 'width', 'height', 'glass_type']
     };
   }
 
-  const productType = extractProductInfo(text);
-  const measures = extractMeasuresInfo(text);
-  const glassType = extractGlassInfo(text);
-  const includeLabor = extractLaborInfo(text);
-  const pricing = extractPricingInfo(text);
+  let productType = extractProductInfo(text);
+  let measures = extractMeasuresInfo(text);
+  let glassType = extractGlassInfo(text);
+  let includeLabor = extractLaborInfo(text);
+  let pricing = extractPricingInfo(text);
+  let singleMeasureM = extractSingleMeasureM(text);
+
+  // ── Camada de IA (linguagem natural) ────────────────────────────────────
+  // O regex é rápido e cobre os padrões comuns. Quando ele falha em campos
+  // críticos (produto, medidas/área) ou o texto usa linguagem natural/fluxa
+  // ("montar orçamento de...", medida única), acionamos o LLM para interpretar.
+  let aiResult = null;
+  const hasDimensions = Boolean(measures && measures.width && measures.height);
+  const hasArea = pricing.total_area_m2 != null && pricing.total_area_m2 > 0;
+  const naturalPhrasing = /\b(montar|fazer|quero|preciso|gostaria|me monta|orçamento de|orcamento de|por favor)\b/i.test(text);
+
+  const needsAi =
+    !productType ||
+    (!hasDimensions && !hasArea) ||
+    singleMeasureM != null ||
+    naturalPhrasing;
+
+  if (needsAi) {
+    aiResult = await aiParseBudget(text);
+  }
+
+  // Mescla o resultado da IA apenas onde o regex não preencheu (nunca sobrescreve).
+  if (aiResult) {
+    const merged = mergeWithAi(
+      { productType, measures, glassType, includeLabor, pricing, singleMeasureM },
+      aiResult
+    );
+    productType = merged.productType;
+    measures = merged.measures;
+    glassType = merged.glassType;
+    includeLabor = merged.includeLabor;
+    pricing = merged.pricing;
+    singleMeasureM = merged.singleMeasureM;
+  }
 
   const { warnings, ambiguous_fields } = buildWarnings({ product: productType, measures, glass: glassType });
 
@@ -154,6 +199,9 @@ export async function parseBudgetText(text: string): Promise<ParsedBudget> {
     height_cm: measures ? measures.height : null,
     total_area_m2: pricing.total_area_m2,
     unit_price_m2: pricing.unit_price_m2,
+    single_measure_m: singleMeasureM,
+    ai_used: Boolean(aiResult),
+    ai_reasoning: aiResult ? aiResult.raciocinio : null,
     glass_type_id: glassInfo ? glassInfo.id : null,
     glass_name: glassInfo ? glassInfo.name : null,
     include_labor: includeLabor,
@@ -162,4 +210,89 @@ export async function parseBudgetText(text: string): Promise<ParsedBudget> {
     warnings,
     ambiguous_fields
   };
+}
+
+/**
+ * Mescla o resultado da interpretação por IA sobre o resultado do regex.
+ * A IA preenche APENAS campos que o regex deixou ausentes/ambíguos, nunca
+ * sobrescreve uma extração confiável do regex.
+ */
+function mergeWithAi(
+  base: {
+    productType: ProductInfo | null;
+    measures: MeasuresInfo | null;
+    glassType: GlassInfo | null;
+    includeLabor: boolean;
+    pricing: { total_area_m2: number | null; unit_price_m2: number | null };
+    singleMeasureM: number | null;
+  },
+  ai: AiParsedBudget
+) {
+  const out = {
+    productType: base.productType,
+    measures: base.measures,
+    glassType: base.glassType,
+    includeLabor: base.includeLabor,
+    pricing: { ...base.pricing },
+    singleMeasureM: base.singleMeasureM,
+  };
+
+  // Produto: o regex é prioridade; só usa o da IA se o regex não achou.
+  if (!out.productType && ai.product_type) {
+    out.productType = {
+      type: ai.product_type,
+      subtype: ai.product_subtype || defaultSubtype(ai.product_type),
+      folhas: ai.folhas || 1,
+    };
+  }
+
+  // Medidas: apenas se o regex não extraiu largura×altura e a IA trouxe.
+  if (!out.measures && ai.width_cm && ai.height_cm) {
+    out.measures = { width: ai.width_cm, height: ai.height_cm };
+    out.singleMeasureM = null;
+  } else if (!out.measures && ai.width_cm && !ai.height_cm) {
+    // Apenas a largura foi informada (ex.: "box de 0,80 de largura").
+    // Repassa como medida única (em metros) para o service tratar como largura com altura padrão.
+    out.singleMeasureM = Math.round(ai.width_cm) / 100;
+    out.measures = null;
+  } else if (ai.single_measure_m != null && out.singleMeasureM == null) {
+    // Medida única detectada (largura/perímetro/etc.) — repassa ao service.
+    out.singleMeasureM = ai.single_measure_m;
+  }
+
+  // Área total: só preenche se o regex não achou área nem medidas.
+  if (out.pricing.total_area_m2 == null && !out.measures && ai.area_total_m2) {
+    out.pricing.total_area_m2 = ai.area_total_m2;
+    out.singleMeasureM = null;
+  }
+
+  // Preço por m²: só se o regex não extraiu.
+  if (out.pricing.unit_price_m2 == null && ai.preco_m2) {
+    out.pricing.unit_price_m2 = ai.preco_m2;
+  }
+
+  // Vidro: se o regex não identificou categoria e a IA trouxe.
+  if (!out.glassType && (ai.vidro || ai.espessura_mm)) {
+    out.glassType = { category: ai.vidro || null, thickness: ai.espessura_mm || null };
+  } else if (out.glassType && out.glassType.thickness == null && ai.espessura_mm) {
+    out.glassType = { ...out.glassType, thickness: ai.espessura_mm };
+  }
+
+  // Mão de obra: a IA só adiciona (nunca remove o que o regex detectou).
+  if (!out.includeLabor) {
+    out.includeLabor = Boolean(ai.inclui_mao_de_obra);
+  }
+
+  return out;
+}
+
+/** Subtipo padrão para um tipo de produto quando o LLM só informou o tipo. */
+function defaultSubtype(type: string): string {
+  switch (type) {
+    case 'BOX': return 'CORRER_2F';
+    case 'JANELA': return 'CORRER_2F';
+    case 'PORTA': return 'CORRER_1F';
+    case 'SACADA': return 'RETRATIL';
+    default: return 'PADRAO';
+  }
 }

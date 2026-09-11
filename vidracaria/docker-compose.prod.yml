@@ -4,11 +4,9 @@ services:
   postgres:
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: ${DB_USER:-vidracaria}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-producaosecure123}
-      POSTGRES_DB: ${DB_NAME:-vidracariadb}
-    ports:
-      - "5434:5432"
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
     volumes:
       - pgdata_prod:/var/lib/postgresql/data
     restart: always
@@ -32,8 +30,8 @@ services:
     image: minio/minio
     command: server /data --console-address ":9001"
     environment:
-      MINIO_ROOT_USER: ${MINIO_USER:-admin}
-      MINIO_ROOT_PASSWORD: ${MINIO_PASSWORD:-producaosecure123}
+      MINIO_ROOT_USER: ${MINIO_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_PASSWORD}
     volumes:
       - miniodata_prod:/data
     restart: always
@@ -51,14 +49,18 @@ services:
       PORT: 3333
       DB_HOST: postgres
       DB_PORT: 5432
-      DB_USER: ${DB_USER:-vidracaria}
-      DB_PASSWORD: ${DB_PASSWORD:-producaosecure123}
-      DB_NAME: ${DB_NAME:-vidracariadb}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME}
       REDIS_HOST: redis
       REDIS_PORT: 6379
-      JWT_SECRET: ${JWT_SECRET:-MUST_BE_CHANGED_IN_PROD}
-    ports:
-      - "3333:3333"
+      REDIS_URL: redis://redis:6379
+      FRONTEND_URL: ${FRONTEND_URL}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
+      CORS_ORIGIN: ${CORS_ORIGIN}
+    volumes:
+      - uploads:/app/uploads
     depends_on:
       - postgres
       - redis
@@ -74,7 +76,9 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       args:
-        VITE_API_URL: https://api.suavidracaria.com.br
+        VITE_API_URL: ${VITE_API_URL:-/api}
+        VITE_SITE_URL: ${VITE_SITE_URL:-https://www.kmvidracaria.com.br}
+        VITE_GA_MEASUREMENT_ID: ${VITE_GA_MEASUREMENT_ID:-}
     ports:
       - "80:80"
     restart: always

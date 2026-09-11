@@ -8,6 +8,8 @@ import { BudgetHeaderCard } from '../../components/budgets/BudgetHeaderCard';
 import { BudgetItemsTable } from '../../components/budgets/BudgetItemsTable';
 import { BudgetActionsBar } from '../../components/budgets/BudgetActionsBar';
 import { BudgetApprovalModal } from '../../components/budgets/BudgetApprovalModal';
+import { BudgetImageApprovalModal } from '../../components/budgets/BudgetImageApprovalModal';
+import { ItemImagesPanel } from '../../components/budgets/ItemImagesPanel';
 import { BudgetAIWarnings } from '../../components/budgets/BudgetAIWarnings';
 import { BudgetReview } from '../../components/budgets/BudgetReview';
 import { ClientAttachmentsList } from '../../components/clients/ClientAttachmentsList';
@@ -32,7 +34,14 @@ export const BudgetViewPage: React.FC = () => {
     generatePdf,
     sendWhatsApp,
     save,
-    adjustItem
+    adjustItem,
+    imagePendings,
+    isImageModalOpen,
+    isResolvingImage,
+    resolveImagePending,
+    closeImageModal,
+    generatePdfAfterImages,
+    refreshBudget
   } = useBudget();
 
   const [attachments, setAttachments] = useState<Attachment[]>([]);
@@ -134,6 +143,13 @@ export const BudgetViewPage: React.FC = () => {
         total={budget.total}
       />
 
+      {/* FOTOS POR ITEM (status + geração assíncrona + aprovação) */}
+      <ItemImagesPanel
+        items={budget.items}
+        loadingStatus={loading}
+        onStatusChange={refreshBudget}
+      />
+
       {/* ANEXOS DO PROJETO E FOTOS DA OBRA */}
       <div className="bg-white p-6 rounded-xl shadow-sm border border-neutral-200 space-y-4">
         <div className="border-b border-neutral-100 pb-3">
@@ -158,6 +174,17 @@ export const BudgetViewPage: React.FC = () => {
         onConfirm={() => approve(approvalDueDate || undefined)}
         onCancel={closeApprovalModal}
         isApproving={isApproving}
+      />
+
+      {/* Aprovação/descarte de imagens geradas antes da exportação */}
+      <BudgetImageApprovalModal
+        isOpen={isImageModalOpen}
+        pendings={imagePendings}
+        isResolving={isResolvingImage}
+        onApprove={(itemId) => resolveImagePending(itemId, 'approve')}
+        onReject={(itemId) => resolveImagePending(itemId, 'reject')}
+        onClose={closeImageModal}
+        onContinue={generatePdfAfterImages}
       />
     </div>
   );

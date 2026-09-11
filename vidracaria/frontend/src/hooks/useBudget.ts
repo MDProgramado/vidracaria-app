@@ -2,7 +2,14 @@ import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useBudgetStore } from '../stores/budgetStore';
 import { budgetService } from '../services/budgetService';
+import { imageService } from '../services/imageService';
 import { formatCurrency } from '../utils/formatters';
+
+export interface ImagePending {
+  item_id: string;
+  description: string;
+  generated_image_url: string;
+}
 
 export function useBudget() {
   const { id } = useParams<{ id: string }>();
@@ -12,6 +19,11 @@ export function useBudget() {
   const [isApproving, setIsApproving] = useState(false);
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
   const [isApprovalModalOpen, setIsApprovalModalOpen] = useState(false);
+
+  // Aprovação de imagens geradas (Fonte 2) antes de exportar o PDF.
+  const [imagePendings, setImagePendings] = useState<ImagePending[]>([]);
+  const [isImageModalOpen, setIsImageModalOpen] = useState(false);
+  const [isResolvingImage, setIsResolvingImage] = useState(false);
 
   // Due date chosen in the approval modal before confirming
   const [approvalDueDate, setApprovalDueDate] = useState('');
@@ -57,8 +69,66 @@ export function useBudget() {
     }
   }, [id, fetchBudget]);
 
+  const checkImagePendings = useCallback(async (): Promise<boolean> => {
+    if (!id) return false;
+    try {
+      const pendings = (await imageService.getBudgetPendings(id)) || [];
+      setImagePendings(
+        pendings.map((p: { id: string; description?: string; generated_image_url?: string | null }) => ({
+          item_id: p.id,
+          description: p.description || 'Item sem descrição',
+          generated_image_url: p.generated_image_url || '',
+        }))
+      );
+      if (pendings.length) {
+        setIsImageModalOpen(true);
+        return true;
+      }
+      return false;
+    } catch {
+      return false;
+    }
+  }, [id]);
+
   const generatePdf = useCallback(async () => {
     if (!id) return;
+    const hasPendings = await checkImagePendings();
+    if (hasPendings) return;
+    try {
+      setIsGeneratingPdf(true);
+      await budgetService.openPdf(id);
+    } catch (err) {
+      alert("Erro ao abrir PDF do orçamento");
+    } finally {
+      setIsGeneratingPdf(false);
+    }
+  }, [id, checkImagePendings]);
+
+  const resolveImagePending = useCallback(async (itemId: string, decision: 'approve' | 'reject') => {
+    if (!id) return;
+    try {
+      setIsResolvingImage(true);
+      if (decision === 'approve') {
+        await imageService.approveItemImage(itemId);
+      } else {
+        await imageService.rejectItemImage(itemId);
+      }
+      await checkImagePendings();
+      await fetchBudget(id);
+    } catch (err: any) {
+      alert(err?.response?.data?.error || err.message || 'Erro ao avaliar imagem');
+    } finally {
+      setIsResolvingImage(false);
+    }
+  }, [id, fetchBudget, checkImagePendings]);
+
+  const closeImageModal = useCallback(() => {
+    setIsImageModalOpen(false);
+  }, []);
+
+  const generatePdfAfterImages = useCallback(async () => {
+    if (!id) return;
+    setIsImageModalOpen(false);
     try {
       setIsGeneratingPdf(true);
       await budgetService.openPdf(id);
@@ -121,6 +191,12 @@ export function useBudget() {
     setApprovalDueDate,
     openApprovalModal,
     closeApprovalModal,
+    imagePendings,
+    isImageModalOpen,
+    isResolvingImage,
+    resolveImagePending,
+    closeImageModal,
+    generatePdfAfterImages,
     approve,
     reject,
     remove,

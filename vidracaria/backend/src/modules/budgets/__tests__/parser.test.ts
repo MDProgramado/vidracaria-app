@@ -4,6 +4,7 @@ import {
   extractGlassType, 
   extractLaborRequest 
 } from '../parser';
+import { extractSingleMeasureM } from '../extractors/extractMeasuresInfo';
 
 describe('Budget Parser Unit Tests - Regression Prevention', () => {
 
@@ -126,6 +127,32 @@ describe('Budget Parser Unit Tests - Regression Prevention', () => {
     
     it('should extract 10mm correctly', () => {
       expect(extractGlassType('temperado 10 mm')).toEqual({ category: 'Temperado', thickness: 10 });
+    });
+  });
+
+  describe('extractSingleMeasureM', () => {
+    it('should extract single measure in meters: "janela 1,5m"', () => {
+      expect(extractSingleMeasureM('montar orçamento de janela 1,5m 550 o metro quadrado')).toBe(1.5);
+    });
+
+    it('should extract single measure in meters with dot: "porta 1.20m"', () => {
+      expect(extractSingleMeasureM('porta 1.20m')).toBe(1.2);
+    });
+
+    it('should extract "box 2m"', () => {
+      expect(extractSingleMeasureM('box 2m')).toBe(2);
+    });
+
+    it('should NOT confuse with "550 o metro quadrado"', () => {
+      expect(extractSingleMeasureM('box 550 o metro quadrado')).toBeNull();
+    });
+
+    it('should NOT confuse with "m2" area notation', () => {
+      expect(extractSingleMeasureM('janela 120m2')).toBeNull();
+    });
+
+    it('should return null when no single meter measure', () => {
+      expect(extractSingleMeasureM('janela 200x200 temperado')).toBeNull();
     });
   });
 
