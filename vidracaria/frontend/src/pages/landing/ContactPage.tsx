@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { SeoHead } from '../../components/shared/SeoHead';
-import { MessageCircle, Instagram, Mail, MapPin } from 'lucide-react';
+import { MessageCircle, Instagram, MapPin } from 'lucide-react';
 import { SITE } from '../../config/site';
 import { LandingNavbar } from '../../components/landing/LandingNavbar';
 import { LandingFooter } from '../../components/landing/LandingFooter';
@@ -24,14 +24,6 @@ const CONTACTS = [
     cta: 'Ver nossos trabalhos →',
     href: SITE.instagramUrl,
     external: true,
-  },
-  {
-    icon: Mail,
-    title: 'E-mail',
-    subtitle: SITE.email,
-    cta: '',
-    href: `mailto:${SITE.email}`,
-    external: false,
   },
 ];
 
@@ -73,7 +65,7 @@ export function ContactPage() {
           </motion.p>
         </div>
 
-        <div className="max-w-6xl mx-auto px-6 sm:px-8 mt-16 grid grid-cols-1 md:grid-cols-3 gap-px bg-ink/10 border border-ink/10">
+        <div className="max-w-6xl mx-auto px-6 sm:px-8 mt-16 grid grid-cols-1 md:grid-cols-2 gap-px bg-ink/10 border border-ink/10">
           {CONTACTS.map((c, i) => (
             <motion.a
               key={c.title}

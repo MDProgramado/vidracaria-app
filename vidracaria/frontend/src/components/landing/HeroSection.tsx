@@ -1,98 +1,87 @@
-import { motion } from 'framer-motion';
-import { MapPin, MessageCircle } from 'lucide-react';
+import { useRef } from 'react';
+import {
+  motion,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+  useTransform,
+} from 'framer-motion';
+import { SITE } from '../../config/site';
 
-const WHATSAPP = 'https://wa.me/5571988107367';
+const ease = [0.16, 1, 0.3, 1] as const;
 
 export function HeroSection() {
+  const reduced = useReducedMotion();
+  const revealEnabled = !reduced;
+  const frameRef = useRef<HTMLDivElement>(null);
+
+  const { scrollYProgress } = useScroll({
+    target: frameRef,
+    offset: ['start end', 'start center'],
+  });
+  const rawY = useTransform(scrollYProgress, [0, 1], [0, -48]);
+  const parallaxY = useSpring(rawY, { stiffness: 60, damping: 20 });
+
   return (
-    <section className="relative min-h-screen flex items-center justify-center overflow-hidden pt-16">
-      <div className="absolute inset-0 bg-gradient-to-br from-primary-800 via-primary-700 to-primary-600" />
-
-      <div className="absolute inset-0 overflow-hidden">
-        <div className="absolute -top-40 -right-40 w-96 h-96 bg-white/5 rounded-full blur-3xl" />
-        <div className="absolute -bottom-40 -left-40 w-96 h-96 bg-white/5 rounded-full blur-3xl" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-white/[0.03] rounded-full blur-3xl" />
-      </div>
-
-      <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iMC4wMyI+PHBhdGggZD0iTTM2IDM0djItSDI0di0yaDEyek0zNiAyNHYySDI0di0yaDEyeiIvPjwvZz48L2c+PC9zdmc+')] opacity-40" />
-
-      <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
+    <section className="bg-paper border-b border-ink/10">
+      <div className="max-w-6xl mx-auto px-6 sm:px-8 pt-28 sm:pt-36">
+        <motion.p
+          initial={revealEnabled ? { opacity: 0 } : false}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.8 }}
+          className="microlabel text-graphite mb-6"
         >
-          <div className="inline-flex items-center gap-2 px-4 py-2 bg-white/10 backdrop-blur-sm border border-white/20 rounded-full text-white/80 text-sm font-medium mb-8">
-            <MapPin size={14} className="fill-current" />
-            Vidraçaria em Salvador · Medição no local
-          </div>
-        </motion.div>
+          Vidro arquitetônico sob medida
+        </motion.p>
 
         <motion.h1
-          initial={{ opacity: 0, y: 30 }}
+          initial={revealEnabled ? { opacity: 0, y: 24 } : false}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.15 }}
-          className="text-4xl sm:text-5xl lg:text-7xl font-bold text-white leading-tight tracking-tight"
+          transition={{ duration: 0.9, ease }}
+          className="editorial-title text-4xl sm:text-6xl lg:text-7xl text-ink max-w-4xl"
         >
-          KM Vidraçaria —{' '}
-          <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-200 to-cyan-200">
-            Vidros Sob Medida
-          </span>{' '}
-          em Salvador
+          Vidro arquitetônico sob medida para projetos residenciais e comerciais
+          de alto padrão.
         </motion.h1>
 
         <motion.p
-          initial={{ opacity: 0, y: 30 }}
+          initial={revealEnabled ? { opacity: 0, y: 16 } : false}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.3 }}
-          className="mt-6 text-lg sm:text-xl text-white/70 max-w-2xl mx-auto leading-relaxed"
+          transition={{ duration: 0.8, delay: 0.15, ease }}
+          className="mt-6 text-ink/60 max-w-xl leading-relaxed"
         >
-          Box de banheiro, espelhos, envidraçamento de sacadas e mais. Medição no
-          local e instalação profissional com garantia.
+          Fachadas, esquadrias de alumínio e box de vidro sob medida — do
+          projeto técnico até a instalação. Atendimento a arquitetos,
+          construtoras e obras em Salvador e Região Metropolitana.
         </motion.p>
 
         <motion.div
-          initial={{ opacity: 0, y: 30 }}
+          initial={revealEnabled ? { opacity: 0, y: 16 } : false}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.45 }}
-          className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4"
+          transition={{ duration: 0.8, delay: 0.25, ease }}
+          className="mt-9"
         >
           <a
-            href={WHATSAPP}
+            href={SITE.whatsapp}
             target="_blank"
             rel="noopener noreferrer"
-            className="group inline-flex items-center gap-2 px-8 py-4 bg-white text-primary-700 font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-[1.02] text-base"
+            className="group inline-flex items-center gap-3 px-7 py-4 bg-ink text-paper text-sm font-semibold rounded-full hover:bg-graphite transition-colors duration-300"
           >
-            Solicitar Orçamento
-            <MessageCircle size={18} className="group-hover:translate-x-0.5 transition-transform" />
-          </a>
-          <a
-            href="#features"
-            className="inline-flex items-center gap-2 px-8 py-4 border border-white/30 text-white font-semibold rounded-xl hover:bg-white/10 transition-all duration-200 text-base"
-          >
-            Ver Serviços
+            Enviar projeto para orçamento
+            <span className="group-hover:translate-x-1 transition-transform">→</span>
           </a>
         </motion.div>
+      </div>
 
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.8, delay: 0.8 }}
-          className="mt-16 flex items-center justify-center gap-8 text-white/50 text-sm"
-        >
-          <div className="flex items-center gap-2">
-            <div className="w-2 h-2 rounded-full bg-green-400" />
-            Medição no local
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="w-2 h-2 rounded-full bg-green-400" />
-            Instalação profissional
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="w-2 h-2 rounded-full bg-green-400" />
-            Garantia de 90 dias
-          </div>
-        </motion.div>
+      <div ref={frameRef} className="max-w-6xl mx-auto px-6 sm:px-8 pt-14 sm:pt-16 pb-16 sm:pb-20">
+        <div className="relative overflow-hidden rounded-lg aspect-[3/2]">
+          <motion.img
+            src="/portfolio/hero-comercial.jpg"
+            alt="Fachada comercial de vidro instalada pela KM Vidraçaria"
+            style={reduced ? undefined : { y: parallaxY }}
+            className="block w-full h-[130%] object-cover"
+          />
+        </div>
       </div>
     </section>
   );
