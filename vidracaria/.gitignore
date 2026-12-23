@@ -20,4 +20,6 @@ Thumbs.db
 desktop.ini
 *.log
 projeto.tar.gz
-EOF
+
+# Relatórios gerados localmente
+audit*.json

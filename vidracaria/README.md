@@ -1,18 +1,15 @@
 # 🏗️ Sistema de Gestão para Vidraçaria OS (ERP/CRM)
 
-![Build Status](https://img.shields.io/badge/build-passing-brightgreen)
-![Coverage](https://img.shields.io/badge/coverage-85%25-green)
-![License](https://img.shields.io/badge/license-MIT-blue)
-![Version](https://img.shields.io/badge/version-v1.0.0-blue)
+[![CI](https://github.com/MDProgramado/vidracaria-app/actions/workflows/ci.yml/badge.svg)](https://github.com/MDProgramado/vidracaria-app/actions/workflows/ci.yml)
 
 **Vidraçaria OS** é um sistema completo e moderno de gestão empresarial (ERP/CRM) desenvolvido sob medida para vidraçarias. O sistema cobre todo o ciclo de vida operacional: inteligência de orçamento com Processamento de Linguagem Natural (NLP), sugestão de preços por IA (OpenRouter) com perfil de preço e revisão manual, recálculo automático por M² com arredondamento comercial, agendamento de visitas técnicas, fluxo de produção visual (Kanban), geração automática de lista de compras com margem de perda de 10%, aplicativo PWA mobile para instaladores com captura de fotos e assinatura digital touch, e gestão financeira com cobrança via WhatsApp.
 
 ---
 
 ## 📚 Sumário
-- [📸 Capturas de Tela](#-capturas-de-tela)
 - [📋 Módulos Implementados](#-módulos-implementados)
 - [🤖 Sugestão de Preços com IA](#-sugestão-de-preços-com-ia)
+- [💲 Tabela de Preços (Salvador/BA)](#-tabela-de-preços-salvadorba)
 - [🛠️ Tech Stack](#️-tech-stack)
 - [⚙️ Pré-requisitos](#️-pré-requisitos)
 - [🚀 Como Iniciar (Desenvolvimento)](#-como-iniciar-desenvolvimento)
@@ -26,15 +23,6 @@
 - [🔑 Credenciais Padrão](#-credenciais-padrão)
 - [📐 Regras de Negócio Críticas (Anti-Requisitos)](#-regras-de-negócio-críticas-anti-requisitos)
 - [📂 Estrutura do Projeto](#-estrutura-do-projeto)
-
----
-
-## 📸 Capturas de Tela
-
-- [Dashboard Financeiro](./docs/dashboard.png)
-- [Kanban de Produção](./docs/kanban.png)
-- [Orçamento Inteligente](./docs/budget.png)
-- [App Instalador](./docs/mobile.png)
 
 ---
 
@@ -65,6 +53,37 @@ Quando um orçamento é gerado pelo assistente NLP (`POST /api/budgets/parse`), 
 - **Sem estimativa quando a IA falha:** se o provedor não for `openrouter`, não houver chave `OPENROUTER_API_KEY` ou a chamada falhar/expirar, `suggestPrices` retorna `null` e o item permanece sem preço — o vidraceiro preenche manualmente (nenhum preço é inventado, ANTI-001).
 - **Revisão obrigatória:** itens com `ai_suggested = true` exibem o selo "🤖 Preço sugerido" na página do orçamento. O vidraceiro pode clicar em **Ajustar** para editar o preço manualmente (`PUT /api/budget-items/:id`), o que remove a flag `ai_suggested`. Enquanto houver itens não revisados, um alerta é exibido.
 - **Segurança:** preço cadastrado no banco **nunca** é sobrescrito (ANTI-001) e itens só podem ser alterados em orçamentos em elaboração (ANTI-005).
+
+---
+
+## 💲 Tabela de Preços (Salvador/BA)
+
+Os preços padrão de vidros, acessórios e mão de obra ficam em
+[`backend/src/database/data/tabelaPrecosSalvador.ts`](backend/src/database/data/tabelaPrecosSalvador.ts)
+(referência SINAPI-BA out/2026 + mercado de Salvador). Cada item diz de onde veio o valor:
+direto da planilha, meio de uma faixa, regra da planilha (venda = custo ÷ 0,60) ou mantido
+do sistema (quando a planilha não cobre o item).
+
+- **Banco novo:** os seeds já usam essa tabela (`npm run seed:dev`).
+- **Banco existente:** o script compara pelo nome e mostra o que mudaria, sem gravar:
+  ```bash
+  cd backend
+  npm run precos:atualizar:dev               # simulação
+  npm run precos:atualizar:dev -- --aplicar  # grava
+  ```
+  Em produção, depois do build: `npm run precos:atualizar -- --aplicar`.
+  O script não apaga nada, não mexe nos itens que a planilha não cobre e não altera
+  orçamentos já emitidos.
+- Revalide os valores a cada 60–90 dias (vidro e alumínio variam com câmbio).
+
+### Como o orçamento calcula
+- **Área (m²):** cada lado é arredondado para cima no múltiplo configurado em
+  *Parâmetros → Arredondamento CM* (padrão 0,5 cm; use 5 para "múltiplos de 5 cm" do temperado).
+  O m² final é arredondado para cima em 2 casas.
+- **Metro linear:** (L + H) × multiplicador do modelo. Mão de obra por metro linear usa a largura (L).
+- **Por folha:** número de folhas × valor do modelo (ex.: 1 puxador por folha).
+- **Quantidade:** "2 janelas" ou "2un" multiplica área, acessórios e mão de obra.
+- **Vidro:** escolhido pela cor do texto (fumê, verde, jateado...). Sem cor, usa o incolor.
 
 ---
 
@@ -199,7 +218,11 @@ O projeto possui **4 níveis de testes automatizados**, cobrindo desde unidades 
 
 ### 1. Testes Unitários e de Integração no Backend (Jest)
 
-Localizados em `backend/src/modules/**/__tests__/`, `backend/src/shared/__tests__/` e `backend/src/__tests__/integration/` (**55 suítes de teste, 529 testes unitários e de integração 100% aprovados**).
+Localizados em `backend/src/modules/**/__tests__/`, `backend/src/shared/__tests__/` e `backend/src/__tests__/integration/` (**61 suítes e 595 testes** unitários e de integração, rodados no [CI](.github/workflows/ci.yml) com Postgres e Redis).
+
+Os testes de integração precisam de um Postgres e um Redis. Exemplo de variáveis:
+`DATABASE_URL` e `TEST_DATABASE_URL` apontando para um banco de teste, `REDIS_URL` e `JWT_SECRET`
+(qualquer valor). Depois rode `npm run test:setup` (migrations + seeds) e `npm test`.
 
 #### Rodar todos os testes do backend:
 ```bash
@@ -293,7 +316,8 @@ npm run test:setup
 
 ### 2. Testes de Unidade no Frontend (Vitest)
 
-Localizados em `frontend/src/**/__tests__/`.
+Localizados em `frontend/src/**/__tests__/`. Hoje há **1 arquivo com 1 teste** (`budgetStore`).
+A cobertura do front-end ainda é pequena.
 
 #### Rodar testes do frontend:
 ```bash
@@ -422,7 +446,7 @@ O sistema foi construído respeitando as regras invioláveis de negócio da vidr
 |--------|------------------|--------|
 | **ANTI-001** | Nunca estimar ou inventar preço de item não cadastrado | ✅ Garantido |
 | **ANTI-002** | Todo acessório obrigatório do template deve compor o orçamento | ✅ Garantido |
-| **ANTI-003** | Cálculo de M² arredonda para CIMA no padrão comercial (fração de 50mm) | ✅ Garantido |
+| **ANTI-003** | Cálculo de M² arredonda para CIMA (lados no múltiplo de 0,5 cm, configurável — REG-002) | ✅ Garantido |
 | **ANTI-004** | Orçamento aprovado que gerou OS torna-se imutável | ✅ Garantido |
 | **ANTI-005** | Itens de orçamento só podem ser alterados enquanto o orçamento estiver em elaboração | ✅ Garantido |
 | **ANTI-007** | A lista de compras de materiais adiciona automaticamente 10% de margem de perda | ✅ Garantido |
@@ -468,4 +492,4 @@ vidracaria/
 
 ## 📜 Licença
 
-Este projeto está licenciado sob a licença **MIT** - veja o arquivo [LICENSE](LICENSE) para mais detalhes.
+Ainda não há arquivo de licença neste repositório.
