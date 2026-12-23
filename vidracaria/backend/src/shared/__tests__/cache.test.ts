@@ -332,8 +332,10 @@ describe('CacheService - get() branches with Redis connected', () => {
     const warnSpy = jest.fn();
     let errorCallback: any;
     const mockRedisInstance = {
+      // O mesmo mock atende os 3 clientes (principal, pub e sub): guarda o
+      // handler do PRIMEIRO, que é o cliente principal.
       on: jest.fn().mockImplementation((event: string, cb: any) => {
-        if (event === 'error') errorCallback = cb;
+        if (event === 'error' && !errorCallback) errorCallback = cb;
       }),
       subscribe: jest.fn().mockResolvedValue(undefined),
       status: 'ready',

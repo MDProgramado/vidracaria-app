@@ -111,7 +111,8 @@ describe('Budget Integration Flow - Regression Tests', () => {
     const [noPriceGlass] = await db('glass_prices').insert({
       name: 'Vidro Temperado Sem Preço',
       category: 'Temperado',
-      thickness_mm: 6,
+      // 5 mm não existe nos seeds: o parser só encontra este vidro sem preço.
+      thickness_mm: 5,
       cost_price: 0,
       sell_price: 0,
     }).returning('*');
@@ -142,7 +143,7 @@ describe('Budget Integration Flow - Regression Tests', () => {
         .set('Authorization', `Bearer ${token}`)
         .send({
           client_id: testClient.id,
-          text: 'Janela Temperado 6mm Incolor 150x200 1un Sala'
+          text: 'Janela Temperado 5mm Incolor 150x200 1un Sala'
         });
 
 // eslint-disable-next-line no-console
@@ -171,7 +172,8 @@ describe('Budget Integration Flow - Regression Tests', () => {
     const [noPriceGlass] = await db('glass_prices').insert({
       name: 'Vidro Temperado Sem IA',
       category: 'Temperado',
-      thickness_mm: 6,
+      // 5 mm não existe nos seeds: o parser só encontra este vidro sem preço.
+      thickness_mm: 5,
       cost_price: 0,
       sell_price: 0,
     }).returning('*');
@@ -189,7 +191,7 @@ describe('Budget Integration Flow - Regression Tests', () => {
         .set('Authorization', `Bearer ${token}`)
         .send({
           client_id: testClient.id,
-          text: 'Janela Temperado 6mm Incolor 150x200 1un Sala'
+          text: 'Janela Temperado 5mm Incolor 150x200 1un Sala'
         });
 
       expect(createRes.status).toBe(400);
