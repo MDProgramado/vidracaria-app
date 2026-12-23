@@ -3,12 +3,14 @@ import Decimal from "decimal.js";
 import { HandlerContext, CalculatedBudgetItem, ItemHandler } from "./types";
 
 function buildDescription(glass: any, parsed: any, m2: number): string {
-  const cat = glass?.category || parsed.glass_name || parsed.product_type || 'Vidro';
+  // O nome do vidro já traz categoria, cor e espessura (ex.: "Temperado Fumê 8mm").
   const thickness = glass?.thickness_mm ? `${glass.thickness_mm}mm` : (parsed.subtype ? ` (${parsed.subtype})` : '');
+  const label = glass?.name || `${glass?.category || parsed.glass_name || parsed.product_type || 'Vidro'}${thickness ? ' ' + thickness : ''}`;
+  const pieces = Number(parsed.pieces) || 1;
   if (parsed.width_cm && parsed.height_cm) {
-    return `${cat}${thickness ? ' ' + thickness : ''} - ${parsed.width_cm}x${parsed.height_cm}cm`;
+    return `${label} - ${parsed.width_cm}x${parsed.height_cm}cm${pieces > 1 ? ` (${pieces} peças)` : ''}`;
   }
-  return `${cat}${thickness ? ' ' + thickness : ''} - ${m2} m²`;
+  return `${label} - ${m2} m²`;
 }
 
 export class GlassItemHandler implements ItemHandler {

@@ -120,15 +120,39 @@ private getProfile(parameters: Record<string, any>): string {
     return missing;
   }
 
+  /**
+   * Medidas do orçamento. `m2` e `linear` são TOTAIS (peça x quantidade);
+   * `widthM` e `sumSidesM` são de UMA peça, com os lados já arredondados (REG-002).
+   */
   private calculateDimensions(parsed: any, calculator: Calculator) {
     // Área total declarada diretamente (ex.: "120 m²") tem prioridade sobre largura×altura.
     if (parsed.total_area_m2 && parsed.total_area_m2 > 0) {
-      return { m2: parsed.total_area_m2, linear: 0 };
+      return { m2: parsed.total_area_m2, linear: 0, widthM: 0, sumSidesM: 0, pieces: 1 };
     }
+    const pieces = Math.max(1, Number(parsed.pieces) || 1);
     const hasDimensions = Boolean(parsed.width_cm && parsed.height_cm);
-    const m2 = hasDimensions ? calculator.calculateM2(parsed.width_cm, parsed.height_cm) : 0;
-    const linear = hasDimensions ? calculator.calculateLinearMeter(parsed.width_cm, parsed.height_cm) : 0;
-    return { m2, linear };
+    if (!hasDimensions) return { m2: 0, linear: 0, widthM: 0, sumSidesM: 0, pieces };
+
+    const pieceM2 = calculator.calculateM2(parsed.width_cm, parsed.height_cm);
+    const sides = calculator.roundedSidesM(parsed.width_cm, parsed.height_cm);
+    const sumSidesM = new Decimal(sides.width).add(sides.height).toNumber();
+    return {
+      m2: new Decimal(pieceM2).mul(pieces).toNumber(),
+      linear: new Decimal(sumSidesM).mul(2).mul(pieces).toNumber(),
+      widthM: sides.width,
+      sumSidesM,
+      pieces,
+    };
+  }
+
+  /** Folhas do produto: o nome do modelo ("... 4 Folhas") manda; senão, o texto. */
+  private async resolveFolhas(parsed: any): Promise<number> {
+    if (parsed.template_id) {
+      const tpl = await db('product_templates').where('id', parsed.template_id).first();
+      const m = String(tpl?.name || '').match(/(\d+)\s*folhas?/i);
+      if (m) return parseInt(m[1], 10);
+    }
+    return Math.max(1, Number(parsed.folhas) || 1);
   }
 
   private async calculateGlassItem(context: HandlerContext): Promise<CalculatedBudgetItem | null> {
@@ -297,11 +321,14 @@ private getProfile(parameters: Record<string, any>): string {
 
     const calculator = new Calculator({
       ARREDONDAMENTO_CM: parameters.rounding_cm || 0.5,
-      ARREDONDAMENTO_M2_CASAS: parameters.rounding_m2_decimals || 2,
+      // A chave gravada pela migration 003 é rounding_m2_places.
+      ARREDONDAMENTO_M2_CASAS: parameters.rounding_m2_places ?? parameters.rounding_m2_decimals ?? 2,
       ARREDONDAMENTO_M2_TIPO: parameters.rounding_m2_type || 'ceil'
     });
 
-    const { m2, linear } = this.calculateDimensions(parsed, calculator);
+    const { m2, linear, widthM, sumSidesM, pieces } = this.calculateDimensions(parsed, calculator);
+    parsed.pieces = pieces;
+    parsed.folhas = await this.resolveFolhas(parsed);
     const profile = (await this.fetchCompanyProfile()) || this.getProfile(parameters);
     const extractedParams = await this.buildSuggestionParams(parsed);
     const missingItems = await this.buildMissingItems(parsed);
@@ -311,6 +338,10 @@ private getProfile(parameters: Record<string, any>): string {
       parsed,
       m2,
       linear,
+      widthM,
+      sumSidesM,
+      folhas: parsed.folhas,
+      pieces,
       text,
       sortOrder: 0,
       suggestedPrices,
@@ -337,7 +368,7 @@ private getProfile(parameters: Record<string, any>): string {
     }
 
     const subtotalNum = subtotal.toNumber();
-    const defaultValidity = parameters.default_budget_validity_days || 7;
+    const defaultValidity = parameters.default_validity_days ?? parameters.default_budget_validity_days ?? 7;
 
     const savedBudget = await this.saveBudgetTransaction({
       client_id,

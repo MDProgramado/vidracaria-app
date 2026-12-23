@@ -6,6 +6,10 @@ import {
   extractGlassInfo,
   extractLaborInfo,
   extractPricingInfo,
+  extractQuantityInfo,
+  extractGlassFinish,
+  normalizeGlassText,
+  GLASS_FINISHES,
   findTemplate,
   ProductInfo,
   MeasuresInfo,
@@ -30,6 +34,10 @@ export interface ParsedBudget {
   unit_price_m2: number | null;
   /** Medida única declarada em metros (ex.: "janela 1,5m"). Preenchida para o service interpretar. */
   single_measure_m: number | null;
+  /** Número de folhas do produto (ex.: box 4 folhas). */
+  folhas: number;
+  /** Quantidade de peças iguais pedidas (ex.: "2 janelas"). Padrão 1. */
+  pieces: number;
   /** Indica se a IA (LLM) foi acionada para interpretar o texto natural. */
   ai_used: boolean;
   /** Breve explicação da IA sobre o que foi entendido (para debug). */
@@ -85,21 +93,48 @@ async function resolveTemplate(productType: ProductInfo | null, warnings: string
   return template;
 }
 
+/**
+ * Entre vidros da mesma categoria e espessura, escolhe pela cor/acabamento
+ * pedido. Sem cor no texto, prefere o incolor (ou cristal, no espelho) e depois
+ * um vidro sem cor no nome. A ordem por nome deixa a escolha determinística.
+ */
+export function pickGlassByFinish(candidates: any[], finish: string | null): { glass: any | null; finishFound: boolean } {
+  if (candidates.length === 0) return { glass: null, finishFound: false };
+  const nameOf = (g: any) => normalizeGlassText(g.name || '');
+  if (finish) {
+    const hit = candidates.find((g) => nameOf(g).includes(finish));
+    if (hit) return { glass: hit, finishFound: true };
+  }
+  const neutral =
+    candidates.find((g) => nameOf(g).includes('incolor')) ||
+    candidates.find((g) => nameOf(g).includes('cristal')) ||
+    candidates.find((g) => !GLASS_FINISHES.some((f) => nameOf(g).includes(f))) ||
+    candidates[0];
+  return { glass: neutral, finishFound: !finish };
+}
+
 async function resolveGlassInfo(
   glassType: GlassInfo | null,
+  finish: string | null,
   template: any,
   warnings: string[],
   ambiguous_fields: string[]
 ) {
   if (glassType && glassType.category && glassType.thickness) {
-    const glassInfo = await db('glass_prices')
-      .where('category', glassType.category)
+    const candidates = await db('glass_prices')
+      .whereRaw('LOWER(category) = LOWER(?)', [glassType.category])
       .where('thickness_mm', glassType.thickness)
-      .first();
+      .orderBy('name', 'asc');
+    const { glass: glassInfo, finishFound } = pickGlassByFinish(candidates, finish);
 
     if (!glassInfo) {
       warnings.push(`Vidro ${glassType.category} ${glassType.thickness}mm não encontrado na tabela de preços.`);
       ambiguous_fields.push('glass_type_price');
+    } else if (!finishFound) {
+      warnings.push(
+        `Vidro ${glassType.category} ${finish} ${glassType.thickness}mm não encontrado; usado "${glassInfo.name}". Confira o vidro.`
+      );
+      ambiguous_fields.push('glass_type');
     }
     return glassInfo || null;
   }
@@ -138,6 +173,8 @@ export async function parseBudgetText(text: string): Promise<ParsedBudget> {
       total_area_m2: null,
       unit_price_m2: null,
       single_measure_m: null,
+      folhas: 1,
+      pieces: 1,
       ai_used: false,
       ai_reasoning: null,
       warnings: ['Texto muito curto. Descreva o serviço com mais detalhes.'],
@@ -188,7 +225,8 @@ export async function parseBudgetText(text: string): Promise<ParsedBudget> {
   const { warnings, ambiguous_fields } = buildWarnings({ product: productType, measures, glass: glassType });
 
   const template = await resolveTemplate(productType, warnings);
-  const glassInfo = await resolveGlassInfo(glassType, template, warnings, ambiguous_fields);
+  const glassFinish = extractGlassFinish(text);
+  const glassInfo = await resolveGlassInfo(glassType, glassFinish, template, warnings, ambiguous_fields);
   const laborInfo = await resolveLaborInfo(includeLabor, template);
 
   return {
@@ -200,6 +238,8 @@ export async function parseBudgetText(text: string): Promise<ParsedBudget> {
     total_area_m2: pricing.total_area_m2,
     unit_price_m2: pricing.unit_price_m2,
     single_measure_m: singleMeasureM,
+    folhas: productType?.folhas || 1,
+    pieces: extractQuantityInfo(text),
     ai_used: Boolean(aiResult),
     ai_reasoning: aiResult ? aiResult.raciocinio : null,
     glass_type_id: glassInfo ? glassInfo.id : null,

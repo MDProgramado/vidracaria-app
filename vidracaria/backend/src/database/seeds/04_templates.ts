@@ -94,12 +94,12 @@ export async function seed(knex: Knex): Promise<void> {
   await createTemplate(
     "Box de Correr 2 Folhas",
     "BOX",
-    "Temperado Verde 8mm",
+    "Temperado Incolor 8mm",
     true,
     [
-      { item_type: "VIDRO", product_name: "Temperado Verde 8mm", quantity_type: "METRO_QUADRADO", quantity_value: 1, is_required: true, sort_order: 1 },
+      { item_type: "VIDRO", product_name: "Temperado Incolor 8mm", quantity_type: "METRO_QUADRADO", quantity_value: 1, is_required: true, sort_order: 1 },
       { item_type: "ACESSORIO", product_name: "Kit Box 2 Folhas", quantity_type: "FIXO", quantity_value: 1, is_required: true, sort_order: 2 },
-      { item_type: "ACESSORIO", product_name: "Puxador Cromado Box", quantity_type: "POR_FOLHA", quantity_value: 2, is_required: true, sort_order: 3 },
+      { item_type: "ACESSORIO", product_name: "Puxador Cromado Box", quantity_type: "POR_FOLHA", quantity_value: 1, is_required: true, sort_order: 3 },
       { item_type: "MAO_DE_OBRA", product_name: "Instalação de Box", quantity_type: "METRO_QUADRADO", quantity_value: 1, is_required: false, sort_order: 4 },
     ]
   );
@@ -110,12 +110,12 @@ export async function seed(knex: Knex): Promise<void> {
   await createTemplate(
     "Box de Correr 4 Folhas",
     "BOX",
-    "Temperado Verde 8mm",
+    "Temperado Incolor 8mm",
     true,
     [
-      { item_type: "VIDRO", product_name: "Temperado Verde 8mm", quantity_type: "METRO_QUADRADO", quantity_value: 1, is_required: true, sort_order: 1 },
+      { item_type: "VIDRO", product_name: "Temperado Incolor 8mm", quantity_type: "METRO_QUADRADO", quantity_value: 1, is_required: true, sort_order: 1 },
       { item_type: "ACESSORIO", product_name: "Kit Box 4 Folhas", quantity_type: "FIXO", quantity_value: 1, is_required: true, sort_order: 2 },
-      { item_type: "ACESSORIO", product_name: "Puxador Cromado Box", quantity_type: "POR_FOLHA", quantity_value: 4, is_required: true, sort_order: 3 },
+      { item_type: "ACESSORIO", product_name: "Puxador Cromado Box", quantity_type: "POR_FOLHA", quantity_value: 1, is_required: true, sort_order: 3 },
       { item_type: "ACESSORIO", product_name: "Perfil Inferior Box", quantity_type: "FIXO", quantity_value: 1, is_required: true, sort_order: 4 },
       { item_type: "ACESSORIO", product_name: "Perfil Superior Box", quantity_type: "FIXO", quantity_value: 1, is_required: true, sort_order: 5 },
       { item_type: "ACESSORIO", product_name: "Vedação Fina Box", quantity_type: "METRO_LINEAR", quantity_value: 2, is_required: true, sort_order: 6 },
@@ -132,12 +132,12 @@ export async function seed(knex: Knex): Promise<void> {
   await createTemplate(
     "Box de Canto 2 Folhas",
     "BOX",
-    "Temperado Verde 8mm",
+    "Temperado Incolor 8mm",
     true,
     [
-      { item_type: "VIDRO", product_name: "Temperado Verde 8mm", quantity_type: "METRO_QUADRADO", quantity_value: 1, is_required: true, sort_order: 1 },
+      { item_type: "VIDRO", product_name: "Temperado Incolor 8mm", quantity_type: "METRO_QUADRADO", quantity_value: 1, is_required: true, sort_order: 1 },
       { item_type: "ACESSORIO", product_name: "Kit Box Canto", quantity_type: "FIXO", quantity_value: 1, is_required: true, sort_order: 2 },
-      { item_type: "ACESSORIO", product_name: "Puxador Cromado Box", quantity_type: "POR_FOLHA", quantity_value: 2, is_required: true, sort_order: 3 },
+      { item_type: "ACESSORIO", product_name: "Puxador Cromado Box", quantity_type: "POR_FOLHA", quantity_value: 1, is_required: true, sort_order: 3 },
       { item_type: "ACESSORIO", product_name: "Vedação Fina Box", quantity_type: "METRO_LINEAR", quantity_value: 2, is_required: true, sort_order: 4 },
       { item_type: "ACESSORIO", product_name: "Roldana Box Canto", quantity_type: "FIXO", quantity_value: 4, is_required: true, sort_order: 5 },
       { item_type: "ACESSORIO", product_name: "Silicone Transparente", quantity_type: "FIXO", quantity_value: 1, is_required: false, sort_order: 6 },
@@ -152,13 +152,13 @@ export async function seed(knex: Knex): Promise<void> {
   await createTemplate(
     "Janela de Correr 2 Folhas",
     "JANELA",
-    "Temperado Verde 6mm",
+    "Temperado Incolor 6mm",
     true,
     [
-      { item_type: "VIDRO", product_name: "Temperado Verde 6mm", quantity_type: "METRO_QUADRADO", quantity_value: 1, is_required: true, sort_order: 1 },
+      { item_type: "VIDRO", product_name: "Temperado Incolor 6mm", quantity_type: "METRO_QUADRADO", quantity_value: 1, is_required: true, sort_order: 1 },
       { item_type: "ACESSORIO", product_name: "Kit Janela Correr", quantity_type: "FIXO", quantity_value: 1, is_required: true, sort_order: 2 },
       { item_type: "ACESSORIO", product_name: "Cantoneira Alumínio", quantity_type: "FIXO", quantity_value: 2, is_required: true, sort_order: 3 },
-      { item_type: "ACESSORIO", product_name: "Puxador Alumínio Janela", quantity_type: "POR_FOLHA", quantity_value: 2, is_required: true, sort_order: 4 },
+      { item_type: "ACESSORIO", product_name: "Puxador Alumínio Janela", quantity_type: "POR_FOLHA", quantity_value: 1, is_required: true, sort_order: 4 },
       { item_type: "ACESSORIO", product_name: "Vedação Escova Janela", quantity_type: "METRO_LINEAR", quantity_value: 2, is_required: true, sort_order: 5 },
       { item_type: "ACESSORIO", product_name: "Roldana Janela", quantity_type: "FIXO", quantity_value: 4, is_required: true, sort_order: 6 },
       { item_type: "ACESSORIO", product_name: "Silicone Transparente", quantity_type: "FIXO", quantity_value: 1, is_required: false, sort_order: 7 },
@@ -173,13 +173,13 @@ export async function seed(knex: Knex): Promise<void> {
   await createTemplate(
     "Janela de Correr 4 Folhas",
     "JANELA",
-    "Temperado Verde 6mm",
+    "Temperado Incolor 6mm",
     true,
     [
-      { item_type: "VIDRO", product_name: "Temperado Verde 6mm", quantity_type: "METRO_QUADRADO", quantity_value: 1, is_required: true, sort_order: 1 },
+      { item_type: "VIDRO", product_name: "Temperado Incolor 6mm", quantity_type: "METRO_QUADRADO", quantity_value: 1, is_required: true, sort_order: 1 },
       { item_type: "ACESSORIO", product_name: "Kit Janela 4 Folhas", quantity_type: "FIXO", quantity_value: 1, is_required: true, sort_order: 2 },
       { item_type: "ACESSORIO", product_name: "Cantoneira Alumínio", quantity_type: "FIXO", quantity_value: 4, is_required: true, sort_order: 3 },
-      { item_type: "ACESSORIO", product_name: "Puxador Alumínio Janela", quantity_type: "POR_FOLHA", quantity_value: 4, is_required: true, sort_order: 4 },
+      { item_type: "ACESSORIO", product_name: "Puxador Alumínio Janela", quantity_type: "POR_FOLHA", quantity_value: 1, is_required: true, sort_order: 4 },
       { item_type: "ACESSORIO", product_name: "Vedação Escova Janela", quantity_type: "METRO_LINEAR", quantity_value: 2, is_required: true, sort_order: 5 },
       { item_type: "ACESSORIO", product_name: "Roldana Janela", quantity_type: "FIXO", quantity_value: 8, is_required: true, sort_order: 6 },
       { item_type: "ACESSORIO", product_name: "Silicone Transparente", quantity_type: "FIXO", quantity_value: 2, is_required: false, sort_order: 7 },
@@ -194,10 +194,10 @@ export async function seed(knex: Knex): Promise<void> {
   await createTemplate(
     "Janela de Abrir 1 Folha",
     "JANELA",
-    "Temperado Verde 6mm",
+    "Temperado Incolor 6mm",
     true,
     [
-      { item_type: "VIDRO", product_name: "Temperado Verde 6mm", quantity_type: "METRO_QUADRADO", quantity_value: 1, is_required: true, sort_order: 1 },
+      { item_type: "VIDRO", product_name: "Temperado Incolor 6mm", quantity_type: "METRO_QUADRADO", quantity_value: 1, is_required: true, sort_order: 1 },
       { item_type: "ACESSORIO", product_name: "Kit Maxim-Ar", quantity_type: "FIXO", quantity_value: 1, is_required: true, sort_order: 2 },
       { item_type: "ACESSORIO", product_name: "Fechadura Janela", quantity_type: "FIXO", quantity_value: 1, is_required: true, sort_order: 3 },
       { item_type: "ACESSORIO", product_name: "Vedação Borracha Porta", quantity_type: "METRO_LINEAR", quantity_value: 2, is_required: true, sort_order: 4 },
@@ -213,10 +213,10 @@ export async function seed(knex: Knex): Promise<void> {
   await createTemplate(
     "Porta de Correr Vidro 1 Folha",
     "PORTA",
-    "Temperado Verde 10mm",
+    "Temperado Incolor 10mm",
     true,
     [
-      { item_type: "VIDRO", product_name: "Temperado Verde 10mm", quantity_type: "METRO_QUADRADO", quantity_value: 1, is_required: true, sort_order: 1 },
+      { item_type: "VIDRO", product_name: "Temperado Incolor 10mm", quantity_type: "METRO_QUADRADO", quantity_value: 1, is_required: true, sort_order: 1 },
       { item_type: "ACESSORIO", product_name: "Kit Porta Correr", quantity_type: "FIXO", quantity_value: 1, is_required: true, sort_order: 2 },
       { item_type: "ACESSORIO", product_name: "Fechadura Porta Vidro", quantity_type: "FIXO", quantity_value: 1, is_required: true, sort_order: 3 },
       { item_type: "ACESSORIO", product_name: "Puxador Porta 60cm", quantity_type: "FIXO", quantity_value: 1, is_required: true, sort_order: 4 },
@@ -252,10 +252,10 @@ export async function seed(knex: Knex): Promise<void> {
   await createTemplate(
     "Tampo de Mesa Vidro",
     "TAMPO_MESA",
-    "Temperado Verde 8mm",
+    "Temperado Incolor 8mm",
     true,
     [
-      { item_type: "VIDRO", product_name: "Temperado Verde 8mm", quantity_type: "METRO_QUADRADO", quantity_value: 1, is_required: true, sort_order: 1 },
+      { item_type: "VIDRO", product_name: "Temperado Incolor 8mm", quantity_type: "METRO_QUADRADO", quantity_value: 1, is_required: true, sort_order: 1 },
       { item_type: "ACESSORIO", product_name: "Borda Biselada", quantity_type: "METRO_LINEAR", quantity_value: 2, is_required: false, sort_order: 2 },
       { item_type: "ACESSORIO", product_name: "Suporte Fixação Espelho", quantity_type: "FIXO", quantity_value: 1, is_required: false, sort_order: 3 },
       { item_type: "MAO_DE_OBRA", product_name: "Instalação de Tampo", quantity_type: "FIXO", quantity_value: 1, is_required: false, sort_order: 4 },
@@ -268,10 +268,10 @@ export async function seed(knex: Knex): Promise<void> {
   await createTemplate(
     "Envidraçamento de Sacada",
     "SACADA",
-    "Temperado Verde 8mm",
+    "Temperado Incolor 8mm",
     true,
     [
-      { item_type: "VIDRO", product_name: "Temperado Verde 8mm", quantity_type: "METRO_QUADRADO", quantity_value: 1, is_required: true, sort_order: 1 },
+      { item_type: "VIDRO", product_name: "Temperado Incolor 8mm", quantity_type: "METRO_QUADRADO", quantity_value: 1, is_required: true, sort_order: 1 },
       { item_type: "ACESSORIO", product_name: "Kit Box 2 Folhas", quantity_type: "POR_FOLHA", quantity_value: 1, is_required: true, sort_order: 2 }, // Kit Sacada Retrátil → usando Kit Box 2F como substituto
       { item_type: "ACESSORIO", product_name: "Vedação Fina Box", quantity_type: "METRO_LINEAR", quantity_value: 1, is_required: true, sort_order: 3 },
       { item_type: "ACESSORIO", product_name: "Vedação Escova Janela", quantity_type: "METRO_LINEAR", quantity_value: 1, is_required: true, sort_order: 4 },
@@ -305,10 +305,10 @@ export async function seed(knex: Knex): Promise<void> {
   await createTemplate(
     "Fachada de Vidro Comercial",
     "FACHADA",
-    "Temperado Verde 10mm",
+    "Temperado Incolor 10mm",
     true,
     [
-      { item_type: "VIDRO", product_name: "Temperado Verde 10mm", quantity_type: "METRO_QUADRADO", quantity_value: 1, is_required: true, sort_order: 1 },
+      { item_type: "VIDRO", product_name: "Temperado Incolor 10mm", quantity_type: "METRO_QUADRADO", quantity_value: 1, is_required: true, sort_order: 1 },
       { item_type: "ACESSORIO", product_name: "Cantoneira Alumínio", quantity_type: "METRO_QUADRADO", quantity_value: 1, is_required: false, sort_order: 2 },
       { item_type: "ACESSORIO", product_name: "Borracha EPDM Fachada", quantity_type: "METRO_LINEAR", quantity_value: 1, is_required: true, sort_order: 3 },
       { item_type: "ACESSORIO", product_name: "Silicone Estrutural", quantity_type: "POR_FOLHA", quantity_value: 1, is_required: true, sort_order: 4 },
@@ -323,10 +323,10 @@ export async function seed(knex: Knex): Promise<void> {
   await createTemplate(
     "Divisória de Vidro",
     "DIVISORIA",
-    "Temperado Verde 8mm",
+    "Temperado Incolor 8mm",
     true,
     [
-      { item_type: "VIDRO", product_name: "Temperado Verde 8mm", quantity_type: "METRO_QUADRADO", quantity_value: 1, is_required: true, sort_order: 1 },
+      { item_type: "VIDRO", product_name: "Temperado Incolor 8mm", quantity_type: "METRO_QUADRADO", quantity_value: 1, is_required: true, sort_order: 1 },
       { item_type: "ACESSORIO", product_name: "Perfil U Base GC", quantity_type: "METRO_LINEAR", quantity_value: 1, is_required: true, sort_order: 2 },
       { item_type: "ACESSORIO", product_name: "Perfil Superior Box", quantity_type: "METRO_LINEAR", quantity_value: 1, is_required: true, sort_order: 3 },
       { item_type: "ACESSORIO", product_name: "Vedação Borracha Porta", quantity_type: "METRO_LINEAR", quantity_value: 2, is_required: true, sort_order: 4 },

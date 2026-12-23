@@ -157,9 +157,10 @@ describe('Calculator - calculateM2', () => {
   test('ANTI-003: 199cm x 199cm arredonda para CIMA', () => {
     const calc = new Calculator();
     const result = calc.calculateM2(199, 199);
-    // 1.99m => roundToMultiple(1.99/100=1.99, 0.5) => ceil(1.99/0.5)*0.5 = ceil(3.98)*0.5 = 4*0.5 = 2.0
-    // 2.0 * 2.0 = 4.0
-    expect(result).toBeGreaterThanOrEqual(4.0);
+    // REG-002: 199 cm já é múltiplo de 0,5 cm => 1.99 x 1.99 = 3.9601 m²
+    // ceil em 2 casas => 3.97 (nunca 3.96)
+    expect(result).toBe(3.97);
+    expect(result).toBeGreaterThanOrEqual(1.99 * 1.99);
   });
 
   test('198.3cm x 201.7cm arredonda para CIMA', () => {
@@ -179,7 +180,7 @@ describe('Calculator - calculateM2', () => {
     const calc = new Calculator({ ARREDONDAMENTO_M2_TIPO: 'floor' });
     // Internamente deve forçar ceil e logar warning
     const result = calc.calculateM2(199, 199);
-    expect(result).toBeGreaterThanOrEqual(4.0);
+    expect(result).toBe(3.97);
   });
 });
 
