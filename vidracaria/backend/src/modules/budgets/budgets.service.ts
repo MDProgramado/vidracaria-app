@@ -197,7 +197,7 @@ private getProfile(parameters: Record<string, any>): string {
       const rawVal = seqRes.rows[0]?.nextval || seqRes.rows[0]?.[Object.keys(seqRes.rows[0])[0]];
       const budgetNumber = parseInt(rawVal);
       if (isNaN(budgetNumber)) {
-        throw new Error("NÃ£o foi possÃ­vel obter o nÃºmero do orÃ§amento da sequence 'budget_number_seq'");
+        throw new Error("Não foi possível obter o número do orçamento da sequence 'budget_number_seq'");
       }
 
       const client = await trx('clients').where('id', data.client_id).first();
@@ -255,11 +255,11 @@ private getProfile(parameters: Record<string, any>): string {
       parsed.template_matched = true;
     }
 
-    // ApÃ³s extrair medidas do texto
+    // Após extrair medidas do texto
     let width = parsed.width_cm;
     let height = parsed.height_cm;
 
-    // Se nÃ£o encontrou medidas no texto, tentar usar as do exemplo
+    // Se não encontrou medidas no texto, tentar usar as do exemplo
     if ((!width || !height) && exampleId) {
       const example = await db('budget_examples').where('id', exampleId).first();
       if (example) {
@@ -554,9 +554,9 @@ private getProfile(parameters: Record<string, any>): string {
   public async updateBudget(id: string, data: UpdateBudgetDTO) {
     return await db.transaction(async (trx) => {
       const budget = await trx('budgets').where('id', id).first();
-      if (!budget) throw new Error("OrÃ§amento nÃ£o encontrado");
+      if (!budget) throw new Error("Orçamento não encontrado");
       if (budget.status !== 'EM_ELABORACAO') {
-        throw new Error("Apenas orÃ§amentos em elaboraÃ§Ã£o podem ser editados (ANTI-004)");
+        throw new Error("Apenas orçamentos em elaboração podem ser editados (ANTI-004)");
       }
 
       let subtotal = new Decimal(0);
@@ -721,7 +721,7 @@ private getProfile(parameters: Record<string, any>): string {
       .whereNull('deleted_at')
       .update({ deleted_at: new Date() });
 
-    if (count === 0) throw new Error('OrÃ§amento nÃ£o encontrado ou jÃ¡ excluÃ­do.');
+    if (count === 0) throw new Error('Orçamento não encontrado ou já excluído.');
     return { success: true };
   }
 }

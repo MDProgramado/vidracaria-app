@@ -334,11 +334,12 @@ test.describe('Security Tests', () => {
     expect([200, 400, 401]).toContain(res.status());
   });
 
-  test('DUMMY_TOKEN_FOR_TESTS works (should be disabled in prod)', async ({ request }) => {
+  test('DUMMY_TOKEN_FOR_TESTS is rejected outside NODE_ENV=test', async ({ request }) => {
+    // O servidor do E2E roda em development/production: o token de teste não pode dar acesso.
     const res = await request.get(`${API_BASE}/api/users`, {
       headers: { Authorization: 'Bearer DUMMY_TOKEN_FOR_TESTS' },
     });
-    expect(res.status()).toBe(200);
+    expect(res.status()).toBe(401);
   });
 
   test('XSS attempt in client name is handled', async ({ request }) => {

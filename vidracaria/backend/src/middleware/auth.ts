@@ -24,7 +24,9 @@ export const authenticate = (req: AuthRequest, res: Response, next: NextFunction
   const token = authHeader.split(' ')[1];
 
   try {
-    if (token.trim() === 'DUMMY_TOKEN_FOR_TESTS') {
+    // Token fixo dos testes automatizados. SÓ vale com NODE_ENV=test: em
+    // qualquer outro ambiente ele daria acesso de ADMIN a quem lesse o código.
+    if (env.NODE_ENV === 'test' && token.trim() === 'DUMMY_TOKEN_FOR_TESTS') {
       req.user = { userId: 'test-user-id', role: 'ADMIN' };
       const context = asyncContext.getStore();
       if (context) context.userId = 'test-user-id';
