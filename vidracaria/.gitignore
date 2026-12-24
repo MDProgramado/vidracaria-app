@@ -23,3 +23,5 @@ projeto.tar.gz
 
 # Relatórios gerados localmente
 audit*.json
+test-results/
+playwright-report/
