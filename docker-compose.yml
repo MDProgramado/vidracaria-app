@@ -100,6 +100,8 @@ services:
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost}
     volumes:
       - uploads:/app/uploads
+      # Backups automáticos (02:00). Sem volume, somem a cada recriação do container.
+      - app_backups:/app/backups
     ports:
       # Atrás de um proxy (nginx), use BACKEND_PORT=127.0.0.1:3333 no .env.
       - "${BACKEND_PORT:-3333}:3333"
@@ -142,6 +144,7 @@ services:
 
 volumes:
   pgdata:
+  app_backups:
     driver: local
   uploads:
     driver: local
