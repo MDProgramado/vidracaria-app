@@ -2,33 +2,45 @@ import webpush from 'web-push';
 import db from '../../config/database';
 import { logger } from '../../shared/logger';
 
-// VAPID keys: always use stable env-provided or dev-mode stable keys.
-// IMPORTANT: never call generateVAPIDKeys() at runtime — it creates new
-// keys every restart, invalidating all existing push subscriptions.
-const vapidKeys = {
-  publicKey: process.env.VAPID_PUBLIC_KEY || 'BIv7Ajk5jjTZAxAWsKJbwUmovghhoSAx76FZxQPydDYsuv5d3gyrDbtV3CL4-G_ixtq_QgUJfB7w9l2Hzj-1jYg',
-  privateKey: process.env.VAPID_PRIVATE_KEY || 'WLhczMLxkiFJWe78oUCZ5-6O37shqnSDM_8BLIxw-a8',
+// Chaves VAPID: vêm do .env (VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY).
+// Nunca gere chaves em tempo de execução: cada restart invalidaria todas as inscrições.
+// As chaves abaixo são só para desenvolvimento. Elas estão públicas no repositório,
+// então em produção NÃO são usadas: sem chaves no .env, o push fica desligado.
+const DEV_VAPID_KEYS = {
+  publicKey: 'BIv7Ajk5jjTZAxAWsKJbwUmovghhoSAx76FZxQPydDYsuv5d3gyrDbtV3CL4-G_ixtq_QgUJfB7w9l2Hzj-1jYg',
+  privateKey: 'WLhczMLxkiFJWe78oUCZ5-6O37shqnSDM_8BLIxw-a8',
 };
 
-if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) {
-  if (process.env.NODE_ENV === 'production') {
-    logger.warn('⚠️ VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY não configuradas. Push notifications podem falhar em produção. Execute: web-push generate-vapid-keys');
+const isProduction = process.env.NODE_ENV === 'production';
+const hasEnvKeys = Boolean(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY);
+
+const vapidKeys = hasEnvKeys
+  ? { publicKey: process.env.VAPID_PUBLIC_KEY as string, privateKey: process.env.VAPID_PRIVATE_KEY as string }
+  : isProduction
+    ? { publicKey: '', privateKey: '' }
+    : { ...DEV_VAPID_KEYS };
+
+if (!hasEnvKeys) {
+  if (isProduction) {
+    logger.warn('⚠️ VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY não configuradas: notificações push desligadas. Gere com: npx web-push generate-vapid-keys');
   } else {
-    logger.info('ℹ️ Usando VAPID keys estáveis de desenvolvimento. Configure VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY no .env para produção.');
+    logger.info('ℹ️ Usando chaves VAPID de desenvolvimento. Configure VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY no .env para produção.');
   }
 }
 
-try {
-  webpush.setVapidDetails(
-    'mailto:contato@vidracaria.com',
-    vapidKeys.publicKey,
-    vapidKeys.privateKey
-  );
-} catch (e: any) {
-  logger.warn('Aviso VAPID setup:', e?.message);
-  // Se as chaves são inválidas, anula para não entregar uma chave quebrada ao frontend.
-  vapidKeys.publicKey = '';
-  vapidKeys.privateKey = '';
+if (vapidKeys.publicKey) {
+  try {
+    webpush.setVapidDetails(
+      process.env.VAPID_SUBJECT || 'mailto:contato@vidracaria.com',
+      vapidKeys.publicKey,
+      vapidKeys.privateKey
+    );
+  } catch (e: any) {
+    logger.warn('Aviso VAPID setup:', e?.message);
+    // Se as chaves são inválidas, anula para não entregar uma chave quebrada ao frontend.
+    vapidKeys.publicKey = '';
+    vapidKeys.privateKey = '';
+  }
 }
 
 export const pushService = {
@@ -91,6 +103,8 @@ export const pushService = {
   },
 
   async sendPushToAll(payload: { title: string; message: string; link?: string; icon?: string }) {
+    // Sem chaves VAPID (produção sem .env), o push está desligado.
+    if (!vapidKeys.publicKey) return;
     try {
       const subscriptions = await db('push_subscriptions');
       if (!subscriptions || subscriptions.length === 0) return;

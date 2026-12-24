@@ -98,6 +98,9 @@ services:
       JWT_SECRET: ${JWT_SECRET:-CHANGE_ME_IN_PRODUCTION_32_CHARS_MIN_KEY}
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-CHANGE_ME_REFRESH_IN_PRODUCTION_SECURE_KEY}
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:contato@vidracaria.com}
     volumes:
       - uploads:/app/uploads
       # Backups automáticos (02:00). Sem volume, somem a cada recriação do container.
