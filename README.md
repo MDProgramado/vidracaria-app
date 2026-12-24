@@ -169,21 +169,26 @@ Acesse o sistema no seu navegador em: `http://localhost:5173`
 
 ---
 
-## 🐳 Deploy em Produção (Docker Zero Downtime)
+## 🐳 Deploy em Produção (Docker)
 
-### Subindo todo o ambiente em produção
+Produção usa o `docker-compose.yml`. O backend se conecta ao banco com um usuário **sem superusuário** (`APP_DB_USER`), que só lê e grava dados. O superusuário (`DB_USER`) fica só com o dono do sistema, para migrations e manutenção.
+
+### Primeira vez
 ```bash
-cd vidracaria
-cp .env.production .env
-
-# Subir a infraestrutura e o cluster com réplicas
-docker compose -f docker-compose.prod.yml up -d --build
+cp .env.example .env          # preencha DB_PASSWORD, JWT_SECRET, JWT_REFRESH_SECRET...
+docker compose build
+docker compose up -d postgres
+docker compose --profile tools run --rm migrate   # migrations com o superusuário
+bash scripts/db-criar-usuario-app.sh              # cria o usuário do app e grava no .env
+docker compose up -d
 ```
 
-### Atualização Zero Downtime (Sem derrubar o sistema)
+### Atualizar
 ```bash
 git pull origin main
-docker compose -f docker-compose.prod.yml up -d --build --no-deps backend
+docker compose build
+docker compose --profile tools run --rm migrate   # aplica migrations novas, se houver
+docker compose up -d
 ```
 
 ### Executar Backup de Banco e Arquivos
@@ -424,8 +429,11 @@ O projeto gerencia configurações por meio do `dotenv-flow` (`.env.development`
 | `JWT_REFRESH_SECRET` | Chave secreta do Refresh Token | `sua-chave-refresh-secreta` |
 | `CORS_ORIGIN` | Domínios permitidos no CORS | `http://localhost:5173` |
 | `REDIS_URL` | Conexão Redis (Cache e Filas) | `redis://localhost:6379` |
-| `RATE_LIMIT_LOGIN_MAX` | Tentativas máximas de login por IP | `5` |
-| `RATE_LIMIT_API_MAX` | Limite de requisições por IP/minuto | `100` |
+| `APP_DB_USER` / `APP_DB_PASSWORD` | Usuário do banco que o backend usa (sem superusuário). Criados por `scripts/db-criar-usuario-app.sh` | `vidracaria_app` |
+| `TRUST_PROXY` | Proxies confiáveis para achar o IP real do cliente | vazio = só rede local/privada |
+| `RATE_LIMIT_LOGIN_MAX` | Tentativas **erradas** de login por IP a cada 30 min | `5` |
+| `RATE_LIMIT_API_MAX` | Requisições por IP a cada 15 min | `1000` |
+| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | Chaves das notificações push. Gere com `npx web-push generate-vapid-keys` | sem chaves, o push fica desligado em produção |
 | `AI_PROVIDER` | Provedor de IA para sugestão de preços | `openrouter` (vazio/outro desativa a sugestão via IA) |
 | `OPENROUTER_API_KEY` | Chave da API OpenRouter para sugestão de preços por IA | Opcional (sem chave, itens sem preço cadastrado ficam para preenchimento manual) |
 | `OPENROUTER_MODEL` | Modelo OpenRouter usado nas sugestões de preço | `openai/gpt-4o-mini` |
