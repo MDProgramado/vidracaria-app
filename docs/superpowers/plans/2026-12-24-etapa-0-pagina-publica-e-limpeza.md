@@ -1,19 +1,19 @@
-# Etapa 0 — Página pública sem a KM e limpeza dos testes — Plano de implementação
+# Etapa 0 — Landing page do HefoClass e limpeza dos testes — Plano de implementação
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Tirar tudo o que é da KM Vidraçaria do site público e entregar um script que apaga os dados de teste de produção, mantendo preços, modelos e parâmetros.
+**Goal:** Trocar o site da KM por uma landing page do HefoClass e entregar um script que apaga os dados de teste de produção, mantendo preços, modelos e parâmetros.
 
-**Architecture:** No frontend, a página pública vira uma página simples do sistema (nome provisório, uma frase, botão de entrar), e as páginas e componentes da KM saem. No backend, a limpeza é um arquivo SQL que apaga toda tabela fora de uma lista de tabelas mantidas, testado pelo Jest dentro de uma transação desfeita no fim. Um script bash roda esse SQL na VPS, com backup, contagens e confirmação.
+**Architecture:** No frontend, a página pública vira a landing page do HefoClass (3D com Three.js, rolagem contada como vídeo com GSAP, versão parada para quem pede menos movimento), carregada só para quem não está logado; as páginas e componentes da KM saem. No backend, a limpeza é um arquivo SQL que apaga toda tabela fora de uma lista de tabelas mantidas, testado pelo Jest dentro de uma transação desfeita no fim. Um script bash roda esse SQL na VPS, com backup, contagens e confirmação.
 
-**Tech Stack:** React + Vite + Vitest (frontend), Postgres 16 + Knex + Jest (backend), bash + docker (script da VPS).
+**Tech Stack:** React 18 + Vite + Vitest + Testing Library + GSAP/ScrollTrigger + Three.js (React Three Fiber) (frontend), Postgres 16 + Knex + Jest (backend), bash + docker (script da VPS).
 
 **Spec:** `docs/superpowers/specs/2026-12-24-saas-multiempresa-design.md` (seções 7.9 e 8, e a etapa 0 da seção 10).
 
 ## Global Constraints
 
 - Branch `feat/saas-multiempresa`. Um PR só para a etapa 0. Nada direto na `main`. Quem junta o PR é o Maicon.
-- Nome provisório do sistema: `Sistema para Vidraçarias`. Nenhum telefone, WhatsApp, e-mail ou Instagram na página pública até o Maicon mandar os dados.
+- Nome do sistema: `HefoClass`. Contato de vendas: WhatsApp `(71) 98921-1292` (`5571989211292`). Nenhum outro telefone, e-mail ou rede social.
 - O endereço continua `xn--kmvidraaria-s9a.com.br` (não trocar URLs canônicas, sitemap, robots).
 - Textos em português simples, frases curtas, sem marketing exagerado.
 - Tabelas mantidas na limpeza: `glass_prices`, `accessories`, `labor_prices`, `product_templates`, `template_items`, `budget_examples`, `system_parameters`, `company_settings`, e as do Knex (`knex_migrations`, `knex_migrations_lock`).
@@ -36,90 +36,91 @@
 
 ---
 
-### Task 1: Página pública sem a KM
+### Task 1: Landing page do HefoClass (no lugar do site da KM)
+
+Desenho aprovado pelo Maicon na conversa de 24/12: a página conta a vida de um vidro dentro do sistema, como um vídeo que avança com a rolagem. Abertura com uma placa de vidro 3D num fundo escuro; depois 4 capítulos (orçamento, produção, agenda e instalação, financeiro); fechamento com o botão de demonstração. Identidade visual do próprio sistema (Fraunces + Space Grotesk, cores `ink`/`paper`/`graphite` de `src/index.css`). Skills a seguir na implementação: `frontend-design:frontend-design`, `motion-design`, `gsap-react`, `gsap-scrolltrigger`, `threejs-react-three-fiber`, `threejs-materials`, `superpowers:test-driven-development`.
 
 **Files:**
+- Modify: `frontend/package.json` (deps: `gsap`, `@gsap/react`, `three`, `@react-three/fiber@^8` e `@react-three/drei@^9` — as versões para React 18; dev: `@testing-library/react`, `@types/three`)
 - Modify: `frontend/src/config/site.ts`
-- Modify: `frontend/src/pages/landing/LandingPage.tsx`
-- Modify: `frontend/src/components/landing/HeroSection.tsx`, `LandingNavbar.tsx`, `LandingFooter.tsx`
-- Delete: `frontend/src/components/landing/PortfolioSection.tsx`, `FeaturesGrid.tsx`, `ProcessSection.tsx`, `CredibilitySection.tsx`, `CtaSection.tsx`
-- Delete: `frontend/src/pages/landing/ServicesPage.tsx`, `ContactPage.tsx`, `frontend/public/portfolio/` (fotos de obras da KM)
-- Modify: `frontend/src/App.tsx` (rotas `/servicos` e `/contato` viram `<Navigate to="/" replace />`)
-- Modify: `frontend/src/config/routeTitles.ts` (tirar `/servicos` e `/contato`; título padrão `SITE.name`)
-- Modify: `frontend/src/pages/legal/PrivacyPage.tsx`, `TermsPage.tsx`
-- Modify: `frontend/index.html`, `frontend/public/manifest.json`, `frontend/public/llms.txt`
-- Test: `frontend/src/__tests__/semMarcaKm.test.ts`
+- Create: `frontend/src/components/landing/storyChapters.ts` (texto dos 4 capítulos, fonte única para página e testes)
+- Create: `frontend/src/components/landing/useMotionMode.ts`
+- Create: `frontend/src/components/landing/DemoButton.tsx`
+- Create: `frontend/src/components/landing/GlassScene.tsx` (Canvas R3F, carregado sob demanda)
+- Create: `frontend/src/components/landing/StorySection.tsx` e `frontend/src/components/landing/visuals/{BudgetVisual,KanbanVisual,ScheduleVisual,FinanceVisual}.tsx`
+- Rewrite: `frontend/src/components/landing/HeroSection.tsx`, `LandingNavbar.tsx`, `CtaSection.tsx`, `LandingFooter.tsx`, `frontend/src/pages/landing/LandingPage.tsx`
+- Delete: `frontend/src/components/landing/PortfolioSection.tsx`, `FeaturesGrid.tsx`, `ProcessSection.tsx`, `CredibilitySection.tsx`; `frontend/src/pages/landing/ServicesPage.tsx`, `ContactPage.tsx`; `frontend/public/portfolio/`
+- Modify: `frontend/src/App.tsx` (`LandingPage` passa a ser `lazy`; `/servicos` e `/contato` viram `<Navigate to="/" replace />`)
+- Modify: `frontend/src/config/routeTitles.ts`, `frontend/src/pages/legal/PrivacyPage.tsx`, `TermsPage.tsx`, `frontend/index.html`, `frontend/public/manifest.json`, `frontend/public/llms.txt`
+- Test: `frontend/src/__tests__/semMarcaKm.test.ts`, `frontend/src/components/landing/__tests__/landing.test.tsx`
 
 **Interfaces:**
-- Produces: `SITE` com só estes campos: `name`, `domain`, `url`, `title`, `description`, `keywords`, `ogImage`, `gaId`. Os campos `phone`, `phoneDisplay`, `whatsapp`, `email`, `city`, `state`, `instagram`, `instagramUrl` saem. Todo uso deles sai junto (o TypeScript aponta onde).
+- Produces `SITE` (`site.ts`): `name: 'HefoClass'`, `domain`, `url` (iguais aos de hoje), `title: 'HefoClass — sistema para vidraçarias'`, `description: 'Orçamento, produção, agenda e financeiro da sua vidraçaria num lugar só.'`, `keywords: 'sistema para vidraçaria, orçamento de vidraçaria, gestão de vidraçaria, HefoClass'`, `ogImage`, `gaId`, `phone: '71989211292'`, `phoneDisplay: '(71) 98921-1292'`, `whatsappUrl: 'https://wa.me/5571989211292?text=' + encodeURIComponent('Olá! Quero uma demonstração do HefoClass.')`. Saem `whatsapp`, `email`, `city`, `state`, `instagram`, `instagramUrl`.
+- Produces `STORY_CHAPTERS: ReadonlyArray<{ id: 'orcamento'|'producao'|'agenda'|'financeiro'; kicker: string; title: string; text: string }>` com exatamente estes textos:
+  1. `orcamento`, `01 · Orçamento`, `Medida na mão, preço na tela.`, `Digite as medidas ou descreva o serviço. O sistema calcula vidro, acessórios e mão de obra com a sua tabela de preços e gera o PDF para o cliente.`
+  2. `producao`, `02 · Produção`, `Cada OS no seu lugar.`, `Orçamento aprovado vira ordem de serviço. No quadro, você vê o que falta comprar, o que está em corte e o que está pronto para instalar.`
+  3. `agenda`, `03 · Agenda e instalação`, `A equipe sabe onde ir.`, `Visitas e instalações na agenda, sem dois serviços no mesmo horário. O instalador registra as fotos e a assinatura do cliente pelo celular.`
+  4. `financeiro`, `04 · Financeiro`, `Você sabe quanto entrou.`, `Cada pagamento fica ligado à sua OS. Contas a receber e o resumo do mês, sem planilha.`
+- Produces `useMotionMode(): 'completo' | 'reduzido'` — `'reduzido'` quando `matchMedia('(prefers-reduced-motion: reduce)')` casa, quando não há WebGL (`canvas.getContext('webgl2') ?? getContext('webgl')` nulo) ou quando `matchMedia` não existe.
+- Produces `DemoButton({ variant?: 'claro' | 'escuro', children? })`: `<a href={SITE.whatsappUrl} target="_blank" rel="noopener noreferrer">`, texto padrão `Quero uma demonstração`.
+- Produces `GlassScene({ progress }: { progress: React.MutableRefObject<number> })`: default export, carregado com `React.lazy` só no modo `'completo'`. Placa de vidro (`MeshPhysicalMaterial` com `transmission`, `roughness` baixa, `thickness`), girando devagar e reagindo a `progress` (0 a 1, escrito pela timeline da rolagem). `dpr` limitado a `[1, 1.75]`; `frameloop` parado quando fora da tela.
+- Copy fixa da abertura: kicker `Sistema para vidraçarias`; `<h1>` `Do orçamento à instalação, sem papel.`; frase `O HefoClass junta orçamento, produção, agenda e financeiro da sua vidraçaria num lugar só.`; botões `Quero uma demonstração` e `Entrar` (`/login`). Fechamento: `Quer ver o HefoClass na sua vidraçaria?` / `Chame no WhatsApp e marque uma demonstração.`
+- Kanban do capítulo 2 usa os nomes reais das colunas do sistema: `Aguardando compra`, `Em corte e montagem`, `Pronto para instalar`.
 
-- [ ] **Step 1: Escrever o teste que falha**
+- [ ] **Step 1: Instalar as dependências**
 
-`frontend/src/__tests__/semMarcaKm.test.ts` (Vitest, usa `node:fs` e `node:path`, sem render):
+Run: `cd frontend && npm install gsap @gsap/react three @react-three/fiber@^8 @react-three/drei@^9 && npm install -D @testing-library/react @types/three`
+Expected: instala sem conflito de `peerDependencies` com React 18.
 
-```ts
-const PROIBIDOS = [/KM Vidra/i, /\bKM\b/, /98810-?7367/, /71988107367/, /km_vidracaria/i, /kmvidracaria/i, /Salvador/];
-const ARQUIVOS = [
-  'index.html', 'public/manifest.json', 'public/llms.txt',
-  'src/config/site.ts', 'src/config/routeTitles.ts', 'src/App.tsx',
-  // + todo arquivo em src/pages/landing, src/components/landing, src/pages/legal (listar com fs.readdirSync)
-];
-it.each(ARQUIVOS)('%s não tem marca, telefone nem cidade da KM', (arq) => {
-  const texto = fs.readFileSync(path.resolve(__dirname, '../..', arq), 'utf8');
-  for (const re of PROIBIDOS) expect(texto).not.toMatch(re);
-});
-it('a pasta public/portfolio não existe mais', () => {
-  expect(fs.existsSync(path.resolve(__dirname, '../../public/portfolio'))).toBe(false);
-});
-it('SITE.name é o nome provisório', async () => {
-  const { SITE } = await import('../config/site');
-  expect(SITE.name).toBe('Sistema para Vidraçarias');
-  expect(SITE).not.toHaveProperty('whatsapp');
-  expect(SITE).not.toHaveProperty('phone');
-});
-it('rotas antigas /servicos e /contato redirecionam para /', () => {
-  const app = fs.readFileSync(path.resolve(__dirname, '../App.tsx'), 'utf8');
-  expect(app).toMatch(/path="\/servicos"\s+element={<Navigate to="\/" replace \/>}/);
-  expect(app).toMatch(/path="\/contato"\s+element={<Navigate to="\/" replace \/>}/);
-});
-```
+- [ ] **Step 2: Escrever os testes que falham**
 
-Observação: o domínio `xn--kmvidraaria-s9a` não casa com nenhum padrão acima (é de propósito: o endereço fica).
+`semMarcaKm.test.ts` (Vitest, `node:fs`, sem render): para `index.html`, `public/manifest.json`, `public/llms.txt`, `src/config/site.ts`, `src/config/routeTitles.ts`, `src/App.tsx` e todo arquivo de `src/pages/landing`, `src/components/landing` (recursivo) e `src/pages/legal`, nenhum casa com `[/KM Vidra/i, /\bKM\b/, /98810-?7367/, /71988107367/, /km_vidracaria/i, /kmvidracaria/i, /Salvador/]`; `public/portfolio` não existe; `App.tsx` casa com `/path="\/servicos"\s+element={<Navigate to="\/" replace \/>}/` e o mesmo para `/contato`. (O domínio `xn--kmvidraaria-s9a` não casa com nenhum padrão: o endereço fica.)
 
-- [ ] **Step 2: Rodar e ver falhar**
+`landing.test.tsx` (Testing Library, jsdom; `vi.mock('../GlassScene', () => ({ default: () => <div data-testid="cena-3d" /> }))`; `matchMedia` e `HTMLCanvasElement.prototype.getContext` simulados por teste):
+- `DemoButton aponta para o WhatsApp do HefoClass`: `href` = `https://wa.me/5571989211292?text=Ol%C3%A1!%20Quero%20uma%20demonstra%C3%A7%C3%A3o%20do%20HefoClass.`, `target` = `_blank`, `rel` contém `noopener`.
+- `mostra a abertura, os 4 capítulos e o fechamento`: `getByRole('heading', { level: 1 })` tem `Do orçamento à instalação, sem papel.`; cada `STORY_CHAPTERS[i].title` aparece; há pelo menos 2 links `Quero uma demonstração`; o link `Entrar` aponta para `/login`; há links para `/privacy` e `/terms`; o texto `HefoClass` aparece na navegação.
+- `com "menos movimento" não carrega o 3D`: `matchMedia` devolve `matches: true` para `prefers-reduced-motion` → `queryByTestId('cena-3d')` é nulo e `getByTestId('vidro-estatico')` existe; `StorySection` tem `data-modo="reduzido"`.
+- `sem WebGL não carrega o 3D`: `getContext` devolve `null` → mesmo resultado do caso anterior.
+- `com movimento e WebGL carrega o 3D`: `matches: false`, `getContext` devolve um objeto → `findByTestId('cena-3d')` existe; `StorySection` tem `data-modo="completo"`.
 
-Run: `cd frontend && npx vitest run src/__tests__/semMarcaKm.test.ts`
-Expected: FAIL (várias ocorrências de "KM Vidraçaria", "Salvador", telefone; `portfolio` existe).
+- [ ] **Step 3: Rodar e ver falhar**
 
-- [ ] **Step 3: Implementar**
+Run: `cd frontend && npx vitest run`
+Expected: FAIL nos dois arquivos novos (módulos inexistentes, marca da KM presente).
 
-- `site.ts`: `name: 'Sistema para Vidraçarias'`, `title: 'Sistema para Vidraçarias — orçamentos, produção e financeiro'`, `description: 'Sistema de gestão para vidraçarias: orçamentos, ordens de serviço, agenda, compras e financeiro num lugar só.'`, `keywords: 'sistema para vidraçaria, orçamento de vidraçaria, gestão de vidraçaria'`. Manter `domain`, `url`, `ogImage` (a imagem `og-image.png` atual já é neutra: "Vidraçaria OS"), `gaId`.
-- `LandingPage.tsx`: `SeoHead`, `LandingNavbar`, `<main>` com `HeroSection`, `LandingFooter`, `CookieConsent`. Nada mais.
-- `HeroSection.tsx`: título `SITE.name`, a frase de `SITE.description` e um botão "Entrar" (`<Link to="/login">`). Sem imagens de obra, sem WhatsApp.
-- `LandingNavbar.tsx`: nome `SITE.name` no lugar do monograma "KM" e um botão "Entrar". Sem links de Serviços, Orçamento ou Contato.
-- `LandingFooter.tsx`: `© <ano> SITE.name` e links para `/privacy` e `/terms`. Sem telefone, e-mail ou Instagram.
-- `App.tsx`: remover os imports preguiçosos de `ServicesPage` e `ContactPage`; as duas rotas viram `<Navigate to="/" replace />` (importar `Navigate` de `react-router-dom`).
-- `PrivacyPage.tsx` e `TermsPage.tsx`: trocar "KM Vidraçaria" por `SITE.name`; tirar a frase de serviços de vidraçaria em Salvador (Termos, seção de serviço) e trocar por "O sistema oferece ferramentas de gestão para vidraçarias: orçamentos, ordens de serviço, agenda, compras e financeiro."; trocar o foro de Salvador por "Estes Termos são regidos pelas leis brasileiras, em especial pela Lei nº 13.709/2018 (LGPD)."; tirar a linha `E-mail: ${SITE.email}` da Privacidade.
-- `index.html`: `<title>`, `description`, `keywords`, `author`, `og:*` e `twitter:*` com os textos do `site.ts`; remover o bloco JSON-LD `LocalBusiness` inteiro (ele descreve a loja da KM). Manter `og:url` e `og:image` no domínio atual.
-- `manifest.json`: `short_name: "Vidraçarias"`, `name: "Sistema para Vidraçarias"`, `description` igual à do `site.ts`.
-- `llms.txt`: 3 linhas: `# Sistema para Vidraçarias`, a descrição, `Site: https://xn--kmvidraaria-s9a.com.br`.
-- `routeTitles.ts`: tirar os padrões `/servicos` e `/contato`; fallback `SITE.name`.
+- [ ] **Step 4: Implementar**
 
-- [ ] **Step 4: Rodar os testes, o build e o lint de tipos**
+- Dados, hook e botão: `site.ts`, `storyChapters.ts`, `useMotionMode.ts`, `DemoButton.tsx` conforme Interfaces.
+- `LandingPage.tsx`: `SeoHead`, `LandingNavbar`, `<main>` com `HeroSection`, `StorySection`, `CtaSection`; `LandingFooter`; `CookieConsent`. Registrar `ScrollTrigger` com `gsap.registerPlugin` uma vez, aqui.
+- `HeroSection.tsx`: faixa escura (`bg-ink text-paper`), altura da tela. Modo completo: `<Suspense>` com `GlassScene` atrás do texto; entrada do texto com `useGSAP` (título palavra por palavra, `y` + `opacity`, `power3.out`, ~0,9 s, stagger 0,06). Modo reduzido: `<div data-testid="vidro-estatico">` com uma placa de vidro em CSS/SVG (gradiente + borda clara), sem animação.
+- `StorySection.tsx`: modo completo: seção fixada (`ScrollTrigger` `pin: true`, `scrub: 1`, `end: '+=' + (STORY_CHAPTERS.length * 100) + '%'`), uma timeline que troca capítulo a capítulo (texto sai/entra; visual do capítulo anima: no orçamento as linhas de medida se desenham via `strokeDashoffset` e o preço conta; no kanban o cartão da OS anda pelas 3 colunas; na agenda o cartão cai num dia e aparecem foto e assinatura; no financeiro as barras sobem). A timeline escreve o progresso geral no `progress` ref da `GlassScene`. `ScrollTrigger.matchMedia`/`gsap.matchMedia` para telas < 768 px: sem `pin`, cada capítulo anima ao entrar na tela. Modo reduzido: capítulos empilhados, visuais no estado final, sem `ScrollTrigger`. Atributo `data-modo` com o modo atual.
+- Visuais (`visuals/*.tsx`): HTML + SVG com dados de exemplo genéricos (sem nome de cliente real), usando as cores do tema. Cada um aceita `ref` para a timeline animar.
+- `CtaSection.tsx`: fechamento com a copy fixa e um `DemoButton`.
+- `LandingNavbar.tsx`: `HefoClass` (Fraunces), links âncora para os 4 capítulos (some no celular), `Entrar` (`/login`) e `DemoButton` compacto.
+- `LandingFooter.tsx`: `© <ano> HefoClass`, `WhatsApp (71) 98921-1292` (link `SITE.whatsappUrl`), `/privacy`, `/terms`.
+- `App.tsx`: `const LandingPage = lazy(...)` dentro de `<Suspense fallback={<PageLoading />}>` no `IndexRoute`, para quem está logado não baixar GSAP nem Three.js; rotas antigas com `Navigate`.
+- Páginas legais: `KM Vidraçaria` → `SITE.name`; a frase de serviços em Salvador vira `O HefoClass oferece ferramentas de gestão para vidraçarias: orçamentos, ordens de serviço, agenda, compras e financeiro.`; o foro de Salvador vira `Estes Termos são regidos pelas leis brasileiras, em especial pela Lei nº 13.709/2018 (LGPD).`; contato da Privacidade: `WhatsApp ${SITE.phoneDisplay}`.
+- `index.html`: `<title>`, `description`, `keywords`, `author`, `og:*`, `twitter:*` com os textos do `site.ts`; o JSON-LD `LocalBusiness` vira `SoftwareApplication` (`name: HefoClass`, `applicationCategory: BusinessApplication`, `operatingSystem: Web`, `url` do domínio atual). `manifest.json`: `short_name: "HefoClass"`, `name: "HefoClass — sistema para vidraçarias"`. `llms.txt`: nome, descrição, contato e site. `routeTitles.ts`: sem `/servicos` e `/contato`; fallback `SITE.name`.
+
+- [ ] **Step 5: Rodar os testes e o build**
 
 Run: `cd frontend && npx vitest run && npm run build`
-Expected: todos os testes PASS (2 arquivos); o build (`tsc -b && vite build`) termina sem erros e gera `dist/index.html`.
+Expected: os 3 arquivos de teste PASS; build sem erros.
 
-- [ ] **Step 5: Conferir a página de verdade**
+- [ ] **Step 6: Conferir que quem está logado não baixa o 3D**
 
-Run: `cd frontend && npx vite preview --port 4173` e abrir `http://localhost:4173/`, `/servicos`, `/privacy`.
-Expected: página inicial com "Sistema para Vidraçarias" e botão "Entrar" que leva a `/login`; `/servicos` cai na inicial; nenhuma menção à KM. Parar o preview depois.
+Run: `cd frontend && grep -l "WebGLRenderer" dist/assets/*.js` e `grep -l "WebGLRenderer" dist/assets/index-*.js`
+Expected: o primeiro acha só chunks separados; o segundo não acha nada (o pacote principal não tem Three.js).
 
-- [ ] **Step 6: Commit**
+- [ ] **Step 7: Conferir a página de verdade**
+
+Run: `cd frontend && npx vite preview --port 4173`. Com Playwright (já é dependência), tirar prints em 1440×900 e 390×844 de `/` no topo e em 4 pontos da rolagem, e um com `reducedMotion: 'reduce'`. Abrir `/servicos` (deve cair em `/`). Olhar os prints: texto legível sobre o 3D, nada cortado no celular, capítulos trocando, botão de demonstração visível no topo e no fim. Parar o preview.
+
+- [ ] **Step 8: Commit**
 
 ```bash
 git add -A frontend
-git commit -m "feat(site): página pública sem a marca da KM"
+git commit -m "feat(site): landing page do HefoClass no lugar do site da KM"
 ```
 
 ---
