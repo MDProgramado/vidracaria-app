@@ -27,8 +27,12 @@ import aiRoutes from './modules/ai/ai.routes';
 import { healthMetrics } from './modules/health/health.metrics';
 import { requestLogger } from './middleware/requestLogger';
 import { apiRateLimiter } from './middleware/rateLimit';
+import { parseTrustProxy } from './shared/clientIp';
 
 const app = express();
+
+// IP real do cliente atrás do nginx e do Docker (auditoria e rate limit).
+app.set('trust proxy', parseTrustProxy(env.TRUST_PROXY));
 
 // Middleware pipeline
 app.use(helmet({

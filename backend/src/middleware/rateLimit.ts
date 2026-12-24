@@ -4,6 +4,7 @@ import { redisClient } from '../config/redis';
 import { logger } from '../shared/logger';
 import { Request, Response, NextFunction } from 'express';
 import { env } from '../config/env';
+import { isLocalOrPrivateIp } from '../shared/clientIp';
 
 // Se for ambiente de testes, não aplica limites
 const isTest = env.NODE_ENV === 'test';
@@ -16,15 +17,13 @@ const whitelist = env.WHITELIST_IPS
 // Função auxiliar para ignorar limites baseada no ambiente ou no IP
 const skipHandler = (req: Request): boolean => {
   if (process.env.NODE_ENV === 'test' || isTest) return true;
-  let clientIp = req.ip || req.socket?.remoteAddress || '';
-  
-  // Normaliza IPv4 mapeado como IPv6
-  if (clientIp.startsWith('::ffff:')) {
-    clientIp = clientIp.replace('::ffff:', '');
-  }
-  
-  const isWhitelisted = whitelist.includes(clientIp) || clientIp === '127.0.0.1' || clientIp === '::1' || clientIp === 'localhost' || clientIp.startsWith('172.') || clientIp.startsWith('192.168.') || clientIp.startsWith('10.');
-  return isWhitelisted;
+  const rawIp = req.ip || req.socket?.remoteAddress || '';
+  const clientIp = rawIp.startsWith('::ffff:') ? rawIp.slice(7) : rawIp;
+
+  // Pedidos internos (healthcheck, rede do Docker) não contam.
+  // Depende do 'trust proxy' em app.ts: sem ele, todo pedido vindo do
+  // nginx parece interno e o limite nunca vale.
+  return whitelist.includes(clientIp) || isLocalOrPrivateIp(clientIp);
 };
 
 // Wrapper para ignorar completamente o rate limit em testes de carga
@@ -59,11 +58,12 @@ const createHandler = (windowMinutes: number) => {
 
 /**
  * Limiter Global da API
- * 100 requisições por 15 minutos por IP
+ * 1000 requisições por 15 minutos por IP. O sino consulta a cada 15 s
+ * (60 por aba) e várias pessoas da loja podem usar o mesmo IP.
  */
 export const apiRateLimiter = withTestBypass(rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: parseInt(env.RATE_LIMIT_API_MAX || '100', 10),
+  max: parseInt(env.RATE_LIMIT_API_MAX || '1000', 10),
   standardHeaders: true,
   legacyHeaders: false,
   skip: skipHandler,
@@ -73,11 +73,12 @@ export const apiRateLimiter = withTestBypass(rateLimit({
 
 /**
  * Limiter Login
- * 5 tentativas por 30 minutos por IP
+ * 5 tentativas erradas por 30 minutos por IP (login certo não conta)
  */
 export const loginRateLimiter = withTestBypass(rateLimit({
   windowMs: 30 * 60 * 1000,
   max: parseInt(env.RATE_LIMIT_LOGIN_MAX || '20', 10),
+  skipSuccessfulRequests: true,
   standardHeaders: true,
   legacyHeaders: false,
   skip: skipHandler,
