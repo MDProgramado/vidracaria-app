@@ -1,4 +1,6 @@
-// Service Worker for Web Push Notifications (Notebooks and Mobile Phones)
+// Tratamento de Web Push (notebooks e celulares).
+// Não é registrado sozinho: o service worker gerado pelo vite-plugin-pwa (sw.js)
+// carrega este arquivo via importScripts (ver vite.config.ts).
 
 self.addEventListener('push', function (event) {
   if (!event.data) return;

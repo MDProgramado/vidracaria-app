@@ -12,6 +12,9 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       workbox: {
+        // O sw.js gerado aqui substitui o de public/. O tratamento de push fica em
+        // public/push-sw.js e entra no service worker por importScripts.
+        importScripts: ['push-sw.js'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [
           /^\/sitemap\.xml$/,
