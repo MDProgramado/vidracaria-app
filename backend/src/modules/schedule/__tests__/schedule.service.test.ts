@@ -18,6 +18,7 @@ function makeChain(resolveValue: any, extraMethods: any = {}) {
   const p = Array.isArray(resolveValue) ? Promise.resolve(resolveValue) : Promise.resolve(resolveValue);
   const chain: any = {
     where: jest.fn().mockReturnThis(),
+    whereNull: jest.fn().mockReturnThis(),
     whereNot: jest.fn().mockReturnThis(),
     whereRaw: jest.fn().mockReturnThis(),
     orderBy: jest.fn().mockReturnThis(),

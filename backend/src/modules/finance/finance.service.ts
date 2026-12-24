@@ -133,7 +133,7 @@ export const financeService = {
     if (!order) throw new Error("Ordem de Serviço não encontrada");
 
     // Get sum of previous payments
-    const payments = await db('payments').where('order_id', order.id).sum('amount as total_paid').first();
+    const payments = await db('payments').where('order_id', order.id).whereNull('deleted_at').sum('amount as total_paid').first();
     const totalPaid = new Decimal(payments?.total_paid || 0);
     const totalPrice = new Decimal(order.total || 0);
     const balance = totalPrice.minus(totalPaid);
@@ -197,7 +197,7 @@ export const financeService = {
 
     if (!order) throw new Error("Ordem de serviço não encontrada");
 
-    const payments = await db('payments').where('order_id', orderId).sum('amount as total_paid').first();
+    const payments = await db('payments').where('order_id', orderId).whereNull('deleted_at').sum('amount as total_paid').first();
     const balance = new Decimal(order.total).minus(payments?.total_paid || 0);
 
     if (balance.lte(0)) {
@@ -245,6 +245,7 @@ export const financeService = {
       .join('work_orders', 'payments.order_id', 'work_orders.id')
       .join('budgets', 'work_orders.budget_id', 'budgets.id')
       .join('clients', 'budgets.client_id', 'clients.id')
+      .whereNull('payments.deleted_at')
       .whereNull('work_orders.deleted_at')
       .select(
         'payments.id as payment_id',
@@ -357,6 +358,7 @@ export const financeService = {
         .join('work_orders', 'payments.order_id', 'work_orders.id')
         .join('budgets', 'work_orders.budget_id', 'budgets.id')
         .join('clients', 'budgets.client_id', 'clients.id')
+        .whereNull('payments.deleted_at')
         .whereNull('work_orders.deleted_at')
         .select(
           db.raw("CAST('PAGAMENTO' AS TEXT) as type"),
@@ -485,6 +487,7 @@ export const financeService = {
     const endCurrentMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0, 23, 59, 59);
 
     const currentMonthPayments = await db('payments')
+      .whereNull('deleted_at')
       .where('paid_at', '>=', startCurrentMonth)
       .where('paid_at', '<=', endCurrentMonth)
       .sum('amount as total')
@@ -511,6 +514,7 @@ export const financeService = {
       const monthLabel = d.toLocaleDateString('pt-BR', { month: 'short', year: '2-digit' });
 
       const sumRes = await db('payments')
+        .whereNull('deleted_at')
         .where('paid_at', '>=', d)
         .where('paid_at', '<=', endD)
         .sum('amount as total')

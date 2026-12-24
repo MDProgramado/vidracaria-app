@@ -17,6 +17,7 @@ export const scheduleService = {
         'order_budgets.number as order_budget_number',
         db.raw('COALESCE(order_clients.name, budget_clients.name) as client_name')
       )
+      .whereNull('schedule_events.deleted_at')
       .orderBy('start_time', 'asc');
 
     if (filters.start) {
@@ -37,6 +38,7 @@ export const scheduleService = {
     if (!teamMemberIds || teamMemberIds.length === 0) return [];
 
     let query = db('schedule_events')
+      .whereNull('deleted_at')
       .where('start_time', '<', end)
       .where('end_time', '>', start)
       .whereRaw('team_member_ids && ?::uuid[]', [teamMemberIds]);

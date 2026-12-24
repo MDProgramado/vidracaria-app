@@ -716,12 +716,36 @@ private getProfile(parameters: Record<string, any>): string {
   }
 
   public async deleteBudget(id: string) {
-    const count = await db('budgets')
-      .where('id', id)
-      .whereNull('deleted_at')
-      .update({ deleted_at: new Date() });
+    const budget = await db('budgets').where('id', id).first();
+    if (!budget) {
+      throw Object.assign(new Error('Orçamento não encontrado.'), { statusCode: 404 });
+    }
+    if (budget.deleted_at) {
+      throw Object.assign(new Error('Este orçamento já foi excluído.'), { statusCode: 409 });
+    }
 
-    if (count === 0) throw new Error('Orçamento não encontrado ou já excluído.');
+    // Exclusão lógica em cascata: a OS gerada, os pagamentos e a agenda saem
+    // junto. Sem isso, a OS continuava no Financeiro e na Produção apontando
+    // para um orçamento excluído.
+    const now = new Date();
+    await db.transaction(async (trx) => {
+      const orderIds: string[] = await trx('work_orders')
+        .where('budget_id', id)
+        .whereNull('deleted_at')
+        .pluck('id');
+      const linkedTo = (qb: any) => {
+        qb.where('budget_id', id);
+        if (orderIds.length > 0) qb.orWhereIn('order_id', orderIds);
+      };
+
+      await trx('budgets').where('id', id).update({ deleted_at: now });
+      if (orderIds.length > 0) {
+        await trx('work_orders').whereIn('id', orderIds).update({ deleted_at: now });
+      }
+      await trx('payments').whereNull('deleted_at').where(linkedTo).update({ deleted_at: now });
+      await trx('schedule_events').whereNull('deleted_at').where(linkedTo).update({ deleted_at: now });
+    });
+
     return { success: true };
   }
 }

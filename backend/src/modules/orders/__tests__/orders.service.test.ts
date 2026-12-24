@@ -15,6 +15,7 @@ function makeCallableChain(resolveValue: any, extraMethods: any = {}) {
   const chain: any = jest.fn().mockImplementation(() => chain);
   Object.assign(chain, {
     where: jest.fn().mockReturnThis(),
+    whereNull: jest.fn().mockReturnThis(),
     whereIn: jest.fn().mockReturnThis(),
     join: jest.fn().mockReturnThis(),
     select: jest.fn().mockReturnThis(),

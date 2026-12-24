@@ -214,6 +214,7 @@ describe('FinanceService Unit Tests', () => {
       };
       const paymentsChain: any = {
         where: jest.fn().mockReturnThis(),
+        whereNull: jest.fn().mockReturnThis(),
         sum: jest.fn().mockReturnThis(),
         first: jest.fn().mockResolvedValue({ total_paid: '50' }),
       };
@@ -256,6 +257,7 @@ describe('FinanceService Unit Tests', () => {
       };
       const paymentsChain: any = {
         where: jest.fn().mockReturnThis(),
+        whereNull: jest.fn().mockReturnThis(),
         sum: jest.fn().mockReturnThis(),
         first: jest.fn().mockResolvedValue({ total_paid: '100' }),
       };
@@ -281,6 +283,7 @@ describe('FinanceService Unit Tests', () => {
       };
       const paymentsChain: any = {
         where: jest.fn().mockReturnThis(),
+        whereNull: jest.fn().mockReturnThis(),
         sum: jest.fn().mockReturnThis(),
         first: jest.fn().mockResolvedValue({ total_paid: '200' }),
       };

@@ -1,5 +1,6 @@
 import db from '../../../config/database';
 import { budgetService } from '../budgets.service';
+import { ordersService } from '../../orders/orders.service';
 
 describe('Budgets Service', () => {
   let clientId: string;
@@ -10,6 +11,8 @@ describe('Budgets Service', () => {
     await db.raw('CREATE SEQUENCE IF NOT EXISTS budget_number_seq START 100');
 
     await db('budget_items').del();
+    await db('schedule_events').del();
+    await db('payments').del();
     await db('work_orders').del();
     await db('budgets').del();
     await db('clients').del();
@@ -41,6 +44,8 @@ describe('Budgets Service', () => {
 
   afterAll(async () => {
     await db('budget_items').del();
+    await db('schedule_events').del();
+    await db('payments').del();
     await db('work_orders').del();
     await db('budgets').del();
     await db('clients').del();
@@ -96,5 +101,52 @@ describe('Budgets Service', () => {
     const updated = await budgetService.updateStatus(budgetId, { status: 'ENVIADO_AGUARDANDO_APROVACAO' as any });
     expect(updated).toBeDefined();
     expect(updated.status).toBe('ENVIADO_AGUARDANDO_APROVACAO');
+  });
+
+  describe('deleteBudget', () => {
+    it('exclui orçamento sem OS', async () => {
+      await budgetService.deleteBudget(budgetId);
+      const row = await db('budgets').where('id', budgetId).first();
+      expect(row.deleted_at).not.toBeNull();
+    });
+
+    it('leva junto a OS, os pagamentos e a agenda (exclusão lógica)', async () => {
+      await db('budgets').where('id', budgetId).update({ status: 'APROVADO_OS_GERADA' });
+      const [order] = await db('work_orders')
+        .insert({ budget_id: budgetId, number: 9101, status: 'AGUARDANDO_COMPRA' })
+        .returning('*');
+      await db('payments').insert([
+        { order_id: order.id, amount: 100, payment_type: 'ENTRADA', method: 'PIX' },
+        { budget_id: budgetId, amount: 50, payment_type: 'ENTRADA', method: 'DINHEIRO' },
+      ]);
+      const start = new Date(Date.now() + 86400000);
+      await db('schedule_events').insert({
+        order_id: order.id,
+        event_type: 'INSTALL',
+        start_time: start,
+        end_time: new Date(start.getTime() + 3600000),
+      });
+
+      await budgetService.deleteBudget(budgetId);
+
+      const os = await db('work_orders').where('id', order.id).first();
+      expect(os.deleted_at).not.toBeNull();
+      const livePayments = await db('payments').whereNull('deleted_at').where(q => q.where('order_id', order.id).orWhere('budget_id', budgetId));
+      expect(livePayments).toHaveLength(0);
+      const liveEvents = await db('schedule_events').whereNull('deleted_at').where('order_id', order.id);
+      expect(liveEvents).toHaveLength(0);
+
+      // Some da Produção (Kanban)
+      const orders = await ordersService.listOrders();
+      expect(orders.map((o: any) => o.id)).not.toContain(order.id);
+    });
+
+    it('responde 409 se já foi excluído e 404 se não existe', async () => {
+      await budgetService.deleteBudget(budgetId);
+      await expect(budgetService.deleteBudget(budgetId)).rejects.toMatchObject({ statusCode: 409 });
+      await expect(
+        budgetService.deleteBudget('00000000-0000-0000-0000-000000000000'),
+      ).rejects.toMatchObject({ statusCode: 404 });
+    });
   });
 });
