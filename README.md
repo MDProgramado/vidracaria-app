@@ -95,6 +95,7 @@ do sistema (quando a planilha não cobre o item).
 - **Gerenciamento de Estado:** Zustand
 - **Roteamento & Gráficos:** React Router DOM, Recharts
 - **Recursos Mobile:** PWA (Progressive Web App) offline/online, React Signature Canvas
+- **Landing page:** GSAP (ScrollTrigger) e Three.js (React Three Fiber), carregados só na página pública
 - **Testes:** Vitest + React Testing Library
 
 ### Backend
@@ -191,6 +192,13 @@ docker compose --profile tools run --rm migrate   # aplica migrations novas, se 
 docker compose up -d
 ```
 
+### Começar limpo (apagar dados de teste)
+Apaga clientes, orçamentos, OS, agenda, pagamentos, usuários, auditoria e arquivos enviados. Mantém a tabela de preços, os modelos de produto, os exemplos de orçamento e os parâmetros. Antes de apagar, o script mostra quantos registros tem cada tabela, faz um backup completo em `backups-manuais/` e pede para digitar `APAGAR`. No fim, cria um usuário ADMIN com o e-mail e a senha que você digitar.
+```bash
+bash scripts/limpar-dados-teste.sh
+docker compose restart backend
+```
+
 ### Executar Backup de Banco e Arquivos
 ```bash
 # Via script shell
@@ -223,7 +231,7 @@ O projeto possui **4 níveis de testes automatizados**, cobrindo desde unidades 
 
 ### 1. Testes Unitários e de Integração no Backend (Jest)
 
-Localizados em `backend/src/modules/**/__tests__/`, `backend/src/shared/__tests__/` e `backend/src/__tests__/integration/` (**65 suítes e 627 testes** unitários e de integração, rodados no [CI](.github/workflows/ci.yml) com Postgres e Redis).
+Localizados em `backend/src/modules/**/__tests__/`, `backend/src/shared/__tests__/` e `backend/src/__tests__/integration/` (**66 suítes e 631 testes** unitários e de integração, rodados no [CI](.github/workflows/ci.yml) com Postgres e Redis).
 
 Os testes de integração precisam de um Postgres e um Redis. Exemplo de variáveis:
 `DATABASE_URL` e `TEST_DATABASE_URL` apontando para um banco de teste, `REDIS_URL` e `JWT_SECRET`
@@ -321,7 +329,7 @@ npm run test:setup
 
 ### 2. Testes de Unidade no Frontend (Vitest)
 
-Localizados em `frontend/src/**/__tests__/`. Hoje há **1 arquivo com 1 teste** (`budgetStore`).
+Localizados em `frontend/src/**/__tests__/`. Hoje há **3 arquivos com 30 testes**: `budgetStore`, a landing page (botão de demonstração, capítulos, versão sem 3D) e a checagem de que o site público não tem mais a marca da KM.
 A cobertura do front-end ainda é pequena.
 
 #### Rodar testes do frontend:
