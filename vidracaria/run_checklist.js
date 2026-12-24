@@ -1,13 +1,16 @@
 const http = require('http');
 const https = require('https');
 
-const BASE_URL = 'http://localhost:3333';
-const FRONTEND_URL = 'http://localhost:80';
+const BASE_URL = process.env.BASE_URL || 'http://localhost:3333';
+const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:80';
 
 // Use a unique run ID to avoid conflicts across executions
 const RUN_ID = Date.now();
 const VISIT_DATE = new Date(RUN_ID + 7 * 24 * 60 * 60 * 1000); // +7 days from now
-const INSTALL_DATE = new Date(RUN_ID + 14 * 24 * 60 * 60 * 1000); // +14 days from now
+// A agenda recusa horário sobreposto para o mesmo técnico. Cada execução usa
+// um dia diferente (muda a cada minuto) para poder rodar o checklist de novo.
+const INSTALL_DAYS = 14 + (Math.floor(RUN_ID / 60000) % 3650);
+const INSTALL_DATE = new Date(RUN_ID + INSTALL_DAYS * 24 * 60 * 60 * 1000);
 const toISO = (d) => d.toISOString().replace('.000Z', 'Z');
 const VISIT_START = toISO(VISIT_DATE);
 const VISIT_END = toISO(new Date(VISIT_DATE.getTime() + 60 * 60 * 1000));
@@ -233,18 +236,21 @@ async function runChecklist() {
     results.push({ item: 7, name: 'Registrar medição real (POST /api/visits/:id/measure)', ok: false, error: e.message });
   }
 
-  // Item 8: Orçamento recalculado após medição (verificar novo total)
+  // Item 8: Medição com variação > 5% grava alerta de recálculo no orçamento.
+  // O sistema NÃO recalcula sozinho: o vendedor revisa o orçamento a partir do alerta.
+  const ITEM8 = 'Medição com variação > 5% gera alerta de recálculo';
   try {
     const res = await request(`${BASE_URL}/api/budgets/${budgetId}`, { headers: authHeaders });
 
-    const budgetData = Array.isArray(res.body) ? res.body[0] : res.body;
-    if (res.statusCode === 200 && budgetData && budgetData.id) {
-      results.push({ item: 8, name: 'Orçamento recalculado após medição', ok: true, detail: `Total recalculado: R$ ${budgetData.total}` });
+    const budgetData = res.body && res.body.budget ? res.body.budget : (Array.isArray(res.body) ? res.body[0] : res.body);
+    const obs = (budgetData && budgetData.obs) || '';
+    if (res.statusCode === 200 && obs.includes('[ALERTA DE MEDIÇÃO]')) {
+      results.push({ item: 8, name: ITEM8, ok: true, detail: `Total atual: R$ ${budgetData.total}` });
     } else {
-      results.push({ item: 8, name: 'Orçamento recalculado após medição', ok: false, error: `Status ${res.statusCode}: ${JSON.stringify(res.body)}` });
+      results.push({ item: 8, name: ITEM8, ok: false, error: `Status ${res.statusCode}, obs sem alerta: ${JSON.stringify(obs)}` });
     }
   } catch (e) {
-    results.push({ item: 8, name: 'Orçamento recalculado após medição', ok: false, error: e.message });
+    results.push({ item: 8, name: ITEM8, ok: false, error: e.message });
   }
 
   // Item 9: Aprovar orçamento e gerar OS (POST /api/budgets/:id/approve)

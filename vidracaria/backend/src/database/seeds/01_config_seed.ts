@@ -135,14 +135,14 @@ export async function seed(knex: Knex): Promise<void> {
   // Insert items for TP-001
   await knex("template_items").insert([
     { template_id: getTplId("Box de Correr 2 Folhas"), item_type: "ACESSORIO", product_id: getAcesId("Kit Box 2 Folhas"), quantity_type: "FIXO", quantity_value: 1 },
-    { template_id: getTplId("Box de Correr 2 Folhas"), item_type: "ACESSORIO", product_id: getAcesId("Puxador Cromado"), quantity_type: "POR_FOLHA", quantity_value: 2 },
+    { template_id: getTplId("Box de Correr 2 Folhas"), item_type: "ACESSORIO", product_id: getAcesId("Puxador Cromado"), quantity_type: "POR_FOLHA", quantity_value: 1 },
     { template_id: getTplId("Box de Correr 2 Folhas"), item_type: "MAO_DE_OBRA", product_id: getLaborId("Instalação de Box"), quantity_type: "METRO_QUADRADO", quantity_value: 1 }
   ]);
 
   // Insert items for TP-002
   await knex("template_items").insert([
     { template_id: getTplId("Box de Correr 4 Folhas"), item_type: "ACESSORIO", product_id: getAcesId("Kit Box 4 Folhas"), quantity_type: "FIXO", quantity_value: 1 },
-    { template_id: getTplId("Box de Correr 4 Folhas"), item_type: "ACESSORIO", product_id: getAcesId("Puxador Cromado"), quantity_type: "POR_FOLHA", quantity_value: 4 },
+    { template_id: getTplId("Box de Correr 4 Folhas"), item_type: "ACESSORIO", product_id: getAcesId("Puxador Cromado"), quantity_type: "POR_FOLHA", quantity_value: 1 },
     { template_id: getTplId("Box de Correr 4 Folhas"), item_type: "ACESSORIO", product_id: getAcesId("Perfil Inferior"), quantity_type: "FIXO", quantity_value: 1 },
     { template_id: getTplId("Box de Correr 4 Folhas"), item_type: "ACESSORIO", product_id: getAcesId("Perfil Superior"), quantity_type: "FIXO", quantity_value: 1 },
     { template_id: getTplId("Box de Correr 4 Folhas"), item_type: "ACESSORIO", product_id: getAcesId("Vedação Fina"), quantity_type: "METRO_LINEAR", quantity_value: 2 },

@@ -1,10 +1,15 @@
 ﻿/**
- * Base de preços de referência do mercado brasileiro de vidraçarias (2026).
+ * Base de preços de referência para Salvador/BA (SINAPI-BA out/2026 + mercado
+ * de Salvador out–nov/2026), da planilha "tabela_precos_vidracaria_salvador_BA".
  *
- * IMPORTANTE: estes são valores MÉDIOS de mercado e servem APENAS como ponto de
- * partida. São usados pelas sugestões de IA quando a tabela de preços do sistema
- * estiver vazia. O vidraceiro SEMPRE pode (e deve) ajustar os preços antes de
+ * IMPORTANTE: são valores de referência e servem APENAS como ponto de partida.
+ * São usados pelas sugestões de IA quando a tabela de preços do sistema não tem
+ * valor cadastrado. O vidraceiro SEMPRE pode (e deve) ajustar os preços antes de
  * enviar o orçamento ao cliente.
+ *
+ * Vidros: a planilha traz um único preço de venda por m² (min = max = media).
+ * Itens com faixa na planilha usam min/max da faixa e o meio como media.
+ * Itens sem referência na planilha mantêm o valor anterior (marcados "sem ref.").
  */
 
 export type PriceProfile = 'ECONOMICO' | 'PADRAO' | 'PREMIUM';
@@ -25,38 +30,49 @@ export interface MarketPrices {
   mao_de_obra: Record<string, ReferencePrice>;
 }
 
+const p = (v: number): ReferencePrice => ({ min: v, max: v, media: v });
+
 export const MARKET_PRICES: MarketPrices = {
-  // ── VIDROS (preço por m²) ──────────────────────────────────────────────
+  // ── VIDROS (venda Salvador, R$/m², só o vidro) ──────────────────────────
   vidros: {
-    'comum_4mm': { min: 80, max: 120, media: 100 },
-    'comum_6mm': { min: 120, max: 160, media: 140 },
-    'temperado_6mm': { min: 280, max: 350, media: 315 },
-    'temperado_8mm': { min: 350, max: 450, media: 400 },
-    'temperado_10mm': { min: 450, max: 550, media: 500 },
-    'laminado_10mm': { min: 500, max: 650, media: 575 },
-    'espelho_4mm': { min: 160, max: 220, media: 190 },
-    'duplo_insulado': { min: 500, max: 700, media: 600 },
+    'comum_3mm': p(110),
+    'comum_4mm': p(145),
+    'comum_6mm': p(200),
+    'comum_8mm': p(255),
+    'comum_10mm': p(310),
+    'temperado_4mm': p(210),
+    'temperado_6mm': p(250),
+    'temperado_8mm': p(315),
+    'temperado_10mm': p(385),
+    'temperado_12mm': p(480),
+    'laminado_8mm': p(455),
+    'laminado_10mm': { min: 500, max: 650, media: 575 }, // sem ref. na planilha
+    'aramado_6mm': p(560),
+    'espelho_4mm': p(360),
+    'espelho_6mm': p(470),
+    'duplo_insulado': { min: 500, max: 700, media: 600 }, // sem ref. na planilha
   },
 
-  // ── ACESSÓRIOS (preço por unidade, salvo indicação) ────────────────────
+  // ── ACESSÓRIOS (venda Salvador, por unidade salvo indicação) ────────────
   acessorios: {
-    'kit_box_2_folhas': { min: 280, max: 350, media: 315 },
-    'kit_box_4_folhas': { min: 390, max: 480, media: 435 },
-    'puxador_cromado': { min: 30, max: 45, media: 38 },
-    'perfil_inferior_box': { min: 80, max: 120, media: 100 },
-    'vedacao_fina_metro': { min: 6, max: 10, media: 8 }, // por metro
-    'roldana_box': { min: 20, max: 30, media: 25 },
-    'silicone_transparente': { min: 20, max: 30, media: 25 },
-    'parafuso_fixacao': { min: 1, max: 2, media: 1.5 },
+    'kit_box_2_folhas': p(275),
+    'kit_box_4_folhas': { min: 390, max: 480, media: 435 }, // sem ref. na planilha
+    'puxador_cromado': { min: 100, max: 190, media: 145 },
+    'perfil_inferior_box': { min: 80, max: 120, media: 100 }, // sem ref. na planilha
+    'vedacao_fina_metro': { min: 6, max: 11, media: 8.5 }, // por metro
+    'roldana_box': { min: 14, max: 25, media: 19.5 }, // por unidade (planilha: por par)
+    'silicone_transparente': p(34),
+    'parafuso_fixacao': { min: 1, max: 2, media: 1.5 }, // sem ref. na planilha
   },
 
   // ── MÃO DE OBRA ────────────────────────────────────────────────────────
   mao_de_obra: {
-    'instalacao_box_m2': { min: 100, max: 150, media: 125 }, // por m²
-    'instalacao_janela_m2': { min: 80, max: 120, media: 100 }, // por m²
-    'instalacao_porta_fixo': { min: 300, max: 400, media: 350 }, // fixo
-    'instalacao_espelho_fixo': { min: 80, max: 150, media: 115 }, // fixo
-    'visita_tecnica': { min: 50, max: 100, media: 75 }, // fixo
+    'instalacao_box_servico': { min: 300, max: 600, media: 440 }, // por serviço
+    'instalacao_box_m2': { min: 100, max: 150, media: 125 }, // por m² — sem ref. na planilha
+    'instalacao_janela_m2': p(45), // por m² (montagem de esquadria)
+    'instalacao_porta_fixo': { min: 300, max: 400, media: 350 }, // fixo — sem ref. na planilha
+    'instalacao_espelho_fixo': { min: 80, max: 150, media: 115 }, // fixo — sem ref. na planilha
+    'visita_tecnica': { min: 80, max: 180, media: 120 }, // fixo
   },
 };
 
@@ -130,6 +146,7 @@ function normalizeGlassKey(category: string, thickness: number): string | null {
   if (cat.includes('temperado') || cat.includes('templado')) return `temperado_${t}mm`;
   if (cat.includes('laminado')) return `laminado_${t}mm`;
   if (cat.includes('espelho')) return `espelho_${t}mm`;
+  if (cat.includes('aramado')) return `aramado_${t}mm`;
   if (cat.includes('insulado') || cat.includes('duplo') || cat.includes('termoacustico')) return 'duplo_insulado';
   return null;
 }
@@ -149,7 +166,8 @@ function normalizeAccessoryKey(name: string): string | null {
 
 function normalizeLaborKey(name: string): string | null {
   const n = name.toLowerCase();
-  if (n.includes('box')) return 'instalacao_box_m2';
+  // A IA devolve o preço da mão de obra como valor total do serviço.
+  if (n.includes('box')) return 'instalacao_box_servico';
   if (n.includes('janela')) return 'instalacao_janela_m2';
   if (n.includes('porta')) return 'instalacao_porta_fixo';
   if (n.includes('espelho')) return 'instalacao_espelho_fixo';

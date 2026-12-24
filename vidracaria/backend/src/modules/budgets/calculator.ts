@@ -21,17 +21,35 @@ export class Calculator {
     this.config = { ...defaultConfig, ...config };
   }
 
-  private roundToMultiple(value: number, multiple: number): number {
-    return Math.ceil(value / multiple) * multiple;
+  /**
+   * Arredonda uma medida em CM para cima, no múltiplo configurado (em CM).
+   * REG-002: "medidas lineares arredondadas para o múltiplo de 0,5 cm".
+   * Antes a medida era convertida para metros antes do arredondamento, e o
+   * múltiplo 0,5 virava 0,5 m (50 cm), inflando a área do orçamento.
+   */
+  private roundCmUp(value_cm: number): number {
+    const multiple = Number(this.config.ARREDONDAMENTO_CM);
+    if (!(multiple > 0)) return value_cm;
+    const steps = new Decimal(value_cm).div(multiple).toDecimalPlaces(9).ceil();
+    return steps.mul(multiple).toNumber();
+  }
+
+  /** Lados arredondados (REG-002), em metros. */
+  public roundedSidesM(width_cm: number, height_cm: number): { width: number; height: number } {
+    return {
+      width: new Decimal(this.roundCmUp(width_cm)).div(100).toNumber(),
+      height: new Decimal(this.roundCmUp(height_cm)).div(100).toNumber(),
+    };
   }
 
   public calculateM2(width_cm: number, height_cm: number): number {
-    const w_m = this.roundToMultiple(width_cm / 100, this.config.ARREDONDAMENTO_CM);
-    const h_m = this.roundToMultiple(height_cm / 100, this.config.ARREDONDAMENTO_CM);
-    
-    let m2 = w_m * h_m;
+    const { width: w_m, height: h_m } = this.roundedSidesM(width_cm, height_cm);
+
+    // Produto em Decimal: evita que ruído de ponto flutuante (ex.: 1.4300000000000002)
+    // some um centavo de m² no arredondamento para cima.
+    let m2 = new Decimal(w_m).mul(h_m).toNumber();
     const factor = Math.pow(10, this.config.ARREDONDAMENTO_M2_CASAS);
-    
+
     if (this.config.ARREDONDAMENTO_M2_TIPO === 'floor') {
       // ANTI-003: arredondamento para baixo bloqueado. Em dev logamos como warn, em prod/test como debug.
       if (env.NODE_ENV === 'development') {
@@ -42,11 +60,12 @@ export class Calculator {
       this.config.ARREDONDAMENTO_M2_TIPO = 'ceil';
     }
 
+    const scaled = new Decimal(m2).mul(factor).toDecimalPlaces(9);
     if (this.config.ARREDONDAMENTO_M2_TIPO === 'ceil') {
-      m2 = Math.ceil(m2 * factor) / factor;
+      m2 = scaled.ceil().div(factor).toNumber();
     } else {
       // round is allowed if the user knows what they are doing, but ceil is standard
-      m2 = Math.round(m2 * factor) / factor;
+      m2 = scaled.round().div(factor).toNumber();
     }
 
     return m2;

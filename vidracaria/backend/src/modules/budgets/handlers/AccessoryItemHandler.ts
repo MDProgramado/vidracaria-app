@@ -2,22 +2,44 @@
 import Decimal from "decimal.js";
 import { HandlerContext, CalculatedBudgetItem, ItemHandler } from "./types";
 
+/** Unidades vendidas por peça inteira: a quantidade é arredondada para cima. */
+const WHOLE_UNITS = new Set(['un', 'und', 'unid', 'unidade', 'pc', 'peca', 'peça', 'kit', 'par', 'cartucho']);
+
+/**
+ * Quantidade do acessório conforme a fórmula do template
+ * (TABELA DE TEMPLATES, seção 1.2):
+ * - FIXO: quantidade_valor (por peça)
+ * - METRO_LINEAR: (L + H) x quantidade_valor (por peça)
+ * - METRO_QUADRADO: (L x H) x quantidade_valor
+ * - POR_FOLHA: número de folhas x quantidade_valor (por peça)
+ */
+export function accessoryQuantity(tItem: any, context: HandlerContext, unit: string): number {
+  const value = Number(tItem.quantity_value) || 0;
+  const pieces = context.pieces || 1;
+
+  let qty: Decimal;
+  if (tItem.quantity_type === 'METRO_QUADRADO') qty = new Decimal(context.m2).mul(value);
+  else if (tItem.quantity_type === 'METRO_LINEAR') qty = new Decimal(context.sumSidesM).mul(value).mul(pieces);
+  else if (tItem.quantity_type === 'POR_FOLHA') qty = new Decimal(context.folhas || 1).mul(value).mul(pieces);
+  else qty = new Decimal(value).mul(pieces);
+
+  if (WHOLE_UNITS.has(String(unit || '').trim().toLowerCase())) {
+    return qty.toDecimalPlaces(6).ceil().toNumber();
+  }
+  return qty.toDecimalPlaces(2, Decimal.ROUND_UP).toNumber();
+}
+
 export class AccessoryItemHandler implements ItemHandler {
   public async process(tItem: any, context: HandlerContext): Promise<CalculatedBudgetItem | null> {
-    const { parsed, m2, linear, sortOrder, suggestedPrices } = context;
-
-    let qty = 1;
-    if (tItem.quantity_type === 'METRO_QUADRADO') qty = m2 * tItem.quantity_value;
-    else if (tItem.quantity_type === 'METRO_LINEAR') qty = linear * tItem.quantity_value;
-    else if (tItem.quantity_type === 'POR_FOLHA') qty = (parsed.width_cm ? 2 : 1) * tItem.quantity_value;
-    else if (tItem.quantity_type === 'FIXO') qty = tItem.quantity_value;
+    const { parsed, sortOrder, suggestedPrices } = context;
 
     const acc = await db('accessories').where('id', tItem.product_id).first();
     const itemName = acc?.name || tItem.product_name || 'Acessório do Modelo';
     const unit = acc?.unit || 'un';
+    const qty = accessoryQuantity(tItem, context, unit);
 
     // Prioridade: preço cadastrado no banco.
-    if (acc && acc.sell_price > 0) {
+    if (acc && Number(acc.sell_price) > 0) {
       const unitPrice = new Decimal(acc.sell_price);
       const itemTotal = unitPrice.mul(qty);
       return {
@@ -27,7 +49,7 @@ export class AccessoryItemHandler implements ItemHandler {
         quantity: qty,
         unit,
         unit_price: unitPrice.toNumber(),
-        total_price: itemTotal.toNumber(),
+        total_price: itemTotal.toDecimalPlaces(2).toNumber(),
         is_custom: false,
         sort_order: sortOrder
       };
@@ -45,7 +67,7 @@ export class AccessoryItemHandler implements ItemHandler {
         quantity: qty,
         unit,
         unit_price: suggestedPrice.toNumber(),
-        total_price: itemTotal.toNumber(),
+        total_price: itemTotal.toDecimalPlaces(2).toNumber(),
         is_custom: false,
         sort_order: sortOrder,
         ai_suggested: true,

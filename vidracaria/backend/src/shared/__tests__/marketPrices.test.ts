@@ -68,7 +68,7 @@ describe('Market Prices', () => {
     it('should apply premium profile factor', () => {
       const ref = getGlassReferencePrice('temperado', 8, 'PREMIUM');
       expect(ref).not.toBeNull();
-      expect(ref!.media).toBeCloseTo(400 * 1.2, 2);
+      expect(ref!.media).toBeCloseTo(MARKET_PRICES.vidros['temperado_8mm'].media * 1.2, 2);
     });
   });
 });

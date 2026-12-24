@@ -1,7 +1,17 @@
 ﻿export interface HandlerContext {
   parsed: any;
+  /** Área total do orçamento (m² de uma peça x quantidade de peças). */
   m2: number;
+  /** Perímetro total, 2 x (L + H) x peças (informativo). */
   linear: number;
+  /** Largura (L) arredondada de UMA peça, em metros. */
+  widthM: number;
+  /** L + H arredondados de UMA peça, em metros (base do METRO_LINEAR). */
+  sumSidesM: number;
+  /** Número de folhas do produto (POR_FOLHA = folhas x valor). */
+  folhas: number;
+  /** Quantidade de peças iguais pedidas no texto (ex.: "2 janelas"). */
+  pieces: number;
   text: string;
   sortOrder: number;
   /** Precos sugeridos pela IA, usados quando a tabela de precos do banco nao possui valor cadastrado. */

@@ -18,6 +18,10 @@ describe('RAG Service', () => {
     // banco de testes e alguma execução abortada pode deixar linhas para trás).
     await db('ai_learning_logs').del();
     await db('budget_items').del();
+    // Ordens de serviço de outras suítes prendem os orçamentos (FK restrict).
+    // Pagamentos prendem as ordens. Apaga nessa ordem.
+    await db('payments').whereNotNull('order_id').del();
+    await db('work_orders').del();
     await db('budgets').del();
     await db('template_items').del();
     await db('product_templates').del();

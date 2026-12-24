@@ -1,6 +1,9 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 
 const API_BASE = 'http://localhost:3001';
+
+// Telefone é único por cliente ativo: usa um sufixo por execução para poder rodar de novo.
+const RUN = String(Date.now()).slice(-7);
 
 test.describe('Health & Infrastructure', () => {
   test('GET /health returns 200 with status ok', async ({ request }) => {
@@ -11,23 +14,22 @@ test.describe('Health & Infrastructure', () => {
     expect(body.status).toBe('ok');
   });
 
-  test('GET /health/database checks PostgreSQL connection', async ({ request }) => {
-    const res = await request.get(`${API_BASE}/health/database`);
-    expect([200, 503]).toContain(res.status());
+  test('GET /health reports PostgreSQL connection', async ({ request }) => {
+    const res = await request.get(`${API_BASE}/health`);
     const body = await res.json();
-    expect(body).toHaveProperty('status');
+    expect(body.checks.database.status).toBe('ok');
   });
 
-  test('GET /health/redis checks Redis connection', async ({ request }) => {
-    const res = await request.get(`${API_BASE}/health/redis`);
-    expect([200, 503]).toContain(res.status());
+  test('GET /health reports Redis connection', async ({ request }) => {
+    const res = await request.get(`${API_BASE}/health`);
     const body = await res.json();
-    expect(body).toHaveProperty('status');
+    expect(body.checks.redis.status).toBe('ok');
   });
 
-  test('GET /api returns API information', async ({ request }) => {
-    const res = await request.get(`${API_BASE}/api`);
-    expect(res.status()).toBe(200);
+  test('Unknown /api route without token returns 401', async ({ request }) => {
+    // Não existe rota pública de "informações da API"; nada sob /api vaza sem login.
+    const res = await request.get(`${API_BASE}/api/rota-que-nao-existe`);
+    expect(res.status()).toBe(401);
   });
 });
 
@@ -47,25 +49,24 @@ test.describe('Authentication Flow', () => {
     });
     expect(res.status()).toBe(200);
     const body = await res.json();
-    expect(body).toHaveProperty('token');
+    expect(body).toHaveProperty('accessToken');
     expect(body).toHaveProperty('user');
-    authToken = body.token;
+    authToken = body.accessToken;
   });
 
   test('GET /api/auth/me returns current user with valid token', async ({ request }) => {
     const loginRes = await request.post(`${API_BASE}/api/auth/login`, {
       data: { email: 'admin@vidracaria.com', password: 'admin123' },
     });
-    const { token } = await loginRes.json();
+    const { accessToken: token } = await loginRes.json();
 
     const res = await request.get(`${API_BASE}/api/auth/me`, {
       headers: { Authorization: `Bearer ${token}` },
     });
     expect(res.status()).toBe(200);
     const body = await res.json();
-    expect(body).toHaveProperty('id');
-    expect(body).toHaveProperty('email');
-    expect(body.email).toBe('admin@vidracaria.com');
+    expect(body.user).toHaveProperty('id');
+    expect(body.user.email).toBe('admin@vidracaria.com');
   });
 
   test('GET /api/auth/me fails without token', async ({ request }) => {
@@ -77,7 +78,7 @@ test.describe('Authentication Flow', () => {
     const loginRes = await request.post(`${API_BASE}/api/auth/login`, {
       data: { email: 'admin@vidracaria.com', password: 'admin123' },
     });
-    const { token } = await loginRes.json();
+    const { accessToken: token } = await loginRes.json();
 
     const res = await request.post(`${API_BASE}/api/auth/logout`, {
       headers: { Authorization: `Bearer ${token}` },
@@ -91,10 +92,10 @@ test.describe('RBAC Authorization', () => {
 
   test.beforeAll(async ({ request }) => {
     const res = await request.post(`${API_BASE}/api/auth/login`, {
-      data: { email: 'admin@vidracaria.com', password: 'admin123' });
+      data: { email: 'admin@vidracaria.com', password: 'admin123' },
     });
     const body = await res.json();
-    adminToken = body.token;
+    adminToken = body.accessToken;
   });
 
   test('Admin can access /api/users', async ({ request }) => {
@@ -125,10 +126,10 @@ test.describe('Client CRUD Operations', () => {
 
   test.beforeAll(async ({ request }) => {
     const res = await request.post(`${API_BASE}/api/auth/login`, {
-      data: { email: 'admin@vidracaria.com', password: 'admin123' });
+      data: { email: 'admin@vidracaria.com', password: 'admin123' },
     });
     const body = await res.json();
-    authToken = body.token;
+    authToken = body.accessToken;
   });
 
   test('POST /api/clients creates a PF client', async ({ request }) => {
@@ -137,7 +138,8 @@ test.describe('Client CRUD Operations', () => {
       data: {
         name: 'João da Silva E2E',
         type: 'PF',
-        phone: '11999998888',
+        privacy_accepted: true,
+        phone: `1199${RUN}`,
         email: 'joao.e2e@test.com',
         cpf: '12345678901',
       },
@@ -193,9 +195,9 @@ test.describe('Budget Flow', () => {
 
   test.beforeAll(async ({ request }) => {
     const loginRes = await request.post(`${API_BASE}/api/auth/login`, {
-      data: { email: 'admin@vidracaria.com', password: 'admin123' });
+      data: { email: 'admin@vidracaria.com', password: 'admin123' },
     });
-    const { token } = await loginRes.json();
+    const { accessToken: token } = await loginRes.json();
     authToken = token;
 
     const clientRes = await request.post(`${API_BASE}/api/clients`, {
@@ -203,32 +205,28 @@ test.describe('Budget Flow', () => {
       data: {
         name: 'Cliente Budget E2E',
         type: 'PF',
-        phone: '11888887777',
+        privacy_accepted: true,
+        phone: `1188${RUN}`,
       },
     });
     const client = await clientRes.json();
     clientId = client.id;
   });
 
-  test('POST /api/budgets creates a budget', async ({ request }) => {
-    const res = await request.post(`${API_BASE}/api/budgets`, {
+  test('POST /api/budgets/parse creates a budget from text', async ({ request }) => {
+    // O sistema cria o orçamento a partir do texto (mesmo fluxo da tela).
+    const res = await request.post(`${API_BASE}/api/budgets/parse`, {
       headers: { Authorization: `Bearer ${authToken}` },
       data: {
         client_id: clientId,
-        description: 'Orçamento E2E - Box de vidro',
-        items: [
-          {
-            description: 'Box de vidro 8mm',
-            quantity: 1,
-            unit_price: 2500,
-          },
-        ],
+        text: 'Box frontal 2 folhas temperado incolor 8mm 120x190',
       },
     });
     expect([200, 201]).toContain(res.status());
     const body = await res.json();
-    expect(body).toHaveProperty('id');
-    budgetId = body.id;
+    expect(body.budget).toHaveProperty('id');
+    expect(body.items.length).toBeGreaterThan(0);
+    budgetId = body.budget.id;
   });
 
   test('GET /api/budgets lists budgets', async ({ request }) => {
@@ -265,10 +263,10 @@ test.describe('Dashboard & Analytics', () => {
 
   test.beforeAll(async ({ request }) => {
     const res = await request.post(`${API_BASE}/api/auth/login`, {
-      data: { email: 'admin@vidracaria.com', password: 'admin123' });
+      data: { email: 'admin@vidracaria.com', password: 'admin123' },
     });
     const body = await res.json();
-    authToken = body.token;
+    authToken = body.accessToken;
   });
 
   test('GET /api/dashboard/summary returns KPIs', async ({ request }) => {
@@ -291,10 +289,10 @@ test.describe('Configuration Module', () => {
 
   test.beforeAll(async ({ request }) => {
     const res = await request.post(`${API_BASE}/api/auth/login`, {
-      data: { email: 'admin@vidracaria.com', password: 'admin123' });
+      data: { email: 'admin@vidracaria.com', password: 'admin123' },
     });
     const body = await res.json();
-    authToken = body.token;
+    authToken = body.accessToken;
   });
 
   test('GET /api/config/glass-prices lists glass prices', async ({ request }) => {
@@ -328,31 +326,38 @@ test.describe('Configuration Module', () => {
 
 test.describe('Security Tests', () => {
   test('SQL injection attempt is blocked', async ({ request }) => {
-    const res = await request.get(`${API_BASE}/api/clients?search=1%27%20OR%201%3D1%20--`, {
-      headers: { Authorization: `Bearer DUMMY_TOKEN_FOR_TESTS` },
+    const loginRes = await request.post(`${API_BASE}/api/auth/login`, {
+      data: { email: 'admin@vidracaria.com', password: 'admin123' },
     });
-    expect([200, 400, 401]).toContain(res.status());
+    const { accessToken: token } = await loginRes.json();
+    const res = await request.get(`${API_BASE}/api/clients?search=1%27%20OR%201%3D1%20--`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    // A busca é parametrizada: responde normal (ou recusa), nunca erro 500.
+    expect([200, 400]).toContain(res.status());
   });
 
-  test('DUMMY_TOKEN_FOR_TESTS works (should be disabled in prod)', async ({ request }) => {
+  test('DUMMY_TOKEN_FOR_TESTS is rejected outside NODE_ENV=test', async ({ request }) => {
+    // O servidor do E2E roda em development/production: o token de teste não pode dar acesso.
     const res = await request.get(`${API_BASE}/api/users`, {
       headers: { Authorization: 'Bearer DUMMY_TOKEN_FOR_TESTS' },
     });
-    expect(res.status()).toBe(200);
+    expect(res.status()).toBe(401);
   });
 
   test('XSS attempt in client name is handled', async ({ request }) => {
     const loginRes = await request.post(`${API_BASE}/api/auth/login`, {
-      data: { email: 'admin@vidracaria.com', password: 'admin123' });
+      data: { email: 'admin@vidracaria.com', password: 'admin123' },
     });
-    const { token } = await loginRes.json();
+    const { accessToken: token } = await loginRes.json();
 
     const res = await request.post(`${API_BASE}/api/clients`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {
         name: '<script>alert("xss")</script>',
         type: 'PF',
-        phone: '11777776666',
+        privacy_accepted: true,
+        phone: `1177${RUN}`,
       },
     });
     expect([200, 201, 400]).toContain(res.status());
@@ -384,6 +389,14 @@ test.describe('Security Tests', () => {
   });
 });
 
+async function loginUI(page: Page) {
+  await page.goto('/login');
+  await page.fill('input[type="email"], input[name="email"]', 'admin@vidracaria.com');
+  await page.fill('input[type="password"]', 'admin123');
+  await page.click('button[type="submit"]');
+  await expect(page.getByText('Visão Geral')).toBeVisible({ timeout: 15000 });
+}
+
 test.describe('Frontend Pages', () => {
   test('Landing page loads', async ({ page }) => {
     await page.goto('/');
@@ -397,83 +410,45 @@ test.describe('Frontend Pages', () => {
   });
 
   test('Login redirects to dashboard on success', async ({ page }) => {
-    await page.goto('/login');
-    await page.fill('input[type="email"], input[name="email"]', 'admin@vidracaria.com');
-    await page.fill('input[type="password"]', 'admin123');
-    await page.click('button[type="submit"]');
-    await page.waitForURL('**/dashboard**', { timeout: 10000 });
-    expect(page.url()).toContain('dashboard');
+    await loginUI(page);
+    expect(new URL(page.url()).pathname).toBe('/');
   });
 
   test('Protected pages redirect to login when unauthenticated', async ({ page }) => {
     await page.goto('/clients');
-    await page.waitForTimeout(2000);
+    await page.waitForURL('**/login**', { timeout: 10000 });
     expect(page.url()).toContain('login');
   });
 
-  test('Dashboard shows KPIs after login', async ({ page }) => {
-    await page.goto('/login');
-    await page.fill('input[type="email"], input[name="email"]', 'admin@vidracaria.com');
-    await page.fill('input[type="password"]', 'admin123');
-    await page.click('button[type="submit"]');
-    await page.waitForURL('**/dashboard**', { timeout: 10000 });
-    await page.waitForTimeout(3000);
-    const content = await page.content();
-    expect(content.length).toBeGreaterThan(100);
-  });
+  // Abre cada tela interna logado e falha se houver erro de JavaScript,
+  // resposta 5xx da API ou a tela de erro do sistema.
+  const INTERNAL_PAGES = [
+    '/clients', '/budgets', '/budgets/new', '/kanban', '/purchases', '/schedule', '/team',
+    '/finance', '/fiscal/invoices', '/users', '/dashboard/pricing',
+    '/config/glass-prices', '/config/accessories', '/config/labor', '/config/templates',
+    '/config/company', '/config/backup', '/config/audit', '/config/health',
+    '/config/ai-performance', '/config/reference-photos', '/admin/gdpr',
+  ];
 
-  test('Clients page loads after auth', async ({ page }) => {
-    await page.goto('/login');
-    await page.fill('input[type="email"], input[name="email"]', 'admin@vidracaria.com');
-    await page.fill('input[type="password"]', 'admin123');
-    await page.click('button[type="submit"]');
-    await page.waitForURL('**/dashboard**', { timeout: 10000 });
-    await page.goto('/clients');
-    await page.waitForTimeout(3000);
-    expect(page.url()).toContain('clients');
-  });
-
-  test('Budgets page loads after auth', async ({ page }) => {
-    await page.goto('/login');
-    await page.fill('input[type="email"], input[name="email"]', 'admin@vidracaria.com');
-    await page.fill('input[type="password"]', 'admin123');
-    await page.click('button[type="submit"]');
-    await page.waitForURL('**/dashboard**', { timeout: 10000 });
-    await page.goto('/budgets');
-    await page.waitForTimeout(3000);
-    expect(page.url()).toContain('budgets');
-  });
-
-  test('Kanban page loads after auth', async ({ page }) => {
-    await page.goto('/login');
-    await page.fill('input[type="email"], input[name="email"]', 'admin@vidracaria.com');
-    await page.fill('input[type="password"]', 'admin123');
-    await page.click('button[type="submit"]');
-    await page.waitForURL('**/dashboard**', { timeout: 10000 });
-    await page.goto('/kanban');
-    await page.waitForTimeout(3000);
-    expect(page.url()).toContain('kanban');
-  });
-
-  test('Finance page loads after auth', async ({ page }) => {
-    await page.goto('/login');
-    await page.fill('input[type="email"], input[name="email"]', 'admin@vidracaria.com');
-    await page.fill('input[type="password"]', 'admin123');
-    await page.click('button[type="submit"]');
-    await page.waitForURL('**/dashboard**', { timeout: 10000 });
-    await page.goto('/finance');
-    await page.waitForTimeout(3000);
-    expect(page.url()).toContain('finance');
+  test('All internal pages load without JS errors or API 5xx', async ({ page }) => {
+    test.setTimeout(180000);
+    const problems: string[] = [];
+    page.on('pageerror', (e) => problems.push(`${page.url()} JS: ${e.message}`));
+    page.on('response', (r) => {
+      if (r.url().includes('/api/') && r.status() >= 500) problems.push(`${page.url()} API ${r.status()} ${r.url()}`);
+    });
+    await loginUI(page);
+    for (const path of INTERNAL_PAGES) {
+      await page.goto(path);
+      await page.waitForLoadState('networkidle');
+      expect(page.url(), `${path} não deve voltar ao login`).not.toContain('/login');
+      await expect(page.getByText('Página não encontrada')).toHaveCount(0);
+    }
+    expect(problems).toEqual([]);
   });
 
   test('404 page shows for unknown routes', async ({ page }) => {
-    await page.goto('/login');
-    await page.fill('input[type="email"], input[name="email"]', 'admin@vidracaria.com');
-    await page.fill('input[type="password"]', 'admin123');
-    await page.click('button[type="submit"]');
-    await page.waitForURL('**/dashboard**', { timeout: 10000 });
     await page.goto('/nonexistent-page-xyz');
-    await page.waitForTimeout(2000);
-    expect(page.url()).toContain('nonexistent');
+    await expect(page.getByText('Página não encontrada')).toBeVisible();
   });
 });

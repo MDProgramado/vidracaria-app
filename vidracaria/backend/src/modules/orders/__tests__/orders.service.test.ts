@@ -201,6 +201,46 @@ describe('OrdersService Unit Tests', () => {
       const res = await ordersService.generatePurchaseListFromBudget(UUID1);
       expect(res).toBeDefined();
     });
+
+    it('keeps glass colors apart and rounds the 10% loss margin', async () => {
+      const order = { id: UUID1, budget_id: 'b-1' };
+      const pList = { id: 'pl-1', order_id: UUID1 };
+      const budgetItems = [
+        { id: 'bi-1', item_type: 'VIDRO', product_id: 'g-fume', quantity: 4 },
+        { id: 'bi-2', item_type: 'VIDRO', product_id: 'g-incolor', quantity: 2.28 },
+        { id: 'bi-3', item_type: 'VIDRO', product_id: 'g-incolor', quantity: 1.5 },
+      ];
+      const glasses: Record<string, any> = {
+        'g-fume': { id: 'g-fume', name: 'Temperado Fumê 8mm', category: 'Temperado', thickness_mm: 8 },
+        'g-incolor': { id: 'g-incolor', name: 'Temperado Incolor 8mm', category: 'Temperado', thickness_mm: 8 },
+      };
+      const insert = jest.fn().mockResolvedValue(1);
+
+      const trxChain = jest.fn().mockImplementation((table: string) => {
+        if (table === 'work_orders') return makeCallableChain(order, { first: jest.fn().mockResolvedValue(order) });
+        if (table === 'purchase_lists') return makeCallableChain(pList, { first: jest.fn().mockResolvedValue(pList) });
+        if (table === 'budget_items') return makeCallableChain(budgetItems);
+        if (table === 'glass_prices') {
+          let id = '';
+          return makeCallableChain(null, {
+            where: jest.fn().mockImplementation(function (this: any, _col: string, value: string) { id = value; return this; }),
+            first: jest.fn().mockImplementation(async () => glasses[id]),
+          });
+        }
+        if (table === 'purchase_items') return makeCallableChain([], { del: jest.fn().mockResolvedValue(1), insert });
+        return makeCallableChain([]);
+      });
+      (db as any).transaction = jest.fn().mockImplementation(async (cb) => cb(trxChain));
+
+      await ordersService.generatePurchaseListFromBudget(UUID1);
+
+      const rows = insert.mock.calls[0][0];
+      expect(rows).toHaveLength(2);
+      const fume = rows.find((r: any) => r.product_name.includes('Fumê'));
+      const incolor = rows.find((r: any) => r.product_name.includes('Incolor'));
+      expect(fume.quantity).toBe(4.4);
+      expect(incolor.quantity).toBe(4.16); // (2,28 + 1,5) x 1,10 = 4,158
+    });
   });
 
   describe('addPurchaseItem', () => {
