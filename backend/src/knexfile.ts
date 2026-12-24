@@ -1,11 +1,12 @@
 import type { Knex } from "knex";
 import dotenv from "dotenv";
 import path from "path";
+import { maskDatabaseUrl } from "./shared/maskDatabaseUrl";
 
 // Carrega o .env da raiz do backend (um nível acima de src/)
 dotenv.config({ path: path.resolve(__dirname, "../.env") });
 
-console.log("DATABASE_URL usada pelo Knex:", process.env.DATABASE_URL);
+console.log("DATABASE_URL usada pelo Knex:", maskDatabaseUrl(process.env.DATABASE_URL));
 
 const isSqliteDev = process.env.DATABASE_URL?.startsWith("sqlite");
 
