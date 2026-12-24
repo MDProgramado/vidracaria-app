@@ -218,7 +218,7 @@ O projeto possui **4 níveis de testes automatizados**, cobrindo desde unidades 
 
 ### 1. Testes Unitários e de Integração no Backend (Jest)
 
-Localizados em `backend/src/modules/**/__tests__/`, `backend/src/shared/__tests__/` e `backend/src/__tests__/integration/` (**61 suítes e 595 testes** unitários e de integração, rodados no [CI](.github/workflows/ci.yml) com Postgres e Redis).
+Localizados em `backend/src/modules/**/__tests__/`, `backend/src/shared/__tests__/` e `backend/src/__tests__/integration/` (**62 suítes e 600 testes** unitários e de integração, rodados no [CI](.github/workflows/ci.yml) com Postgres e Redis).
 
 Os testes de integração precisam de um Postgres e um Redis. Exemplo de variáveis:
 `DATABASE_URL` e `TEST_DATABASE_URL` apontando para um banco de teste, `REDIS_URL` e `JWT_SECRET`
@@ -344,11 +344,20 @@ npx vitest run src/stores/__tests__/budgetStore.test.ts
 O projeto inclui um script automatizado (`run_checklist.js`) na raiz que executa **20 validações funcionais completas** encadeadas diretamente contra os endpoints da API HTTP.
 
 #### Como executar a suíte E2E:
-1. Certifique-se de que a aplicação está em execução (via Docker `docker compose up` ou localmente com a API ativa na porta `3333` ou `3000`).
+1. Certifique-se de que a aplicação está em execução (via Docker `docker compose up` ou localmente).
 2. Na raiz do projeto (`vidracaria/`), execute:
 ```bash
 node run_checklist.js
+# outra porta: BASE_URL=http://localhost:3000 FRONTEND_URL=http://localhost:5173 node run_checklist.js
 ```
+O padrão é API em `http://localhost:3333` e frontend em `http://localhost:80` (Docker).
+
+Também há um spec do Playwright em `e2e-tests/` (40 testes de API e de tela). Ele espera frontend e `/api` na mesma origem, em `http://localhost:3001`, com o banco populado pelos seeds:
+```bash
+npx playwright install --only-shell chromium
+npx playwright test
+```
+Um dos testes abre 22 telas internas logado e falha se aparecer erro de JavaScript, resposta 5xx da API ou a tela 404.
 
 #### Etapas validadas pelo script (`20/20`):
 
@@ -359,7 +368,7 @@ node run_checklist.js
 5. **Geração de PDF do Orçamento (`GET /api/budgets/:id/pdf`):** Valida a emissão do documento PDF do orçamento.
 6. **Agendamento de Visita Técnica (`POST /api/visits/schedule`):** Cria agendamento na agenda visual.
 7. **Registro de Medição Real (`POST /api/visits/:id/measure`):** Registra alterações de dimensão colhidas pelo técnico no local.
-8. **Recálculo Automático do Orçamento:** Atualiza o preço final com base no recálculo comercial de M².
+8. **Alerta de Recálculo:** Se a medição real muda a área em mais de 5%, o orçamento recebe um alerta de "Recálculo necessário" nas observações. O sistema não recalcula sozinho: o vendedor revisa o orçamento.
 9. **Aprovação do Orçamento & Geração de OS (`POST /api/budgets/:id/approve`):** Converte orçamento em Ordem de Serviço imutável.
 10. **Exibição no Kanban (`GET /api/orders/kanban`):** Verifica inserção da OS na coluna de produção.
 11. **Geração de Lista de Compras (`POST /api/orders/:id/purchase-list`):** Consolida vidros, alumínios e ferragens.
