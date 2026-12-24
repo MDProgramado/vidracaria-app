@@ -1,3 +1,4 @@
+import Decimal from 'decimal.js';
 import db from '../../config/database';
 import { CreateOrderSchema, UpdateOrderStatusSchema, AddPurchaseItemSchema } from './orders.schema';
 import { notificationsService } from '../notifications/notifications.service';
@@ -219,12 +220,14 @@ export const ordersService = {
           // Busca vidro base para pegar categoria e espessura
           const glassDef = await trx('glass_prices').where('id', bItem.product_id).first();
           if (glassDef) {
-            const key = `${glassDef.category}_${glassDef.thickness_mm}`;
+            // Agrupa por vidro cadastrado (não só categoria + espessura):
+            // Fumê e Incolor 8mm são compras diferentes no fornecedor.
+            const key = glassDef.id;
             if (!glassMap.has(key)) {
-              glassMap.set(key, { 
+              glassMap.set(key, {
                 product_type: 'VIDRO',
-                product_name: `Vidro ${glassDef.category} ${glassDef.thickness_mm}mm`,
-                quantity: 0,
+                product_name: `Vidro ${glassDef.name || `${glassDef.category} ${glassDef.thickness_mm}mm`}`,
+                quantity: new Decimal(0),
                 unit: 'm²',
                 is_glass: true,
                 glass_thickness: glassDef.thickness_mm,
@@ -233,7 +236,7 @@ export const ordersService = {
             }
             // ANTI-007: Aplicar margem de perda de 10%
             const current = glassMap.get(key);
-            current.quantity += (Number(bItem.quantity) * 1.10);
+            current.quantity = current.quantity.plus(new Decimal(bItem.quantity).times('1.10'));
           }
         } else if (bItem.item_type === 'ACESSORIO') {
           const key = bItem.product_id;
@@ -252,7 +255,11 @@ export const ordersService = {
       }
 
       const inserts = [
-        ...Array.from(glassMap.values()),
+        // Arredonda para cima no centésimo de m²: comprar a menos atrasa a obra.
+        ...Array.from(glassMap.values()).map((g) => ({
+          ...g,
+          quantity: g.quantity.toDecimalPlaces(2, Decimal.ROUND_UP).toNumber(),
+        })),
         ...Array.from(accMap.values())
       ].map(i => ({ ...i, list_id: pList.id }));
 
