@@ -90,9 +90,9 @@ services:
       DB_HOST: postgres
       DB_PORT: 5432
       DB_NAME: ${DB_NAME:-vidracaria}
-      DB_USER: ${DB_USER:-vidracaria_user}
-      DB_PASSWORD: ${DB_PASSWORD:-vidracaria_secure_pass_2024}
-      DATABASE_URL: postgres://${DB_USER:-vidracaria_user}:${DB_PASSWORD:-vidracaria_secure_pass_2024}@postgres:5432/${DB_NAME:-vidracaria}
+      # O backend usa um usuário sem superusuário (APP_DB_*), criado por
+      # scripts/db-criar-usuario-app.sh. Sem APP_DB_*, cai no DB_USER (desenvolvimento).
+      DATABASE_URL: postgres://${APP_DB_USER:-${DB_USER:-vidracaria_user}}:${APP_DB_PASSWORD:-${DB_PASSWORD:-vidracaria_secure_pass_2024}}@postgres:5432/${DB_NAME:-vidracaria}
       REDIS_URL: redis://redis:6379
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost}
       JWT_SECRET: ${JWT_SECRET:-CHANGE_ME_IN_PRODUCTION_32_CHARS_MIN_KEY}
@@ -108,6 +108,20 @@ services:
     ports:
       # Atrás de um proxy (nginx), use BACKEND_PORT=127.0.0.1:3333 no .env.
       - "${BACKEND_PORT:-3333}:3333"
+
+  # Migrations com o superusuário do banco. O backend não tem permissão para
+  # criar ou alterar tabelas. Rode depois de "up -d --build":
+  #   docker compose --profile tools run --rm migrate
+  migrate:
+    image: vidracaria-backend
+    profiles: ["tools"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://${DB_USER:-vidracaria_user}:${DB_PASSWORD:-vidracaria_secure_pass_2024}@postgres:5432/${DB_NAME:-vidracaria}
+    command: ["npm", "run", "migrate"]
 
   frontend:
     build:
