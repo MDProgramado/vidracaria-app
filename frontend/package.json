@@ -12,10 +12,13 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
+    "@gsap/react": "^2.1.2",
+    "@react-three/fiber": "^8.18.0",
     "@tailwindcss/vite": "^4.0.0",
     "@types/react-signature-canvas": "^1.0.7",
     "axios": "^1.18.0",
     "framer-motion": "^13.1.1",
+    "gsap": "^3.15.1",
     "lucide-react": "^0.364.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
@@ -25,15 +28,18 @@
     "react-signature-canvas": "^1.0.7",
     "recharts": "^3.10.1",
     "tailwindcss": "^4.0.0",
+    "three": "^0.188.0",
     "zustand": "^4.5.7"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.62.1",
     "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.3",
     "@types/node": "^22.10.5",
     "@types/react": "^18.3.18",
     "@types/react-dom": "^18.3.5",
+    "@types/three": "^0.188.0",
     "@vitejs/plugin-react": "^4.3.4",
     "@vitest/coverage-v8": "^4.1.10",
     "eslint": "^10.8.0",

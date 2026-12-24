@@ -15,6 +15,9 @@ export default defineConfig({
         // O sw.js gerado aqui substitui o de public/. O tratamento de push fica em
         // public/push-sw.js e entra no service worker por importScripts.
         importScripts: ['push-sw.js'],
+        // A landing page (GSAP + Three.js) fica fora do pré-cache: quem usa o
+        // sistema logado não precisa baixar o 3D em segundo plano.
+        globIgnores: ['**/LandingPage-*.js', '**/GlassScene-*.js'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [
           /^\/sitemap\.xml$/,

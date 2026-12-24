@@ -1,3 +1,5 @@
+import { SITE } from './site';
+
 export const ROUTE_TITLES: Array<{ pattern: RegExp; title: string }> = [
   { pattern: /^\/$/, title: 'Dashboard' },
   { pattern: /^\/dashboard\/pricing/, title: 'Preços Praticados' },
@@ -24,11 +26,9 @@ export const ROUTE_TITLES: Array<{ pattern: RegExp; title: string }> = [
   { pattern: /^\/backup/, title: 'Backup' },
   { pattern: /^\/health/, title: 'Saúde do Sistema' },
   { pattern: /^\/profile/, title: 'Meu Perfil' },
-  { pattern: /^\/servicos/, title: 'Serviços' },
-  { pattern: /^\/contato/, title: 'Contato' },
 ];
 
 export function getPageTitle(pathname: string): string {
   const route = ROUTE_TITLES.find(r => r.pattern.test(pathname));
-  return route?.title || 'KM Vidraçaria';
+  return route?.title || SITE.name;
 }

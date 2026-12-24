@@ -8,6 +8,9 @@
   --color-ink: #0a0a0a;
   --color-paper: #f6f5f2;
   --color-graphite: #8c8c86;
+  /* Landing page do HefoClass: vidro visto de noite e a cor da aresta do vidro. */
+  --color-vidro-noite: #0f1d1f;
+  --color-aresta: #86cdb8;
 
   /* Primary Scale - Soft Blue */
   --color-primary-50: #F0F4F8;
