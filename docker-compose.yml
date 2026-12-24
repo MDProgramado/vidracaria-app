@@ -1,5 +1,9 @@
 version: '3.8'
 
+# Nome fixo do projeto: mantém os mesmos volumes (banco, uploads, backups)
+# e containers de quando este arquivo ficava na pasta vidracaria/.
+name: vidracaria
+
 services:
   postgres:
     image: postgres:16-alpine

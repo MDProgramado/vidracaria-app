@@ -345,7 +345,7 @@ O projeto inclui um script automatizado (`run_checklist.js`) na raiz que executa
 
 #### Como executar a suíte E2E:
 1. Certifique-se de que a aplicação está em execução (via Docker `docker compose up` ou localmente).
-2. Na raiz do projeto (`vidracaria/`), execute:
+2. Na raiz do repositório, execute:
 ```bash
 node run_checklist.js
 # outra porta: BASE_URL=http://localhost:3000 FRONTEND_URL=http://localhost:5173 node run_checklist.js
@@ -470,7 +470,7 @@ O sistema foi construído respeitando as regras invioláveis de negócio da vidr
 ## 📂 Estrutura do Projeto
 
 ```
-vidracaria/
+vidracaria-app/
 ├── README.md                      # Documentação completa do projeto
 ├── ROADMAP.md                     # Planejamento de funcionalidades futuras (v2.0)
 ├── docker-compose.yml             # Infraestrutura local (Postgres, Redis, MinIO)
