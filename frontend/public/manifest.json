@@ -1,6 +1,6 @@
 {
-  "short_name": "KM Vidraçaria",
-  "name": "KM Vidraçaria Salvador — Box de Vidro e Esquadrias",
+  "short_name": "HefoClass",
+  "name": "HefoClass, sistema para vidraçarias",
   "icons": [
     {
       "src": "favicon.svg",
@@ -10,9 +10,9 @@
     }
   ],
   "start_url": "/",
-  "background_color": "#1E3A5F",
-  "theme_color": "#1E3A5F",
+  "background_color": "#0f1d1f",
+  "theme_color": "#0f1d1f",
   "display": "standalone",
   "orientation": "portrait",
-  "description": "Vidraçaria em Salvador/BA: box de banheiro, vidro temperado, portas e janelas de vidro, espelhos e esquadrias de alumínio. Orçamento pelo WhatsApp (71) 98810-7367."
+  "description": "Orçamento, produção, agenda e financeiro da sua vidraçaria num lugar só."
 }

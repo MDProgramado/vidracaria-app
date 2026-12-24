@@ -7,7 +7,7 @@ const PRIVACY_SECTIONS = [
   {
     title: '1. Controlador dos Dados',
     content: [
-      'O controlador dos dados pessoais tratados por este site é a KM Vidraçaria, responsável pelo tratamento conforme a Lei nº 13.709/2018 (LGPD).',
+      `O controlador dos dados pessoais tratados por este site é o ${SITE.name}, responsável pelo tratamento conforme a Lei nº 13.709/2018 (LGPD).`,
     ],
   },
   {
@@ -103,7 +103,7 @@ const PRIVACY_SECTIONS = [
     title: '12. Contato do Encarregado (DPO)',
     content: [
       'Para exercer seus direitos, solicitar a exclusão, edição ou uma cópia dos seus dados, ou para qualquer dúvida sobre esta política, entre em contato:',
-      `E-mail: ${SITE.email}`,
+      `WhatsApp: ${SITE.phoneDisplay}`,
       'Responderemos dentro do prazo legal previsto pela LGPD.',
     ],
   },
@@ -114,14 +114,14 @@ export function PrivacyPage() {
     <div className="min-h-screen bg-white">
       <SeoHead
         title="Política de Privacidade"
-        description="Política de Privacidade e LGPD da KM Vidraçaria — como tratamos seus dados pessoais."
+        description={`Política de Privacidade e LGPD do ${SITE.name}: como tratamos seus dados pessoais.`}
         path="/privacy"
       />
       <header className="bg-neutral-900">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 py-14">
           <Link to="/" className="flex items-center gap-2 text-white font-bold text-lg mb-6">
             <GlassWater size={20} className="text-primary-400" />
-            KM Vidraçaria
+            {SITE.name}
           </Link>
           <h1 className="text-3xl sm:text-4xl font-bold text-white tracking-tight">
             Política de Privacidade e LGPD

@@ -1,9 +1,8 @@
-# KM Vidraçaria
+# HefoClass
 
-Vidraçaria em Salvador especializada em box de banheiro em vidro temperado,
-espelhos sob medida, envidraçamento de sacadas, janelas, portas de vidro,
-guarda-corpo, tampos de mesa e fachadas comerciais.
+Sistema de gestão para vidraçarias: orçamentos com cálculo de vidro,
+acessórios e mão de obra, ordens de serviço, agenda de visitas e
+instalações, compras e financeiro.
 
-Contato: WhatsApp (71) 98810-7367
+Demonstração: WhatsApp (71) 98921-1292
 Site: https://xn--kmvidraaria-s9a.com.br
-Área de atendimento: Salvador e região metropolitana

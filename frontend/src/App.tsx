@@ -1,7 +1,6 @@
-import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Suspense, lazy, useEffect } from 'react';
 import { LoginPage } from './pages/auth/LoginPage';
-import { LandingPage } from './pages/landing/LandingPage';
 import { AppShell } from './components/layout/AppShell';
 import { PrivateRoute } from './components/auth/PrivateRoute';
 import { useAuthStore } from './stores/authStore';
@@ -40,8 +39,8 @@ const DashboardPage = lazy(() => import('./pages/dashboard/DashboardPage').then(
 const PricingInsightsPage = lazy(() => import('./pages/dashboard/PricingInsightsPage').then(module => ({ default: module.PricingInsightsPage })));
 const UsersPage = lazy(() => import('./pages/admin/UsersPage').then(module => ({ default: module.UsersPage })));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then(module => ({ default: module.NotFoundPage })));
-const ServicesPage = lazy(() => import('./pages/landing/ServicesPage').then(module => ({ default: module.ServicesPage })));
-const ContactPage = lazy(() => import('./pages/landing/ContactPage').then(module => ({ default: module.ContactPage })));
+// A landing page carrega GSAP e Three.js: só quem não está logado baixa.
+const LandingPage = lazy(() => import('./pages/landing/LandingPage'));
 
 // Loading Fallback
 const PageLoading = () => (
@@ -56,7 +55,7 @@ function IndexRoute() {
   const { isAuthenticated, isInitializing } = useAuthStore();
 
   if (isInitializing) return <PageLoading />;
-  if (!isAuthenticated) return <LandingPage />;
+  if (!isAuthenticated) return <Suspense fallback={<PageLoading />}><LandingPage /></Suspense>;
 
   return (
     <Suspense fallback={<PageLoading />}>
@@ -87,8 +86,8 @@ function App() {
       <Route path="/login" element={<LoginPage />} />
 
       {/* Página pública: landing page para não autenticados, dashboard para autenticados */}
-      <Route path="/servicos" element={<Suspense fallback={<PageLoading />}><ServicesPage /></Suspense>} />
-      <Route path="/contato" element={<Suspense fallback={<PageLoading />}><ContactPage /></Suspense>} />
+      <Route path="/servicos" element={<Navigate to="/" replace />} />
+      <Route path="/contato" element={<Navigate to="/" replace />} />
       <Route path="/privacy" element={<Suspense fallback={<PageLoading />}><PrivacyPage /></Suspense>} />
       <Route path="/terms" element={<Suspense fallback={<PageLoading />}><TermsPage /></Suspense>} />
 
