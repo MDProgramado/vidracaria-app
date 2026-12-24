@@ -8,6 +8,7 @@ export const ordersService = {
     return await db('work_orders')
       .join('budgets', 'work_orders.budget_id', 'budgets.id')
       .join('clients', 'budgets.client_id', 'clients.id')
+      .whereNull('work_orders.deleted_at')
       .select('work_orders.*', 'clients.name as client_name', 'budgets.total')
       .orderBy('work_orders.created_at', 'desc');
   },

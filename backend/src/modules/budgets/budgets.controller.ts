@@ -27,7 +27,7 @@ export class BudgetController {
       await budgetService.deleteBudget(budgetId);
       return res.status(200).json({ success: true, message: 'Orçamento excluído com sucesso' });
     } catch (error: any) {
-      return res.status(500).json({ error: error.message });
+      return res.status(error.statusCode || 500).json({ error: error.message });
     }
   }
 
