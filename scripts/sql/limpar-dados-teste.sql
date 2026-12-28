@@ -13,7 +13,7 @@ DECLARE
   manter text[] := array[
     'glass_prices', 'accessories', 'labor_prices', 'product_templates',
     'template_items', 'budget_examples', 'system_parameters', 'company_settings',
-    'knex_migrations', 'knex_migrations_lock'
+    'companies', 'knex_migrations', 'knex_migrations_lock'
   ];
   lista text;
 BEGIN

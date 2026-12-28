@@ -7,6 +7,7 @@ import fs from 'fs';
 import path from 'path';
 import type { Knex } from 'knex';
 import db from '../../../config/database';
+import { TEMPLATE_COMPANY_ID } from '../../../shared/companies';
 
 const SQL = path.resolve(__dirname, '../../../../../scripts/sql/limpar-dados-teste.sql');
 
@@ -19,6 +20,7 @@ const MANTIDAS = [
   'budget_examples',
   'system_parameters',
   'company_settings',
+  'companies',
   'knex_migrations',
   'knex_migrations_lock',
 ];
@@ -89,8 +91,10 @@ describe('limpar-dados-teste.sql', () => {
       for (const tabela of MANTIDAS.filter((t) => t !== 'company_settings' && t in antes)) {
         expect({ tabela, total: depois[tabela] }).toEqual({ tabela, total: antes[tabela] });
       }
-      const empresa = await trx('company_settings').select('name', 'phone');
-      expect(empresa).toEqual([{ name: 'Minha Vidraçaria', phone: '(00) 00000-0000' }]);
+      const empresa = await trx('company_settings').select('name', 'phone', 'company_id');
+      expect(empresa).toEqual([{ name: 'Minha Vidraçaria', phone: '(00) 00000-0000', company_id: TEMPLATE_COMPANY_ID }]);
+      const modelo = await trx('companies').where({ id: TEMPLATE_COMPANY_ID, is_template: true }).first();
+      expect(modelo).toBeDefined();
     });
   });
 

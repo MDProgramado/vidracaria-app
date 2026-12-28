@@ -164,7 +164,8 @@ export const configService = {
 
 export interface FiscalConfig {
   id?: string;
-  company_id?: string | null;
+  company_id?: string;
+  company_settings_id?: string | null;
   regime_tributario?: 'MEI' | 'SIMPLES' | 'PRESUMIDO' | 'REAL' | null;
   ambiente?: 'homologacao' | 'producao';
   certificado_digital_path?: string | null;
