@@ -1,4 +1,4 @@
-import db from "../../config/database";
+import { scoped } from "../../shared/companyScope";
 import {
   extractProductInfo,
   extractMeasuresInfo,
@@ -121,7 +121,7 @@ async function resolveGlassInfo(
   ambiguous_fields: string[]
 ) {
   if (glassType && glassType.category && glassType.thickness) {
-    const candidates = await db('glass_prices')
+    const candidates = await scoped('glass_prices')
       .whereRaw('LOWER(category) = LOWER(?)', [glassType.category])
       .where('thickness_mm', glassType.thickness)
       .orderBy('name', 'asc');
@@ -139,14 +139,14 @@ async function resolveGlassInfo(
     return glassInfo || null;
   }
   if (template && template.default_glass_id) {
-    return (await db('glass_prices').where('id', template.default_glass_id).first()) || null;
+    return (await scoped('glass_prices').where('id', template.default_glass_id).first()) || null;
   }
   return null;
 }
 
 async function resolveLaborInfo(includeLabor: boolean, template: any) {
   if (!includeLabor || !template) return null;
-  const laborItem = await db('template_items')
+  const laborItem = await scoped('template_items')
     .where('template_id', template.id)
     .where('item_type', 'MAO_DE_OBRA')
     .first();

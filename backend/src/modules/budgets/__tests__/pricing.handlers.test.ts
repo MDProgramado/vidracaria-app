@@ -7,6 +7,7 @@ import db from '../../../config/database';
 import { AccessoryItemHandler } from '../handlers/AccessoryItemHandler';
 import { LaborItemHandler } from '../handlers/LaborItemHandler';
 import { HandlerContext } from '../handlers/types';
+import { itNaEmpresa } from '../../../__tests__/helpers/empresaDeTeste';
 
 const tag = `T${Date.now()}`;
 const created: { table: string; id: string }[] = [];
@@ -43,7 +44,7 @@ afterAll(async () => {
 describe('LaborItemHandler — tipo de cobrança (charge_type)', () => {
   const handler = new LaborItemHandler();
 
-  it('cobra POR_M2 pela área (antes saía como valor fixo de 1 unidade)', async () => {
+  itNaEmpresa('cobra POR_M2 pela área (antes saía como valor fixo de 1 unidade)', async () => {
     const labor = await insert('labor_prices', { name: `Inst m2 ${tag}`, charge_type: 'POR_M2', base_price: 120 });
     const item = await handler.process({ item_type: 'MAO_DE_OBRA', product_id: labor.id }, context());
     expect(item).not.toBeNull();
@@ -52,7 +53,7 @@ describe('LaborItemHandler — tipo de cobrança (charge_type)', () => {
     expect(item!.total_price).toBe(273.6);
   });
 
-  it('cobra POR_METRO_LINEAR pela largura (L) de cada peça', async () => {
+  itNaEmpresa('cobra POR_METRO_LINEAR pela largura (L) de cada peça', async () => {
     const labor = await insert('labor_prices', { name: `Inst ml ${tag}`, charge_type: 'POR_METRO_LINEAR', base_price: 90 });
     const item = await handler.process(
       { item_type: 'MAO_DE_OBRA', product_id: labor.id },
@@ -63,7 +64,7 @@ describe('LaborItemHandler — tipo de cobrança (charge_type)', () => {
     expect(item!.total_price).toBe(270);
   });
 
-  it('cobra VALOR_FIXO uma vez por peça', async () => {
+  itNaEmpresa('cobra VALOR_FIXO uma vez por peça', async () => {
     const labor = await insert('labor_prices', { name: `Inst fixo ${tag}`, charge_type: 'VALOR_FIXO', base_price: 350 });
     const one = await handler.process({ item_type: 'MAO_DE_OBRA', product_id: labor.id }, context());
     expect(one!.unit).toBe('fixo');
@@ -78,7 +79,7 @@ describe('LaborItemHandler — tipo de cobrança (charge_type)', () => {
 describe('AccessoryItemHandler — quantidades', () => {
   const handler = new AccessoryItemHandler();
 
-  it('POR_FOLHA multiplica pelo número de folhas (1 puxador por folha)', async () => {
+  itNaEmpresa('POR_FOLHA multiplica pelo número de folhas (1 puxador por folha)', async () => {
     const acc = await insert('accessories', { name: `Puxador ${tag}`, category: 'Puxador', unit: 'un', cost_price: 40, sell_price: 100 });
     const tItem = { item_type: 'ACESSORIO', product_id: acc.id, quantity_type: 'POR_FOLHA', quantity_value: '1.00' };
 
@@ -90,7 +91,7 @@ describe('AccessoryItemHandler — quantidades', () => {
     expect(box4!.total_price).toBe(400);
   });
 
-  it('METRO_LINEAR usa (L + H) x multiplicador, sem dobrar o perímetro', async () => {
+  itNaEmpresa('METRO_LINEAR usa (L + H) x multiplicador, sem dobrar o perímetro', async () => {
     const acc = await insert('accessories', { name: `Vedacao ${tag}`, category: 'Vedação', unit: 'm', cost_price: 3, sell_price: 8 });
     const tItem = { item_type: 'ACESSORIO', product_id: acc.id, quantity_type: 'METRO_LINEAR', quantity_value: '2.00' };
     // Box 200x190: (2.00 + 1.90) * 2 = 7.8 m (antes: perímetro 7.8 * 2 = 15.6 m)
@@ -99,7 +100,7 @@ describe('AccessoryItemHandler — quantidades', () => {
     expect(item!.total_price).toBe(62.4);
   });
 
-  it('arredonda para cima a quantidade de itens vendidos por unidade', async () => {
+  itNaEmpresa('arredonda para cima a quantidade de itens vendidos por unidade', async () => {
     const acc = await insert('accessories', { name: `Parafuso ${tag}`, category: 'Parafuso', unit: 'un', cost_price: 0.5, sell_price: 1.2 });
     const tItem = { item_type: 'ACESSORIO', product_id: acc.id, quantity_type: 'METRO_LINEAR', quantity_value: '2.00' };
     // (3.00 + 1.10) * 2 = 8.2 => 9 parafusos (não 8,2)
@@ -107,7 +108,7 @@ describe('AccessoryItemHandler — quantidades', () => {
     expect(item!.quantity).toBe(9);
   });
 
-  it('FIXO é multiplicado pela quantidade de peças', async () => {
+  itNaEmpresa('FIXO é multiplicado pela quantidade de peças', async () => {
     const acc = await insert('accessories', { name: `Kit ${tag}`, category: 'Kit Completo', unit: 'un', cost_price: 150, sell_price: 275 });
     const tItem = { item_type: 'ACESSORIO', product_id: acc.id, quantity_type: 'FIXO', quantity_value: '1.00' };
     const item = await handler.process(tItem, context({ pieces: 2 }));

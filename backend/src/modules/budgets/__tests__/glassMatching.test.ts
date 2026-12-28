@@ -5,6 +5,7 @@
 import db from '../../../config/database';
 import { parseBudgetText } from '../parser';
 import { extractGlassFinish } from '../extractors/extractGlassInfo';
+import { itNaEmpresa } from '../../../__tests__/helpers/empresaDeTeste';
 
 const ids: string[] = [];
 
@@ -41,17 +42,17 @@ describe('parseBudgetText — escolha do vidro por cor', () => {
     await db('glass_prices').whereIn('id', ids).del();
   });
 
-  it('usa a cor pedida no texto', async () => {
+  itNaEmpresa('usa a cor pedida no texto', async () => {
     const parsed = await parseBudgetText('Box temperado fumê 7mm 120x190');
     expect(parsed.glass_name).toBe('Temperado Fumê 7mm');
   });
 
-  it('usa o incolor quando o texto não fala a cor', async () => {
+  itNaEmpresa('usa o incolor quando o texto não fala a cor', async () => {
     const parsed = await parseBudgetText('Box temperado 7mm 120x190');
     expect(parsed.glass_name).toBe('Temperado Incolor 7mm');
   });
 
-  it('avisa quando a cor pedida não existe na tabela', async () => {
+  itNaEmpresa('avisa quando a cor pedida não existe na tabela', async () => {
     const parsed = await parseBudgetText('Box temperado bronze 7mm 120x190');
     expect(parsed.glass_name).toBe('Temperado Incolor 7mm');
     expect(parsed.warnings.join(' ')).toMatch(/bronze/i);

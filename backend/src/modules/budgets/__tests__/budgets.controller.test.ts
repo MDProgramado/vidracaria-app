@@ -30,7 +30,8 @@ describe('BudgetController HTTP endpoints', () => {
         text: 'Quero um box de correr incolor 1900x1200 com aluminio preto'
       });
 
-    expect([200, 400, 500]).toContain(res.status);
+    // Esse cliente não existe: desde a etapa 2b o cliente é conferido antes do texto.
+    expect(res.status).toBe(404);
   });
 
   it('POST /api/budgets/parse - handles validation error on empty payload', async () => {

@@ -1,4 +1,4 @@
-﻿import db from "../../../config/database";
+﻿import { scoped } from "../../../shared/companyScope";
 import Decimal from "decimal.js";
 import { HandlerContext, CalculatedBudgetItem, ItemHandler } from "./types";
 
@@ -33,7 +33,7 @@ export class AccessoryItemHandler implements ItemHandler {
   public async process(tItem: any, context: HandlerContext): Promise<CalculatedBudgetItem | null> {
     const { parsed, sortOrder, suggestedPrices } = context;
 
-    const acc = await db('accessories').where('id', tItem.product_id).first();
+    const acc = await scoped('accessories').where('id', tItem.product_id).first();
     const itemName = acc?.name || tItem.product_name || 'Acessório do Modelo';
     const unit = acc?.unit || 'un';
     const qty = accessoryQuantity(tItem, context, unit);

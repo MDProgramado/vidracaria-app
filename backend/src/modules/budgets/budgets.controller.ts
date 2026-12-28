@@ -7,6 +7,16 @@ import { ordersService } from '../orders/orders.service';
 import { pricingService } from '../dashboard/pricing.service';
 import { logger } from '../../shared/logger';
 import db from '../../config/database';
+import { scoped } from '../../shared/companyScope';
+
+/**
+ * Orçamento ou cliente de outra empresa (ou inexistente): 404 (seção 9 do desenho).
+ * Só essas duas mensagens: o ANTI-001 também diz "vidro não encontrado" e é 400.
+ */
+function statusDoErro(error: any, padrao: number): number {
+  const msg = typeof error?.message === 'string' ? error.message : '';
+  return /^(Cliente|Orçamento) não encontrado/.test(msg) ? 404 : padrao;
+}
 
 export class BudgetController {
   
@@ -17,7 +27,7 @@ export class BudgetController {
       return res.status(200).json(result);
     } catch (error: any) {
       if (error.errors) return res.status(400).json({ error: error.errors });
-      return res.status(400).json({ error: error.message });
+      return res.status(statusDoErro(error, 400)).json({ error: error.message });
     }
   }
 
@@ -89,7 +99,7 @@ export class BudgetController {
     } catch (error: any) {
       if (error.errors) return res.status(400).json({ error: error.errors });
       if (error.message.includes("Apenas orçamentos em elaboração")) return res.status(403).json({ error: error.message });
-      return res.status(500).json({ error: error.message });
+      return res.status(statusDoErro(error, 500)).json({ error: error.message });
     }
   }
 
@@ -112,7 +122,7 @@ export class BudgetController {
       return res.status(200).json(budget);
     } catch (error: any) {
       if (error.errors) return res.status(400).json({ error: error.errors });
-      return res.status(500).json({ error: error.message });
+      return res.status(statusDoErro(error, 500)).json({ error: error.message });
     }
   }
 
@@ -195,7 +205,7 @@ export class BudgetController {
         mimetype: 'application/pdf',
       });
       if (url) {
-        await db('budgets').where('id', budget.id).update({
+        await scoped('budgets').where('id', budget.id).update({
           pdf_url: url,
           updated_at: db.fn.now(),
         });
@@ -252,7 +262,7 @@ export class BudgetController {
         error: error?.message,
         stack: error?.stack
       });
-      return res.status(500).json({ error: error?.message || 'Erro ao aprovar orçamento' });
+      return res.status(statusDoErro(error, 500)).json({ error: error?.message || 'Erro ao aprovar orçamento' });
     }
   }
 }
