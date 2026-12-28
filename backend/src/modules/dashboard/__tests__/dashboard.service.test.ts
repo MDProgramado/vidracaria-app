@@ -9,6 +9,7 @@ jest.mock('../../finance/finance.service', () => ({
 import db from '../../../config/database';
 import { financeService } from '../../finance/finance.service';
 import { dashboardService } from '../dashboard.service';
+import { itNaEmpresa } from '../../../__tests__/helpers/empresaDeTeste';
 
 const mockDb = db as jest.MockedFunction<any>;
 
@@ -38,7 +39,7 @@ describe('DashboardService Unit Tests', () => {
   });
 
   describe('getSummary', () => {
-    it('returns parsed summary metrics', async () => {
+    itNaEmpresa('returns parsed summary metrics', async () => {
       const mockResult = { total_os: '5', faturamento: '15000', lucro: '6000', ticket_medio: '3000' };
       const chain = makeChain(mockResult);
       mockDb.mockReturnValue(chain);
@@ -54,7 +55,7 @@ describe('DashboardService Unit Tests', () => {
       expect(result.averageTicket).toBe(3000);
     });
 
-    it('returns zeros when result is null/empty', async () => {
+    itNaEmpresa('returns zeros when result is null/empty', async () => {
       const chain = makeChain(null);
       mockDb.mockReturnValue(chain);
 
@@ -71,7 +72,7 @@ describe('DashboardService Unit Tests', () => {
   });
 
   describe('getRevenueChart', () => {
-    it('returns monthly revenue array', async () => {
+    itNaEmpresa('returns monthly revenue array', async () => {
       const now = new Date();
       const mockBudgets = [
         { created_at: now.toISOString(), total: 5000 }
@@ -85,7 +86,7 @@ describe('DashboardService Unit Tests', () => {
       expect(result[2].value).toBe(5000);
     });
 
-    it('handles empty budgets gracefully', async () => {
+    itNaEmpresa('handles empty budgets gracefully', async () => {
       const chain = makeChain([]);
       mockDb.mockReturnValue(chain);
 
@@ -97,7 +98,7 @@ describe('DashboardService Unit Tests', () => {
   });
 
   describe('getTopProducts', () => {
-    it('returns mapped product list with count', async () => {
+    itNaEmpresa('returns mapped product list with count', async () => {
       const mockProducts = [
         { name: 'Box de Correr', count: '10' },
         { name: null, count: '5' },
@@ -117,7 +118,7 @@ describe('DashboardService Unit Tests', () => {
   });
 
   describe('getPendingPayments', () => {
-    it('returns payment summary with empty overdue list', async () => {
+    itNaEmpresa('returns payment summary with empty overdue list', async () => {
       (financeService.getSummary as jest.Mock).mockResolvedValue({
         total_open: 5000,
         total_upcoming: 2000,
@@ -135,7 +136,7 @@ describe('DashboardService Unit Tests', () => {
       expect(result.overdueList).toHaveLength(0); // No VENCIDO items
     });
 
-    it('returns overdue list with VENCIDO items (covers filter/map branches at lines 103-110)', async () => {
+    itNaEmpresa('returns overdue list with VENCIDO items (covers filter/map branches at lines 103-110)', async () => {
       (financeService.getSummary as jest.Mock).mockResolvedValue({
         total_open: 8000,
         total_upcoming: 1000,
@@ -154,7 +155,7 @@ describe('DashboardService Unit Tests', () => {
       expect(result.overdueList[0].amount).toBe(2000);
     });
 
-    it('limits overdueList to 5 items', async () => {
+    itNaEmpresa('limits overdueList to 5 items', async () => {
       (financeService.getSummary as jest.Mock).mockResolvedValue({
         total_open: 50000, total_upcoming: 0, total_overdue: 50000
       });

@@ -1,6 +1,7 @@
 import db from '../../config/database';
 import { notificationsService } from '../notifications/notifications.service';
 import { logger } from '../../shared/logger';
+import { scoped } from '../../shared/companyScope';
 
 export interface PricingInsightItem {
   product_id?: string | null;
@@ -50,7 +51,7 @@ export const pricingService = {
       }
 
       // Fetch all items from approved budgets
-      let qb = db('budget_items as bi')
+      let qb = scoped('budget_items as bi')
         .join('budgets as b', 'bi.budget_id', 'b.id')
         .join('clients as c', 'b.client_id', 'c.id')
         .leftJoin('product_templates as pt', 'bi.product_id', 'pt.id')
@@ -221,7 +222,7 @@ export const pricingService = {
           const alertMessage = `⚠️ ${item.product_name} está ${Math.abs(item.variance_pct)}% abaixo da tabela. Considere ajustar o preço.`;
           
           // Check if notification already exists to avoid duplicates
-          const existing = await db('notifications')
+          const existing = await scoped('notifications')
             .where('message', 'like', `%${item.product_name}%`)
             .where('type', 'WARNING')
             .where('read', false)
