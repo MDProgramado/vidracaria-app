@@ -231,7 +231,7 @@ O projeto possui **4 níveis de testes automatizados**, cobrindo desde unidades 
 
 ### 1. Testes Unitários e de Integração no Backend (Jest)
 
-Localizados em `backend/src/modules/**/__tests__/`, `backend/src/shared/__tests__/` e `backend/src/__tests__/integration/` (**67 suítes e 643 testes** unitários e de integração, rodados no [CI](.github/workflows/ci.yml) com Postgres e Redis).
+Localizados em `backend/src/modules/**/__tests__/`, `backend/src/shared/__tests__/` e `backend/src/__tests__/integration/` (**69 suítes e 656 testes** unitários e de integração, rodados no [CI](.github/workflows/ci.yml) com Postgres e Redis).
 
 Os testes de integração precisam de um Postgres e um Redis. Exemplo de variáveis:
 `DATABASE_URL` e `TEST_DATABASE_URL` apontando para um banco de teste, `REDIS_URL` e `JWT_SECRET`
@@ -329,7 +329,7 @@ npm run test:setup
 
 ### 2. Testes de Unidade no Frontend (Vitest)
 
-Localizados em `frontend/src/**/__tests__/`. Hoje há **4 arquivos com 37 testes**: `budgetStore`, a landing page (botão de demonstração, capítulos, versão sem 3D, vidro parado se o 3D falhar), a recarga da página depois de um deploy e a checagem de que o site público não tem mais a marca da KM.
+Localizados em `frontend/src/**/__tests__/`. Hoje há **5 arquivos com 41 testes**: `budgetStore`, a landing page (botão de demonstração, capítulos, versão sem 3D, vidro parado se o 3D falhar), a recarga da página depois de um deploy, a checagem de que o site público não tem mais a marca da KM e o reconhecimento da resposta de empresa bloqueada.
 A cobertura do front-end ainda é pequena.
 
 #### Rodar testes do frontend:

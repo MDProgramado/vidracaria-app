@@ -1,14 +1,18 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Lock, Mail, Loader2, AlertCircle, Briefcase } from 'lucide-react';
 import { api } from '../../services/api';
 import { useAuthStore } from '../../stores/authStore';
+import { AVISO_EMPRESA_BLOQUEADA } from '../../services/empresaBloqueada';
 
 export function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [searchParams] = useSearchParams();
+  const [error, setError] = useState<string | null>(
+    searchParams.get('aviso') === 'empresa-bloqueada' ? AVISO_EMPRESA_BLOQUEADA : null,
+  );
   
   const navigate = useNavigate();
   const setAuth = useAuthStore(state => state.setAuth);
