@@ -1,4 +1,5 @@
 import db from '../../config/database';
+import { scoped } from '../../shared/companyScope';
 import { imageQueue } from '../../config/queue';
 import { logger } from '../../shared/logger';
 import { referencePhotoService, deriveItemCategory } from '../budgets/referencePhoto.service';
@@ -23,7 +24,7 @@ export const IMAGE_STATUS = {
 class ItemImageService {
   /** Anexa a foto base do ambiente a um item e dispara a geração (assíncrona). */
   async attachBasePhoto(itemId: string, photoUrl: string): Promise<any> {
-    const item = await db('budget_items').where('id', itemId).first();
+    const item = await scoped('budget_items').where('id', itemId).first();
     if (!item) throw new Error('Item do orçamento não encontrado');
 
     // Normaliza a categoria do item (para o casamento com a Fonte 1 e o prompt).
@@ -41,9 +42,9 @@ class ItemImageService {
     if (category) updateData.category = category;
     if (item.generated_image_url) updateData.generated_image_url = null;
 
-    await db('budget_items').where('id', itemId).update(updateData);
+    await scoped('budget_items').where('id', itemId).update(updateData);
 
-    const updated = await db('budget_items').where('id', itemId).first();
+    const updated = await scoped('budget_items').where('id', itemId).first();
     this.invalidatePdfCache(item.budget_id);
     this.enqueue(itemId);
 
@@ -56,7 +57,7 @@ class ItemImageService {
    */
   private async invalidatePdfCache(budgetId: string): Promise<void> {
     if (!budgetId) return;
-    await db('budgets')
+    await scoped('budgets')
       .where('id', budgetId)
       .update({ pdf_url: null, updated_at: db.fn.now() })
       .catch(() => {});
@@ -67,7 +68,7 @@ class ItemImageService {
     if (!imageQueue) {
       logger.warn('[ItemImage] Fila de imagem indisponível — geração não disparada (fallback Fonte 1)');
       // Não deixa o item preso em "gerando": sem fila, marca como sem geração.
-      db('budget_items')
+      scoped('budget_items')
         .where('id', itemId)
         .update({
           image_gen_status: IMAGE_STATUS.SEM_GERACAO,
@@ -85,7 +86,7 @@ class ItemImageService {
       // Nunca deixar o item preso em "gerando": se o Redis/fila não aceitou o
       // job, cai para o fallback da Fonte 1 (sem_geracao) em vez de travar o
       // polling do frontend para sempre.
-      db('budget_items')
+      scoped('budget_items')
         .where('id', itemId)
         .update({
           image_gen_status: IMAGE_STATUS.SEM_GERACAO,
@@ -98,32 +99,34 @@ class ItemImageService {
 
   /** Aprova a imagem gerada — libera seu uso no PDF. */
   async approve(itemId: string): Promise<any> {
-    const item = await db('budget_items').where('id', itemId).first();
+    const item = await scoped('budget_items').where('id', itemId).first();
     if (!item) throw new Error('Item do orçamento não encontrado');
     if (!item.generated_image_url) {
       throw new Error('Nenhuma imagem gerada para aprovar');
     }
-    await db('budget_items')
+    await scoped('budget_items')
       .where('id', itemId)
       .update({ image_gen_status: IMAGE_STATUS.APROVADO, image_gen_error: null });
     this.invalidatePdfCache(item.budget_id);
-    return db('budget_items').where('id', itemId).first();
+    return scoped('budget_items').where('id', itemId).first();
   }
 
   /** Descarta a imagem gerada — volta a valer o fallback da Fonte 1. */
   async reject(itemId: string): Promise<any> {
-    const item = await db('budget_items').where('id', itemId).first();
+    const item = await scoped('budget_items').where('id', itemId).first();
     if (!item) throw new Error('Item do orçamento não encontrado');
-    await db('budget_items')
+    await scoped('budget_items')
       .where('id', itemId)
       .update({ image_gen_status: IMAGE_STATUS.DESCARTADO, generated_image_url: null, image_gen_error: null });
     this.invalidatePdfCache(item.budget_id);
-    return db('budget_items').where('id', itemId).first();
+    return scoped('budget_items').where('id', itemId).first();
   }
 
   /** Recupera pendências de aprovação de um orçamento (bloqueiam exportação). */
   async listPendings(budgetId: string): Promise<any[]> {
-    const rows = await db('budget_items')
+    const budget = await scoped('budgets').where('id', budgetId).first();
+    if (!budget) throw new Error('Orçamento não encontrado');
+    const rows = await scoped('budget_items')
       .where('budget_id', budgetId)
       .where('image_gen_status', IMAGE_STATUS.PENDENTE_APROVACAO)
       .orderBy('sort_order', 'asc');
@@ -157,6 +160,9 @@ export const itemImageService = new ItemImageService();
  * processo reiniciado, enqueue que falhou antes desta proteção). Itens volta
  * para erro_geracao → o PDF cai para o fallback da Fonte 1 e o polling do
  * frontend para sozinho.
+ *
+ * Fica com `db` direto, sem filtro de empresa: é manutenção e varre os itens
+ * de todas as empresas (roda fora de uma requisição).
  */
 export async function recoverStaleGenerating(timeoutMinutes = 10): Promise<number> {
   const client: string = ((db.client.config as any)?.client || 'pg');

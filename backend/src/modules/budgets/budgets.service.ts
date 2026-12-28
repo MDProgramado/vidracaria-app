@@ -11,6 +11,7 @@ import { ItemHandler, HandlerContext, CalculatedBudgetItem } from "./handlers/ty
 import { suggestPrices, ExtractedParams } from "../../shared/ai.service";
 import { recordFeedback } from "../../shared/aiLearning.service";
 import { sanitizeSearchText } from "../../shared/rag.service";
+import { scoped, withCompany } from "../../shared/companyScope";
 
 export class BudgetService {
   private handlers: Record<string, ItemHandler> = {
@@ -20,7 +21,7 @@ export class BudgetService {
   };
 
   private async fetchParameters(): Promise<Record<string, any>> {
-    const paramsRows = await db('system_parameters').select('key', 'value');
+    const paramsRows = await scoped('system_parameters').select('key', 'value');
     const parameters: Record<string, any> = {};
     for (const p of paramsRows) {
       parameters[p.key] = p.value;
@@ -43,7 +44,7 @@ private getProfile(parameters: Record<string, any>): string {
 
   private async fetchCompanyProfile(): Promise<string | null> {
     try {
-      const company = await db('company_settings').first();
+      const company = await scoped('company_settings').first();
       const profile = company?.price_profile;
       if (profile === 'ECONOMICO' || profile === 'PREMIUM' || profile === 'PADRAO') return profile;
     } catch {
@@ -55,19 +56,19 @@ private getProfile(parameters: Record<string, any>): string {
   private async buildSuggestionParams(parsed: any): Promise<ExtractedParams> {
     let espessura_mm: number | null = null;
     if (parsed.glass_type_id) {
-      const glass = await db('glass_prices').where('id', parsed.glass_type_id).first();
+      const glass = await scoped('glass_prices').where('id', parsed.glass_type_id).first();
       espessura_mm = Number(glass?.thickness_mm ?? null) || null;
     }
 
     let acessorios_extra: string[] = [];
     if (parsed.template_id) {
-      const templateItems = await db('template_items')
+      const templateItems = await scoped('template_items')
         .where('template_id', parsed.template_id)
         .where('item_type', 'ACESSORIO');
       acessorios_extra = [];
       for (const ti of templateItems) {
         if (ti.product_id) {
-          const acc = await db('accessories').where('id', ti.product_id).first();
+          const acc = await scoped('accessories').where('id', ti.product_id).first();
           if (acc?.name) acessorios_extra.push(acc.name);
         }
       }
@@ -93,7 +94,7 @@ private getProfile(parameters: Record<string, any>): string {
     const missing: string[] = [];
 
     if (parsed.glass_type_id) {
-      const glass = await db('glass_prices').where('id', parsed.glass_type_id).first();
+      const glass = await scoped('glass_prices').where('id', parsed.glass_type_id).first();
       const hasGlassPrice = glass && (Number(glass.sell_price_per_m2) > 0 || Number(glass.sell_price) > 0);
       if (!hasGlassPrice) {
         missing.push(parsed.glass_name || 'Vidro');
@@ -101,15 +102,15 @@ private getProfile(parameters: Record<string, any>): string {
     }
 
     if (parsed.template_id) {
-      const templateItems = await db('template_items').where('template_id', parsed.template_id);
+      const templateItems = await scoped('template_items').where('template_id', parsed.template_id);
       for (const ti of templateItems) {
         if (ti.item_type === 'ACESSORIO' && ti.product_id) {
-          const acc = await db('accessories').where('id', ti.product_id).first();
+          const acc = await scoped('accessories').where('id', ti.product_id).first();
           if (!acc || !(Number(acc.sell_price) > 0)) {
             missing.push(acc?.name || ti.product_name || 'Acessório do Modelo');
           }
         } else if (ti.item_type === 'MAO_DE_OBRA' && ti.product_id) {
-          const labor = await db('labor_prices').where('id', ti.product_id).first();
+          const labor = await scoped('labor_prices').where('id', ti.product_id).first();
           if (!labor || !(Number(labor.base_price) > 0)) {
             missing.push(labor?.service_name || labor?.name || ti.product_name || 'Mão de obra');
           }
@@ -148,7 +149,7 @@ private getProfile(parameters: Record<string, any>): string {
   /** Folhas do produto: o nome do modelo ("... 4 Folhas") manda; senão, o texto. */
   private async resolveFolhas(parsed: any): Promise<number> {
     if (parsed.template_id) {
-      const tpl = await db('product_templates').where('id', parsed.template_id).first();
+      const tpl = await scoped('product_templates').where('id', parsed.template_id).first();
       const m = String(tpl?.name || '').match(/(\d+)\s*folhas?/i);
       if (m) return parseInt(m[1], 10);
     }
@@ -167,7 +168,7 @@ private getProfile(parameters: Record<string, any>): string {
 
   private async processTemplateItems(templateId: string, context: HandlerContext, budgetItems: CalculatedBudgetItem[]): Promise<Decimal> {
     let subtotal = new Decimal(0);
-    const templateItems = await db('template_items').where('template_id', templateId);
+    const templateItems = await scoped('template_items').where('template_id', templateId);
 
     for (const tItem of templateItems) {
       if (tItem.item_type === 'VIDRO') continue;
@@ -200,9 +201,9 @@ private getProfile(parameters: Record<string, any>): string {
         throw new Error("Não foi possível obter o número do orçamento da sequence 'budget_number_seq'");
       }
 
-      const client = await trx('clients').where('id', data.client_id).first();
+      const client = await scoped('clients', trx).where('id', data.client_id).first();
 
-      const [budgetId] = await trx('budgets').insert({
+      const [budgetId] = await trx('budgets').insert(withCompany({
         client_id: data.client_id,
         number: budgetNumber,
         status: 'EM_ELABORACAO',
@@ -211,7 +212,7 @@ private getProfile(parameters: Record<string, any>): string {
         subtotal: data.subtotalNum,
         total: data.subtotalNum,
         obs: data.parsed.warnings.length > 0 ? `Avisos do Assistente:\n- ${data.parsed.warnings.join('\n- ')}` : '',
-      }).returning('id');
+      })).returning('id');
 
       const budgetIdValue = budgetId.id || budgetId;
 
@@ -228,16 +229,16 @@ private getProfile(parameters: Record<string, any>): string {
       });
 
       if (itemsToInsert.length > 0) {
-        await trx('budget_items').insert(itemsToInsert);
+        await trx('budget_items').insert(withCompany(itemsToInsert));
       }
 
       const videoItem = itemsToInsert.find((i) => i.item_type === 'VIDRO');
       const budgetSearchText = sanitizeSearchText(
         `orcamento ${budgetNumber} ${client?.name || ''} ${videoItem?.description || ''}`
       );
-      await trx('budgets').where('id', budgetIdValue).update({ search_text: budgetSearchText });
+      await scoped('budgets', trx).where('id', budgetIdValue).update({ search_text: budgetSearchText });
 
-      savedBudget = await trx('budgets').where('id', budgetIdValue).first();
+      savedBudget = await scoped('budgets', trx).where('id', budgetIdValue).first();
     });
     return savedBudget;
   }
@@ -248,6 +249,10 @@ private getProfile(parameters: Record<string, any>): string {
     explicitTemplateId?: string | null,
     exampleId?: string | null
   ) {
+    // O cliente tem de ser da empresa, antes de ler o texto ou chamar a IA.
+    const client = await scoped('clients').where('id', client_id).first();
+    if (!client) throw new Error('Cliente não encontrado');
+
     const parsed = await parseBudgetText(text);
     
     if (explicitTemplateId) {
@@ -273,17 +278,17 @@ private getProfile(parameters: Record<string, any>): string {
         }
         if (example.default_glass_id && !parsed.glass_type_id) {
           parsed.glass_type_id = example.default_glass_id;
-          const glassInfo = await db('glass_prices').where('id', example.default_glass_id).first();
+          const glassInfo = await scoped('glass_prices').where('id', example.default_glass_id).first();
           if (glassInfo) parsed.glass_name = glassInfo.name;
         }
       }
     }
 
     if (parsed.template_id && !parsed.glass_type_id) {
-      const tpl = await db('product_templates').where('id', parsed.template_id).first();
+      const tpl = await scoped('product_templates').where('id', parsed.template_id).first();
       if (tpl && tpl.default_glass_id) {
         parsed.glass_type_id = tpl.default_glass_id;
-        const glassInfo = await db('glass_prices').where('id', tpl.default_glass_id).first();
+        const glassInfo = await scoped('glass_prices').where('id', tpl.default_glass_id).first();
         if (glassInfo) parsed.glass_name = glassInfo.name;
       }
     }
@@ -391,10 +396,10 @@ private getProfile(parameters: Record<string, any>): string {
   }
 
   public async getBudget(id: string) {
-    const budget = await db('budgets').where('id', id).first();
+    const budget = await scoped('budgets').where('id', id).first();
     if (!budget) return null;
-    const items = await db('budget_items').where('budget_id', id).orderBy('sort_order', 'asc');
-    const client = await db('clients').where('id', budget.client_id).first();
+    const items = await scoped('budget_items').where('budget_id', id).orderBy('sort_order', 'asc');
+    const client = await scoped('clients').where('id', budget.client_id).first();
     const client_name = client?.name || budget.client_name || null;
     
     return serializeDecimal({ ...budget, client_name, items, client });
@@ -417,7 +422,7 @@ private getProfile(parameters: Record<string, any>): string {
     const hasCodeCol = await db.schema.hasColumn('clients', 'code');
 
     const buildBaseQuery = () => {
-      let qb = db('budgets')
+      let qb = scoped('budgets')
         .join('clients', 'budgets.client_id', 'clients.id')
         .whereNull('budgets.deleted_at');
 
@@ -545,7 +550,7 @@ private getProfile(parameters: Record<string, any>): string {
 
   public async batchUpdateStatus(ids: string[], status: string) {
     if (!ids || !ids.length) return { updated: 0 };
-    const updated = await db('budgets')
+    const updated = await scoped('budgets')
       .whereIn('id', ids)
       .update({ status, updated_at: new Date() });
     return { updated };
@@ -553,7 +558,7 @@ private getProfile(parameters: Record<string, any>): string {
 
   public async updateBudget(id: string, data: UpdateBudgetDTO) {
     return await db.transaction(async (trx) => {
-      const budget = await trx('budgets').where('id', id).first();
+      const budget = await scoped('budgets', trx).where('id', id).first();
       if (!budget) throw new Error("Orçamento não encontrado");
       if (budget.status !== 'EM_ELABORACAO') {
         throw new Error("Apenas orçamentos em elaboração podem ser editados (ANTI-004)");
@@ -563,7 +568,7 @@ private getProfile(parameters: Record<string, any>): string {
       
       // Update Items
       if (data.items) {
-        await trx('budget_items').where('budget_id', id).del();
+        await scoped('budget_items', trx).where('budget_id', id).del();
         const itemsToInsert = data.items.map((item, index) => {
           const qty = new Decimal(item.quantity);
           const price = new Decimal(item.unit_price);
@@ -585,11 +590,11 @@ private getProfile(parameters: Record<string, any>): string {
           };
         });
         if (itemsToInsert.length > 0) {
-          await trx('budget_items').insert(itemsToInsert);
+          await trx('budget_items').insert(withCompany(itemsToInsert));
         }
       } else {
         // calculate subtotal from existing items
-        const existingItems = await trx('budget_items').where('budget_id', id);
+        const existingItems = await scoped('budget_items', trx).where('budget_id', id);
         for (const item of existingItems) {
           subtotal = subtotal.add(new Decimal(item.total_price));
         }
@@ -603,7 +608,7 @@ private getProfile(parameters: Record<string, any>): string {
         data.discount_value !== undefined ? data.discount_value : budget.discount_value
       );
 
-      await trx('budgets').where('id', id).update({
+      await scoped('budgets', trx).where('id', id).update({
         discount_type: data.discount_type !== undefined ? data.discount_type : budget.discount_type,
         discount_value: data.discount_value !== undefined ? data.discount_value : budget.discount_value,
         obs: data.obs !== undefined ? data.obs : budget.obs,
@@ -613,7 +618,7 @@ private getProfile(parameters: Record<string, any>): string {
       });
 
       // Mantém o search_text do orçamento atualizado para o RAG.
-      const client = await trx('clients').where('id', budget.client_id).first();
+      const client = await scoped('clients', trx).where('id', budget.client_id).first();
       const videoItem = data.items && data.items.length > 0
         ? data.items.find((i) => i.item_type === 'VIDRO')
         : null;
@@ -621,11 +626,11 @@ private getProfile(parameters: Record<string, any>): string {
         `orcamento ${budget.number} ${client?.name || ''} ${videoItem?.description || ''}`
       );
       if (budgetSearchText) {
-        await trx('budgets').where('id', id).update({ search_text: budgetSearchText });
+        await scoped('budgets', trx).where('id', id).update({ search_text: budgetSearchText });
       }
 
-      const updated = await trx('budgets').where('id', id).first();
-      const updatedItems = await trx('budget_items').where('budget_id', id).orderBy('sort_order', 'asc');
+      const updated = await scoped('budgets', trx).where('id', id).first();
+      const updatedItems = await scoped('budget_items', trx).where('budget_id', id).orderBy('sort_order', 'asc');
       return serializeDecimal({ ...updated, items: updatedItems });
     });
   }
@@ -635,11 +640,11 @@ private getProfile(parameters: Record<string, any>): string {
     data: { unit_price?: number; quantity?: number; ai_suggested?: boolean }
   ) {
     return await db.transaction(async (trx) => {
-      const item = await trx('budget_items').where('id', itemId).first();
+      const item = await scoped('budget_items', trx).where('id', itemId).first();
       if (!item) throw new Error('Item do orçamento não encontrado.');
 
       // Regra ANTI-005: orçamento já aprovado não pode ter itens editados.
-      const budget = await trx('budgets').where('id', item.budget_id).first();
+      const budget = await scoped('budgets', trx).where('id', item.budget_id).first();
       if (!budget) throw new Error('Orçamento não encontrado.');
       if (budget.status !== 'EM_ELABORACAO') {
         throw new Error('Apenas orçamentos em elaboração podem ter itens editados (ANTI-005)');
@@ -665,7 +670,7 @@ private getProfile(parameters: Record<string, any>): string {
         search_text: sanitizeSearchText(`${item.item_type || ''} ${item.description || ''}`),
       };
 
-      await trx('budget_items').where('id', itemId).update(updateData);
+      await scoped('budget_items', trx).where('id', itemId).update(updateData);
 
       // Ciclo de auto-melhoria: quando o vidraceiro ajusta um preço sugerido
       // pela IA, registra o feedback automaticamente (falha silenciosa).
@@ -687,7 +692,7 @@ private getProfile(parameters: Record<string, any>): string {
       }
 
       // Recalcula o subtotal/total do orçamento.
-      const items = await trx('budget_items').where('budget_id', item.budget_id);
+      const items = await scoped('budget_items', trx).where('budget_id', item.budget_id);
       let subtotal = new Decimal(0);
       for (const it of items) subtotal = subtotal.add(new Decimal(it.total_price));
       const calc = new Calculator();
@@ -696,27 +701,28 @@ private getProfile(parameters: Record<string, any>): string {
         budget.discount_type,
         budget.discount_value
       );
-      await trx('budgets').where('id', item.budget_id).update({
+      await scoped('budgets', trx).where('id', item.budget_id).update({
         subtotal: subtotal.toNumber(),
         total: finalTotal,
         updated_at: new Date(),
       });
 
-      const updated = await trx('budget_items').where('id', itemId).first();
+      const updated = await scoped('budget_items', trx).where('id', itemId).first();
       return serializeDecimal(updated);
     });
   }
 
   public async updateStatus(id: string, data: UpdateBudgetStatusDTO) {
-    const result = await db('budgets').where('id', id).update({
+    const result = await scoped('budgets').where('id', id).update({
       status: data.status,
       updated_at: new Date()
     }).returning('*');
+    if (!result[0]) throw new Error('Orçamento não encontrado');
     return serializeDecimal(result[0]);
   }
 
   public async deleteBudget(id: string) {
-    const budget = await db('budgets').where('id', id).first();
+    const budget = await scoped('budgets').where('id', id).first();
     if (!budget) {
       throw Object.assign(new Error('Orçamento não encontrado.'), { statusCode: 404 });
     }
@@ -729,7 +735,7 @@ private getProfile(parameters: Record<string, any>): string {
     // para um orçamento excluído.
     const now = new Date();
     await db.transaction(async (trx) => {
-      const orderIds: string[] = await trx('work_orders')
+      const orderIds: string[] = await scoped('work_orders', trx)
         .where('budget_id', id)
         .whereNull('deleted_at')
         .pluck('id');
@@ -738,12 +744,12 @@ private getProfile(parameters: Record<string, any>): string {
         if (orderIds.length > 0) qb.orWhereIn('order_id', orderIds);
       };
 
-      await trx('budgets').where('id', id).update({ deleted_at: now });
+      await scoped('budgets', trx).where('id', id).update({ deleted_at: now });
       if (orderIds.length > 0) {
-        await trx('work_orders').whereIn('id', orderIds).update({ deleted_at: now });
+        await scoped('work_orders', trx).whereIn('id', orderIds).update({ deleted_at: now });
       }
-      await trx('payments').whereNull('deleted_at').where(linkedTo).update({ deleted_at: now });
-      await trx('schedule_events').whereNull('deleted_at').where(linkedTo).update({ deleted_at: now });
+      await scoped('payments', trx).whereNull('deleted_at').where(linkedTo).update({ deleted_at: now });
+      await scoped('schedule_events', trx).whereNull('deleted_at').where(linkedTo).update({ deleted_at: now });
     });
 
     return { success: true };

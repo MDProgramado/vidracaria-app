@@ -11,3 +11,12 @@ export function currentCompanyId(): string {
   }
   return companyId;
 }
+
+/**
+ * Roda `fn` com `companyId` no contexto, mantendo o resto (requestId, userId).
+ * Para testes, scripts e, na etapa 2d, jobs.
+ */
+export function runAsCompany<T>(companyId: string, fn: () => Promise<T>): Promise<T> {
+  const atual = asyncContext.getStore();
+  return asyncContext.run({ requestId: atual?.requestId ?? 'sem-requisicao', ...atual, companyId }, fn);
+}

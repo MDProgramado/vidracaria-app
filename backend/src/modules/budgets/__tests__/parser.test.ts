@@ -5,6 +5,7 @@ import {
   extractLaborRequest 
 } from '../parser';
 import { extractSingleMeasureM } from '../extractors/extractMeasuresInfo';
+import { itNaEmpresa } from '../../../__tests__/helpers/empresaDeTeste';
 
 describe('Budget Parser Unit Tests - Regression Prevention', () => {
 
@@ -170,7 +171,7 @@ describe('Budget Parser Unit Tests - Regression Prevention', () => {
   });
 
   describe('parseBudgetText integration', () => {
-    it('should parse full text', async () => {
+    itNaEmpresa('should parse full text', async () => {
       // Need to import parseBudgetText at top if not imported
       const { parseBudgetText } = require('../parser');
       const result = await parseBudgetText('quero orçamento de janela 2 folhas 150x200 vidro temperado 8mm com instalacao');

@@ -89,6 +89,8 @@ export const ordersService = {
       }
 
       const [order] = await trx('work_orders').insert({
+        // A OS nasce na empresa do orçamento (etapa 2b; o filtro do módulo é da 2c).
+        company_id: budget.company_id,
         budget_id: budgetId,
         number: orderNumber,
         status: 'AGUARDANDO_COMPRA',

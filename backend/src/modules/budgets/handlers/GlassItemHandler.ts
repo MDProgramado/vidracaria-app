@@ -1,4 +1,4 @@
-﻿import db from "../../../config/database";
+﻿import { scoped } from "../../../shared/companyScope";
 import Decimal from "decimal.js";
 import { HandlerContext, CalculatedBudgetItem, ItemHandler } from "./types";
 
@@ -27,7 +27,7 @@ export class GlassItemHandler implements ItemHandler {
 
     let glass = null;
     if (parsed.glass_type_id) {
-      glass = await db('glass_prices').where('id', parsed.glass_type_id).first();
+      glass = await scoped('glass_prices').where('id', parsed.glass_type_id).first();
     }
     const dbPrice = Number(glass?.sell_price_per_m2) || Number(glass?.sell_price) || 0;
 

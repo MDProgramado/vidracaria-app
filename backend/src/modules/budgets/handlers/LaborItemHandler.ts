@@ -1,4 +1,4 @@
-﻿import db from "../../../config/database";
+﻿import { scoped } from "../../../shared/companyScope";
 import Decimal from "decimal.js";
 import { HandlerContext, CalculatedBudgetItem, ItemHandler } from "./types";
 
@@ -32,7 +32,7 @@ export class LaborItemHandler implements ItemHandler {
       return null;
     }
 
-    const labor = await db('labor_prices').where('id', tItem.product_id).first();
+    const labor = await scoped('labor_prices').where('id', tItem.product_id).first();
     const serviceName = labor?.service_name || labor?.name || tItem.product_name || 'Mão de Obra';
     const chargeType = labor?.charge_type || labor?.billing_type || null;
 

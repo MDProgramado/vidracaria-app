@@ -147,7 +147,8 @@ export const financeService = {
     const newBalance = balance.minus(paymentAmount);
 
     await db.transaction(async (trx) => {
-      await trx('payments').insert(validated);
+      // O pagamento nasce na empresa da OS (etapa 2b; o filtro do módulo é da 2c).
+      await trx('payments').insert({ ...validated, company_id: order.company_id });
 
       if (newBalance.lte(0)) {
         await trx('work_orders').where('id', order.id).update({ 

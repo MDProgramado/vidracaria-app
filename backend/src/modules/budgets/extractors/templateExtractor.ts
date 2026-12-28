@@ -1,4 +1,4 @@
-import db from "../../../config/database";
+import { scoped } from "../../../shared/companyScope";
 
 export async function findTemplate(productType: { type: string; subtype: string } | null) {
   if (!productType) return null;
@@ -14,7 +14,7 @@ export async function findTemplate(productType: { type: string; subtype: string 
     else nameLike = '%2 Folhas%';
   }
 
-  let query = db('product_templates')
+  let query = scoped('product_templates')
     .where('category', productType.type)
     .where('is_active', true);
 

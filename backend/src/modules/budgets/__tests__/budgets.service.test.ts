@@ -1,6 +1,7 @@
 import db from '../../../config/database';
 import { budgetService } from '../budgets.service';
 import { ordersService } from '../../orders/orders.service';
+import { itNaEmpresa } from '../../../__tests__/helpers/empresaDeTeste';
 
 describe('Budgets Service', () => {
   let clientId: string;
@@ -51,7 +52,7 @@ describe('Budgets Service', () => {
     await db('clients').del();
   });
 
-  it('should get budget by id with items and client', async () => {
+  itNaEmpresa('should get budget by id with items and client', async () => {
     const budget = await budgetService.getBudget(budgetId);
     expect(budget).toBeDefined();
     expect(budget?.id).toBe(budgetId);
@@ -59,13 +60,13 @@ describe('Budgets Service', () => {
     expect(budget?.client.name).toBe('Budget Service Client');
   });
 
-  it('should list budgets with client name', async () => {
+  itNaEmpresa('should list budgets with client name', async () => {
     const res = await budgetService.listBudgets();
     expect(res.data.length).toBeGreaterThan(0);
     expect(res.data[0]).toHaveProperty('client_name');
   });
 
-  it('should update budget discount and items when status is EM_ELABORACAO', async () => {
+  itNaEmpresa('should update budget discount and items when status is EM_ELABORACAO', async () => {
     const updated = await budgetService.updateBudget(budgetId, {
       discount_type: 'PERCENT',
       discount_value: 10,
@@ -89,7 +90,7 @@ describe('Budgets Service', () => {
     expect(updated.obs).toBe('Observação teste');
   });
 
-  it('should reject update if budget status is not EM_ELABORACAO (ANTI-004)', async () => {
+  itNaEmpresa('should reject update if budget status is not EM_ELABORACAO (ANTI-004)', async () => {
     await budgetService.updateStatus(budgetId, { status: 'APROVADO_OS_GERADA' as any });
 
     await expect(
@@ -97,20 +98,20 @@ describe('Budgets Service', () => {
     ).rejects.toThrow('ANTI-004');
   });
 
-  it('should update budget status', async () => {
+  itNaEmpresa('should update budget status', async () => {
     const updated = await budgetService.updateStatus(budgetId, { status: 'ENVIADO_AGUARDANDO_APROVACAO' as any });
     expect(updated).toBeDefined();
     expect(updated.status).toBe('ENVIADO_AGUARDANDO_APROVACAO');
   });
 
   describe('deleteBudget', () => {
-    it('exclui orçamento sem OS', async () => {
+    itNaEmpresa('exclui orçamento sem OS', async () => {
       await budgetService.deleteBudget(budgetId);
       const row = await db('budgets').where('id', budgetId).first();
       expect(row.deleted_at).not.toBeNull();
     });
 
-    it('leva junto a OS, os pagamentos e a agenda (exclusão lógica)', async () => {
+    itNaEmpresa('leva junto a OS, os pagamentos e a agenda (exclusão lógica)', async () => {
       await db('budgets').where('id', budgetId).update({ status: 'APROVADO_OS_GERADA' });
       const [order] = await db('work_orders')
         .insert({ budget_id: budgetId, number: 9101, status: 'AGUARDANDO_COMPRA' })
@@ -141,7 +142,7 @@ describe('Budgets Service', () => {
       expect(orders.map((o: any) => o.id)).not.toContain(order.id);
     });
 
-    it('responde 409 se já foi excluído e 404 se não existe', async () => {
+    itNaEmpresa('responde 409 se já foi excluído e 404 se não existe', async () => {
       await budgetService.deleteBudget(budgetId);
       await expect(budgetService.deleteBudget(budgetId)).rejects.toMatchObject({ statusCode: 409 });
       await expect(

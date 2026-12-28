@@ -2,7 +2,12 @@ import { Request, Response } from 'express';
 import { referencePhotoService } from '../budgets/referencePhoto.service';
 import { itemImageService } from './itemImage.service';
 import { storage } from '../../shared/storage';
-import db from '../../config/database';
+import { scoped } from '../../shared/companyScope';
+
+/** "Não encontrado" vira 404; o resto usa o status padrão da rota. */
+function statusDoErro(error: any, padrao: number): number {
+  return /^(Item do orçamento|Orçamento) não encontrado/.test(error?.message || '') ? 404 : padrao;
+}
 
 /**
  * Controller de imagens do orçamento:
@@ -81,6 +86,9 @@ export class BudgetImagesController {
       if (!req.file || !req.file.buffer) {
         return res.status(400).json({ error: 'Arquivo de imagem obrigatório' });
       }
+      // Confere o item antes de gravar o arquivo: item de outra empresa é 404.
+      const existe = await scoped('budget_items').where('id', itemId).first();
+      if (!existe) return res.status(404).json({ error: 'Item do orçamento não encontrado' });
       const url = await storage.saveFile({
         buffer: req.file.buffer,
         originalname: req.file.originalname || 'ambiente.png',
@@ -92,7 +100,7 @@ export class BudgetImagesController {
       const item = await itemImageService.attachBasePhoto(itemId, url);
       res.status(200).json(item);
     } catch (e: any) {
-      res.status(400).json({ error: e.message });
+      res.status(statusDoErro(e, 400)).json({ error: e.message });
     }
   }
 
@@ -100,7 +108,7 @@ export class BudgetImagesController {
   async getItemImageStatus(req: Request, res: Response) {
     try {
       const itemId = (req.params.itemId || req.params.id) as string;
-      const item = await db('budget_items').where('id', itemId).first();
+      const item = await scoped('budget_items').where('id', itemId).first();
       if (!item) return res.status(404).json({ error: 'Item não encontrado' });
       res.json({
         item_id: item.id,
@@ -120,7 +128,7 @@ export class BudgetImagesController {
       const item = await itemImageService.approve(itemId);
       res.json(item);
     } catch (e: any) {
-      res.status(400).json({ error: e.message });
+      res.status(statusDoErro(e, 400)).json({ error: e.message });
     }
   }
 
@@ -130,7 +138,7 @@ export class BudgetImagesController {
       const item = await itemImageService.reject(itemId);
       res.json(item);
     } catch (e: any) {
-      res.status(400).json({ error: e.message });
+      res.status(statusDoErro(e, 400)).json({ error: e.message });
     }
   }
 
@@ -141,7 +149,7 @@ export class BudgetImagesController {
       const pendings = await itemImageService.listPendings(budgetId);
       res.json(pendings);
     } catch (e: any) {
-      res.status(500).json({ error: e.message });
+      res.status(statusDoErro(e, 500)).json({ error: e.message });
     }
   }
 }

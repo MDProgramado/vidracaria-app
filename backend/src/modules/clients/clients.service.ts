@@ -2,6 +2,7 @@ import db from "../../config/database";
 import { CreateClientDTO, UpdateClientDTO, CreateWorksiteDTO, CreateContactDTO } from "./clients.schema";
 import { encrypt, decrypt } from "../../shared/encryption";
 import { storage } from "../../shared/storage";
+import { scoped, withCompany } from "../../shared/companyScope";
 
 function formatClientOutput(client: any): any {
   if (!client) return client;
@@ -18,7 +19,7 @@ export class ClientsService {
     const { search, type, status } = query;
     const offset = (pageNum - 1) * limitNum;
 
-    let qb = db("clients");
+    let qb = scoped("clients");
 
     if (status === "deleted") {
       qb = qb.whereNotNull("deleted_at");
@@ -71,25 +72,25 @@ export class ClientsService {
   }
 
   async getClientById(id: string) {
-    const client = await db("clients").where({ id }).whereNull("deleted_at").first();
+    const client = await scoped("clients").where({ id }).whereNull("deleted_at").first();
     if (!client) throw new Error("Cliente não encontrado");
 
     formatClientOutput(client);
 
-    const worksites = await db("client_worksites").where({ client_id: id }).whereNull("deleted_at");
-    const contacts = await db("contacts").where({ client_id: id }).whereNull("deleted_at");
-    const attachments = await db("attachments").where({ client_id: id }).whereNull("deleted_at");
+    const worksites = await scoped("client_worksites").where({ client_id: id }).whereNull("deleted_at");
+    const contacts = await scoped("contacts").where({ client_id: id }).whereNull("deleted_at");
+    const attachments = await scoped("attachments").where({ client_id: id }).whereNull("deleted_at");
 
     return { ...client, worksites, contacts, attachments };
   }
 
   async createClient(data: CreateClientDTO, ipAddress: string) {
     // Check unique phone — including soft-deleted to avoid constraint violations
-    const existingActive = await db("clients").where({ phone: data.phone }).whereNull("deleted_at").first();
+    const existingActive = await scoped("clients").where({ phone: data.phone }).whereNull("deleted_at").first();
     if (existingActive) {
       throw new Error("Telefone já cadastrado em outro cliente ativo");
     }
-    const existingDeleted = await db("clients").where({ phone: data.phone }).whereNotNull("deleted_at").first();
+    const existingDeleted = await scoped("clients").where({ phone: data.phone }).whereNotNull("deleted_at").first();
     if (existingDeleted) {
       // Reactivate the soft-deleted client instead of creating a duplicate
       const { privacy_accepted, ...clientData } = data;
@@ -97,16 +98,16 @@ export class ClientsService {
       if (updatePayload.cpf_cnpj) {
         updatePayload.cpf_cnpj = encrypt(updatePayload.cpf_cnpj);
       }
-      const [reactivated] = await db("clients")
+      const [reactivated] = await scoped("clients")
         .where({ id: existingDeleted.id })
         .update(updatePayload)
         .returning("*");
       if (privacy_accepted) {
-        await db("consents").insert({
+        await db("consents").insert(withCompany({
           client_id: reactivated.id,
           type: 'PRIVACY_POLICY',
           ip_address: ipAddress
-        });
+        }));
       }
       return formatClientOutput(reactivated);
     }
@@ -122,19 +123,21 @@ export class ClientsService {
     let insertData: any = { ...clientData };
 
     if (hasCodeCol) {
+      // O código continua único no sistema todo até os contadores por empresa
+      // (etapa 2d, seção 7.4 do desenho). Por isso o MAX é global, de propósito.
       const maxRow = await db('clients').max('code as max_code').first();
       const code = (Number(maxRow?.max_code) || 0) + 1;
       insertData.code = code;
     }
 
-    const [client] = await db("clients").insert(insertData).returning("*");
+    const [client] = await db("clients").insert(withCompany(insertData)).returning("*");
     
     if (privacy_accepted) {
-      await db("consents").insert({
+      await db("consents").insert(withCompany({
         client_id: client.id,
         type: 'PRIVACY_POLICY',
         ip_address: ipAddress
-      });
+      }));
     }
 
     return formatClientOutput(client);
@@ -142,7 +145,7 @@ export class ClientsService {
 
   async updateClient(id: string, data: UpdateClientDTO) {
     if (data.phone) {
-      const existing = await db("clients")
+      const existing = await scoped("clients")
         .where({ phone: data.phone })
         .whereNot({ id })
         .whereNull("deleted_at")
@@ -158,7 +161,7 @@ export class ClientsService {
       updatePayload.cpf_cnpj = encrypt(updatePayload.cpf_cnpj);
     }
 
-    const [client] = await db("clients")
+    const [client] = await scoped("clients")
       .where({ id })
       .whereNull("deleted_at")
       .update({ ...updatePayload, updated_at: db.fn.now() })
@@ -169,7 +172,7 @@ export class ClientsService {
   }
 
   async deleteClient(id: string) {
-    const activeOrder = await db("work_orders")
+    const activeOrder = await scoped("work_orders")
       .join("budgets", "work_orders.budget_id", "budgets.id")
       .where("budgets.client_id", id)
       .whereNot("work_orders.status", "FINALIZADO")
@@ -182,7 +185,7 @@ export class ClientsService {
       throw error;
     }
 
-    const [client] = await db("clients")
+    const [client] = await scoped("clients")
       .where({ id })
       .whereNull("deleted_at")
       .update({ deleted_at: db.fn.now(), updated_at: db.fn.now() })
@@ -190,47 +193,56 @@ export class ClientsService {
       
     if (!client) throw new Error("Cliente não encontrado");
 
-    await db("client_worksites").where({ client_id: id }).update({ deleted_at: db.fn.now() });
-    await db("contacts").where({ client_id: id }).update({ deleted_at: db.fn.now() });
-    await db("attachments").where({ client_id: id }).update({ deleted_at: db.fn.now() });
+    await scoped("client_worksites").where({ client_id: id }).update({ deleted_at: db.fn.now() });
+    await scoped("contacts").where({ client_id: id }).update({ deleted_at: db.fn.now() });
+    await scoped("attachments").where({ client_id: id }).update({ deleted_at: db.fn.now() });
 
     return { success: true };
   }
 
+  /** Cliente ativo da empresa da requisição; senão, "Cliente não encontrado". */
+  private async ensureClient(clientId: string) {
+    const client = await scoped("clients").where({ id: clientId }).whereNull("deleted_at").first();
+    if (!client) throw new Error("Cliente não encontrado");
+    return client;
+  }
+
   async createWorksite(clientId: string, data: CreateWorksiteDTO) {
-    const [worksite] = await db("client_worksites").insert({ ...data, client_id: clientId }).returning("*");
+    await this.ensureClient(clientId);
+    const [worksite] = await db("client_worksites").insert(withCompany({ ...data, client_id: clientId })).returning("*");
     return worksite;
   }
 
   async createContact(clientId: string, data: CreateContactDTO) {
-    const [contact] = await db("contacts").insert({ ...data, client_id: clientId }).returning("*");
+    await this.ensureClient(clientId);
+    const [contact] = await db("contacts").insert(withCompany({ ...data, client_id: clientId })).returning("*");
     return contact;
   }
 
   async uploadAttachment(clientId: string, file: any, tag?: string) {
-    const client = await db("clients").where({ id: clientId }).whereNull("deleted_at").first();
-    if (!client) throw new Error("Cliente não encontrado");
+    await this.ensureClient(clientId);
 
     const fileUrl = await storage.saveFile(file);
 
     const [attachment] = await db("attachments")
-      .insert({
+      .insert(withCompany({
         client_id: clientId,
         file_url: fileUrl,
         file_type: file.mimetype,
         tag: tag || file.originalname
-      })
+      }))
       .returning("*");
 
     return attachment;
   }
 
   async getAttachments(clientId: string) {
-    return await db("attachments").where({ client_id: clientId }).whereNull("deleted_at").orderBy("created_at", "desc");
+    await this.ensureClient(clientId);
+    return await scoped("attachments").where({ client_id: clientId }).whereNull("deleted_at").orderBy("created_at", "desc");
   }
 
   async deleteAttachment(attachmentId: string) {
-    const [attachment] = await db("attachments")
+    const [attachment] = await scoped("attachments")
       .where({ id: attachmentId })
       .update({ deleted_at: db.fn.now() })
       .returning("*");

@@ -1,4 +1,5 @@
 import db from '../../config/database';
+import { scoped, withCompany } from '../../shared/companyScope';
 import { logger } from '../../shared/logger';
 import { storage } from '../../shared/storage';
 
@@ -68,7 +69,7 @@ class ReferencePhotoService {
 
   /** Retorna a foto mais recente cadastrada para uma categoria (ou null). */
   private async findMostRecent(category: string): Promise<ReferencePhoto | null> {
-    const row = await db('reference_photos')
+    const row = await scoped('reference_photos')
       .where('category', category)
       .orderBy('created_at', 'desc')
       .first();
@@ -76,26 +77,26 @@ class ReferencePhotoService {
   }
 
   async list(category?: string): Promise<ReferencePhoto[]> {
-    let qb = db('reference_photos');
+    let qb = scoped('reference_photos');
     if (category) qb = qb.where('category', category);
     const rows = await qb.orderBy('created_at', 'desc');
     return (rows as ReferencePhoto[]) || [];
   }
 
   async getById(id: string): Promise<ReferencePhoto | null> {
-    const row = await db('reference_photos').where('id', id).first();
+    const row = await scoped('reference_photos').where('id', id).first();
     return (row as ReferencePhoto) || null;
   }
 
   async create(data: ReferencePhotoInput): Promise<ReferencePhoto> {
-    const [id] = await db('reference_photos').insert({
+    const [id] = await db('reference_photos').insert(withCompany({
       photo_url: data.photo_url,
       category: normalizeCategory(data.category) || GERAL,
       material: data.material || null,
       width_range: data.width_range || null,
       height_range: data.height_range || null,
       description: data.description || null,
-    }).returning('id');
+    })).returning('id');
 
     const created = await this.getById(id.id || id);
     if (!created) throw new Error('Falha ao criar foto de referência');
@@ -110,7 +111,7 @@ class ReferencePhotoService {
     if (data.height_range !== undefined) patch.height_range = data.height_range;
     if (data.description !== undefined) patch.description = data.description;
 
-    const updated = await db('reference_photos')
+    const updated = await scoped('reference_photos')
       .where('id', id)
       .update(patch)
       .returning('*');
@@ -118,9 +119,9 @@ class ReferencePhotoService {
   }
 
   async delete(id: string): Promise<void> {
-    const row = await db('reference_photos').where('id', id).first();
+    const row = await scoped('reference_photos').where('id', id).first();
     if (!row) throw new Error('Foto de referência não encontrada');
-    await db('reference_photos').where('id', id).del();
+    await scoped('reference_photos').where('id', id).del();
     // Best-effort: tenta apagar o arquivo do storage.
     storage.deleteFile(row.photo_url).catch(() => {});
     logger.info(`[ReferencePhoto] Removida foto de referência ${id}`);
