@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { useAuthStore } from '../stores/authStore';
+import { ehEmpresaBloqueada } from './empresaBloqueada';
 
 const API_URL = '/api';
 
@@ -43,7 +44,7 @@ const processQueue = (error: any, token: string | null = null) => {
  *
  * On failure it rejects (the caller decides whether to log out).
  */
-export function performRefresh(options: { onExpired?: () => void } = {}): Promise<string> {
+export function performRefresh(options: { onExpired?: (error: unknown) => void } = {}): Promise<string> {
   if (isRefreshing) {
     return new Promise((resolve, reject) => {
       failedQueue.push({ resolve, reject });
@@ -68,7 +69,7 @@ export function performRefresh(options: { onExpired?: () => void } = {}): Promis
     .catch((refreshError) => {
       processQueue(refreshError, null);
       if (options.onExpired) {
-        options.onExpired();
+        options.onExpired(refreshError);
       }
       throw refreshError;
     })
@@ -77,11 +78,24 @@ export function performRefresh(options: { onExpired?: () => void } = {}): Promis
     });
 }
 
+/** Sai da sessão e volta ao login com o aviso de empresa bloqueada. */
+function sairPorEmpresaBloqueada() {
+  useAuthStore.getState().logout();
+  window.location.href = '/login?aviso=empresa-bloqueada';
+}
+
 // Response interceptor: handle 401 and token refresh
 api.interceptors.response.use(
   (response) => response,
   (error) => {
     const originalRequest = error.config;
+
+    // Empresa bloqueada: não adianta renovar o token. A tela de login mostra o
+    // erro do próprio login, então só redireciona nas outras requisições.
+    if (ehEmpresaBloqueada(error) && originalRequest?.url !== '/auth/login') {
+      sairPorEmpresaBloqueada();
+      return Promise.reject(error);
+    }
 
     if (error.response?.status === 401 && !originalRequest._retry) {
       // Do not attempt to refresh if the original request was the refresh itself or login
@@ -101,7 +115,11 @@ api.interceptors.response.use(
       originalRequest._retry = true;
 
       return performRefresh({
-        onExpired: () => {
+        onExpired: (refreshError) => {
+          if (ehEmpresaBloqueada(refreshError)) {
+            sairPorEmpresaBloqueada();
+            return;
+          }
           useAuthStore.getState().logout();
           window.location.href = '/login';
         },

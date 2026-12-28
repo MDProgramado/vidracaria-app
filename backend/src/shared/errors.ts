@@ -13,7 +13,8 @@ export class AppError extends Error {
     this.statusCode = statusCode;
     this.code = code;
     this.details = details;
-    Object.setPrototypeOf(this, AppError.prototype);
+    // new.target mantém a subclasse: instanceof EmpresaBloqueadaError precisa funcionar.
+    Object.setPrototypeOf(this, new.target.prototype);
   }
 }
 
@@ -38,6 +39,13 @@ export class UnauthorizedError extends AppError {
 export class ForbiddenError extends AppError {
   constructor(message = 'Acesso negado') {
     super(message, 403, 'FORBIDDEN');
+  }
+}
+
+/** Empresa bloqueada ou apagada (seção 7.6 do desenho). */
+export class EmpresaBloqueadaError extends AppError {
+  constructor() {
+    super('Acesso suspenso. Fale com o suporte.', 403, 'EMPRESA_BLOQUEADA');
   }
 }
 

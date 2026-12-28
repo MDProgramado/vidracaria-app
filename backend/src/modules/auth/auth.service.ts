@@ -3,6 +3,8 @@ import jwt from 'jsonwebtoken';
 import db from '../../config/database';
 import { LoginInput } from './auth.schema';
 import { env } from '../../config/env';
+import { companyIsActive } from '../../shared/companyStatus';
+import { EmpresaBloqueadaError } from '../../shared/errors';
 
 const JWT_SECRET = env.JWT_SECRET || 'super-secret-key';
 const JWT_REFRESH_SECRET = env.JWT_REFRESH_SECRET || 'super-refresh-secret-key';
@@ -21,14 +23,19 @@ export const AuthService = {
       throw new Error('E-mail ou senha inválidos');
     }
 
+    // Só depois da senha certa, para não revelar que o e-mail existe.
+    if (!(await companyIsActive(user.company_id))) {
+      throw new EmpresaBloqueadaError();
+    }
+
     const accessToken = jwt.sign(
-      { userId: user.id, role: user.role, teamMemberId: user.team_member_id },
+      { userId: user.id, role: user.role, teamMemberId: user.team_member_id, companyId: user.company_id },
       JWT_SECRET,
       { expiresIn: '15m' }
     );
 
     const refreshToken = jwt.sign(
-      { userId: user.id, role: user.role, teamMemberId: user.team_member_id },
+      { userId: user.id, role: user.role, teamMemberId: user.team_member_id, companyId: user.company_id },
       JWT_REFRESH_SECRET,
       { expiresIn: '7d' }
     );
@@ -40,6 +47,7 @@ export const AuthService = {
         email: user.email,
         role: user.role,
         teamMemberId: user.team_member_id,
+        companyId: user.company_id,
       },
       accessToken,
       refreshToken
@@ -55,14 +63,18 @@ export const AuthService = {
         throw new Error('Usuário não encontrado');
       }
 
+      if (!(await companyIsActive(user.company_id))) {
+        throw new EmpresaBloqueadaError();
+      }
+
       const newAccessToken = jwt.sign(
-        { userId: user.id, role: user.role, teamMemberId: user.team_member_id },
+        { userId: user.id, role: user.role, teamMemberId: user.team_member_id, companyId: user.company_id },
         JWT_SECRET,
         { expiresIn: '15m' }
       );
 
       const newRefreshToken = jwt.sign(
-        { userId: user.id, role: user.role, teamMemberId: user.team_member_id },
+        { userId: user.id, role: user.role, teamMemberId: user.team_member_id, companyId: user.company_id },
         JWT_REFRESH_SECRET,
         { expiresIn: '7d' }
       );
@@ -72,6 +84,7 @@ export const AuthService = {
         refreshToken: newRefreshToken,
       };
     } catch (error) {
+      if (error instanceof EmpresaBloqueadaError) throw error;
       throw new Error('Refresh token inválido ou expirado');
     }
   },
@@ -88,6 +101,7 @@ export const AuthService = {
       email: user.email,
       role: user.role,
       teamMemberId: user.team_member_id,
+      companyId: user.company_id,
     };
   }
 };

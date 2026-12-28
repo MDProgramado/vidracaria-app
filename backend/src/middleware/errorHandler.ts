@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { ZodError } from 'zod';
 import { logger } from '../shared/logger';
 import { env } from '../config/env';
+import { AppError } from '../shared/errors';
 
 export const errorHandler = (err: any, req: Request, res: Response, next: NextFunction) => {
   logger.error('Error in request pipeline:', err);
@@ -11,6 +12,12 @@ export const errorHandler = (err: any, req: Request, res: Response, next: NextFu
       error: 'Erro de validação',
       details: err.errors
     });
+    return;
+  }
+
+  // Erros com status e código próprios (shared/errors.ts).
+  if (err instanceof AppError) {
+    res.status(err.statusCode).json({ error: err.message, code: err.code });
     return;
   }
 

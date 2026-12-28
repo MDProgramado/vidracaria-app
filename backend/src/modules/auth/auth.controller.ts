@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { AuthService } from './auth.service';
 import { env } from '../../config/env';
 import { loginSchema } from './auth.schema';
+import { EmpresaBloqueadaError } from '../../shared/errors';
 
 export const AuthController = {
   async login(req: Request, res: Response, next: NextFunction) {
@@ -45,6 +46,10 @@ export const AuthController = {
     } catch (error) {
       // If refresh fails, clear the cookie and send 401
       res.clearCookie('refreshToken');
+      if (error instanceof EmpresaBloqueadaError) {
+        res.status(error.statusCode).json({ error: error.message, code: error.code });
+        return;
+      }
       res.status(401).json({ error: 'Sessão expirada' });
     }
   },
