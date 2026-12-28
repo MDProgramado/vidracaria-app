@@ -1,5 +1,6 @@
 import db from '../../../config/database';
 import { clientsService } from '../clients.service';
+import { itNaEmpresa } from '../../../__tests__/helpers/empresaDeTeste';
 
 describe('Clients Service', () => {
   beforeEach(async () => {
@@ -18,7 +19,7 @@ describe('Clients Service', () => {
     // removed db('clients').del() to avoid fk conflicts
   });
 
-  it('should create a PF client with minimum data', async () => {
+  itNaEmpresa('should create a PF client with minimum data', async () => {
     const phone = `119${Math.floor(Math.random() * 100000000).toString().padStart(8, '0')}`;
     const client = await clientsService.createClient({
       name: 'João PF',
@@ -32,7 +33,7 @@ describe('Clients Service', () => {
     expect(client.phone).toBe(phone);
   });
 
-  it('should create a PJ client with CNPJ and save privacy consent', async () => {
+  itNaEmpresa('should create a PJ client with CNPJ and save privacy consent', async () => {
     const phone = `119${Math.floor(Math.random() * 100000000).toString().padStart(8, '0')}`;
     const client = await clientsService.createClient({
       name: 'Empresa PJ',
@@ -51,7 +52,7 @@ describe('Clients Service', () => {
     expect(consent.ip_address).toBe('127.0.0.1');
   });
 
-  it('should reject creation if phone is duplicated', async () => {
+  itNaEmpresa('should reject creation if phone is duplicated', async () => {
     const phone = `119${Math.floor(Math.random() * 100000000).toString().padStart(8, '0')}`;
     await clientsService.createClient({
       name: 'Cliente 1',
@@ -70,7 +71,7 @@ describe('Clients Service', () => {
     ).rejects.toThrow('Telefone já cadastrado');
   });
 
-  it('should soft delete client and related records', async () => {
+  itNaEmpresa('should soft delete client and related records', async () => {
     const client = await clientsService.createClient({
       name: 'Delete Me',
       phone: `119${Math.floor(Math.random() * 100000000).toString().padStart(8, '0')}`,
@@ -102,7 +103,7 @@ describe('Clients Service', () => {
     expect(fetchDeleted).toBeUndefined();
   });
 
-  it('should search clients by phone or name', async () => {
+  itNaEmpresa('should search clients by phone or name', async () => {
     await clientsService.createClient({ name: 'Maria Silva', phone: `119${Math.floor(Math.random() * 100000000).toString().padStart(8, '0')}`, type: 'PF', privacy_accepted: true }, '127.0.0.1');
     await clientsService.createClient({ name: 'João Santos', phone: `119${Math.floor(Math.random() * 100000000).toString().padStart(8, '0')}`, type: 'PF', privacy_accepted: true }, '127.0.0.1');
 
@@ -115,7 +116,7 @@ describe('Clients Service', () => {
     expect(clients.data[0].name).toContain('João');
   });
 
-  it('should update client and reject if phone belongs to another', async () => {
+  itNaEmpresa('should update client and reject if phone belongs to another', async () => {
     const client1 = await clientsService.createClient({ name: 'C1', phone: `119${Math.floor(Math.random() * 100000000).toString().padStart(8, '0')}`, type: 'PF', privacy_accepted: true }, '127.0.0.1');
     const client2 = await clientsService.createClient({ name: 'C2', phone: `119${Math.floor(Math.random() * 100000000).toString().padStart(8, '0')}`, type: 'PF', privacy_accepted: true }, '127.0.0.1');
 
@@ -127,7 +128,7 @@ describe('Clients Service', () => {
     ).rejects.toThrow('Telefone já cadastrado');
   });
 
-  it('should search clients specifically by phone', async () => {
+  itNaEmpresa('should search clients specifically by phone', async () => {
     const targetPhone = `119${Math.floor(Math.random() * 100000000).toString().padStart(8, '0')}`;
     await clientsService.createClient({ name: 'Search Phone Target', phone: targetPhone, type: 'PF', privacy_accepted: true }, '127.0.0.1');
 
@@ -136,7 +137,7 @@ describe('Clients Service', () => {
     expect(result.data[0].phone).toBe(targetPhone);
   });
 
-  it('should add linked worksite (obra) to PJ client', async () => {
+  itNaEmpresa('should add linked worksite (obra) to PJ client', async () => {
     const pjClient = await clientsService.createClient({
       name: 'Vidros Corp PJ',
       phone: `119${Math.floor(Math.random() * 100000000).toString().padStart(8, '0')}`,
@@ -158,7 +159,7 @@ describe('Clients Service', () => {
     expect(worksite.nickname).toBe('Obra Galpão Comercial');
   });
 
-  it('should add influencer contact to client', async () => {
+  itNaEmpresa('should add influencer contact to client', async () => {
     const client = await clientsService.createClient({
       name: 'Cliente com Influenciador',
       phone: `119${Math.floor(Math.random() * 100000000).toString().padStart(8, '0')}`,
@@ -179,7 +180,7 @@ describe('Clients Service', () => {
     expect(influencerContact.is_technical).toBe(true);
   });
 
-  it('should reject soft delete if client has active work orders', async () => {
+  itNaEmpresa('should reject soft delete if client has active work orders', async () => {
     const client = await clientsService.createClient({
       name: 'Client With Order',
       phone: `119${Math.floor(Math.random() * 100000000).toString().padStart(8, '0')}`,
@@ -203,7 +204,7 @@ describe('Clients Service', () => {
     await expect(clientsService.deleteClient(client.id)).rejects.toThrow('ordens de serviço pendentes');
   });
 
-  it('should upload, list, and delete client attachments', async () => {
+  itNaEmpresa('should upload, list, and delete client attachments', async () => {
     const client = await clientsService.createClient({
       name: 'Client Attachment Test',
       phone: `119${Math.floor(Math.random() * 100000000).toString().padStart(8, '0')}`,

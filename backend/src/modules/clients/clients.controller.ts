@@ -2,6 +2,11 @@ import { Request, Response } from "express";
 import { clientsService } from "./clients.service";
 import { createClientSchema, updateClientSchema, createWorksiteSchema, createContactSchema } from "./clients.schema";
 
+/** Cliente de outra empresa ou inexistente: 404 (seção 9 do desenho). */
+function statusDoErro(error: any, padrao: number): number {
+  return error?.message === "Cliente não encontrado" ? 404 : padrao;
+}
+
 export class ClientsController {
   async getClients(req: Request, res: Response) {
     try {
@@ -40,7 +45,7 @@ export class ClientsController {
       const client = await clientsService.createClient(data, ipAddress);
       res.status(201).json(client);
     } catch (error: any) {
-      res.status(400).json({ error: error.message || error.issues });
+      res.status(statusDoErro(error, 400)).json({ error: error.message || error.issues });
     }
   }
 
@@ -50,7 +55,7 @@ export class ClientsController {
       const client = await clientsService.updateClient(req.params.id as string, data);
       res.json(client);
     } catch (error: any) {
-      res.status(400).json({ error: error.message || error.issues });
+      res.status(statusDoErro(error, 400)).json({ error: error.message || error.issues });
     }
   }
 
@@ -75,7 +80,7 @@ export class ClientsController {
       const worksite = await clientsService.createWorksite(req.params.id as string, data);
       res.status(201).json(worksite);
     } catch (error: any) {
-      res.status(400).json({ error: error.message || error.issues });
+      res.status(statusDoErro(error, 400)).json({ error: error.message || error.issues });
     }
   }
 
@@ -85,7 +90,7 @@ export class ClientsController {
       const contact = await clientsService.createContact(req.params.id as string, data);
       res.status(201).json(contact);
     } catch (error: any) {
-      res.status(400).json({ error: error.message || error.issues });
+      res.status(statusDoErro(error, 400)).json({ error: error.message || error.issues });
     }
   }
 
@@ -98,7 +103,7 @@ export class ClientsController {
       const attachment = await clientsService.uploadAttachment(req.params.id as string, req.file, tag);
       res.status(201).json(attachment);
     } catch (error: any) {
-      res.status(400).json({ error: error.message });
+      res.status(statusDoErro(error, 400)).json({ error: error.message });
     }
   }
 
@@ -107,7 +112,7 @@ export class ClientsController {
       const attachments = await clientsService.getAttachments(req.params.id as string);
       res.json(attachments);
     } catch (error: any) {
-      res.status(500).json({ error: error.message });
+      res.status(statusDoErro(error, 500)).json({ error: error.message });
     }
   }
 
