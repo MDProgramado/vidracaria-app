@@ -198,7 +198,7 @@ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3333/health
 
 Esperado:
 - "backup inteiro" aparece;
-- o `diff` mostra uma única diferença: a linha nova `companies|1`;
+- o `diff` mostra só duas diferenças: a linha nova `companies|1` e `knex_migrations` subindo 1 (de 32 para 33), que é o registro da própria migration;
 - a permissão dá `t`;
 - o `/health` dá `200`;
 - o login com o admin de hoje continua funcionando.
