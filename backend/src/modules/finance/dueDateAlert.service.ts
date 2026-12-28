@@ -5,6 +5,10 @@ import { logger } from '../../shared/logger';
 import { Decimal } from 'decimal.js';
 
 /**
+ * Roda fora de requisição (node-cron): varre todas as empresas com `db`
+ * direto, e cada aviso nasce na empresa da própria OS (etapa 2c1). O
+ * companyId nas tarefas agendadas é da etapa 2d.
+ *
  * Helper: query OS with outstanding balance, filtered by a raw date condition.
  */
 async function fetchOverdueRows(dateCondition: string, dateParam: string) {
@@ -17,6 +21,7 @@ async function fetchOverdueRows(dateCondition: string, dateParam: string) {
     .whereRaw(dateCondition, [dateParam])
     .select(
       'work_orders.id',
+      'work_orders.company_id',
       'work_orders.number as order_number',
       'budgets.total',
       'clients.name as client_name'
@@ -24,6 +29,7 @@ async function fetchOverdueRows(dateCondition: string, dateParam: string) {
     .sum('payments.amount as total_paid')
     .groupBy(
       'work_orders.id',
+      'work_orders.company_id',
       'work_orders.number',
       'budgets.total',
       'clients.id',
@@ -71,6 +77,7 @@ export async function runDueDateAlerts(): Promise<void> {
 
       // Dedup: skip if already notified today for this OS
       const alreadyNotified = await db('notifications')
+        .where('company_id', row.company_id)
         .whereRaw(`link = ? AND DATE(created_at) = ?`, ['/finance', todayStr])
         .where('message', 'like', `%OS #${row.order_number || ''}%`)
         .where('title', 'like', `%Atrasada%`)
@@ -87,6 +94,7 @@ export async function runDueDateAlerts(): Promise<void> {
         message: `OS ${osNum} — ${row.client_name} está atrasada. Saldo devedor: R$ ${balance.toFixed(2)}`,
         type: 'WARNING',
         link: '/finance',
+        company_id: row.company_id,
       });
 
       alertCount++;
@@ -108,6 +116,7 @@ export async function runDueDateAlerts(): Promise<void> {
       if (balance.lte(0)) continue;
 
       const alreadyNotified = await db('notifications')
+        .where('company_id', row.company_id)
         .whereRaw(`link = ? AND DATE(created_at) = ?`, ['/finance', todayStr])
         .where('message', 'like', `%OS #${row.order_number || ''}%`)
         .where('title', 'like', `%3 Dias%`)
@@ -124,6 +133,7 @@ export async function runDueDateAlerts(): Promise<void> {
         message: `OS ${osNum} — ${row.client_name} vence em 3 dias. Saldo: R$ ${balance.toFixed(2)}`,
         type: 'WARNING',
         link: '/finance',
+        company_id: row.company_id,
       });
 
       alertCount++;

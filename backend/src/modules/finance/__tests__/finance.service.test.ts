@@ -1,4 +1,5 @@
 import { financeService } from '../finance.service';
+import { itNaEmpresa } from '../../../__tests__/helpers/empresaDeTeste';
 
 // Mock DB
 jest.mock('../../../config/database', () => {
@@ -52,7 +53,7 @@ describe('FinanceService Unit Tests', () => {
   });
 
   describe('getReceivables - paymentStatus branches', () => {
-    it('returns payment_status=PAGO when balance <= 0', async () => {
+    itNaEmpresa('returns payment_status=PAGO when balance <= 0', async () => {
       mockDbChain([buildRow({ total: '100.00', total_paid: '100.00' })]);
 
       const result = await financeService.getReceivables({});
@@ -61,7 +62,7 @@ describe('FinanceService Unit Tests', () => {
       expect(result[0].balance).toBe(0);
     });
 
-    it('returns payment_status=VENCIDO when past due and balance > 0', async () => {
+    itNaEmpresa('returns payment_status=VENCIDO when past due and balance > 0', async () => {
       const pastDate = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString();
       mockDbChain([buildRow({ total: '1000.00', total_paid: '0', scheduled_for: pastDate })]);
 
@@ -70,7 +71,7 @@ describe('FinanceService Unit Tests', () => {
       expect(result[0].payment_status).toBe('VENCIDO');
     });
 
-    it('returns payment_status=AGUARDANDO_COBRANCA when status is CONCLUIDO_AGUARDANDO_PAGAMENTO', async () => {
+    itNaEmpresa('returns payment_status=AGUARDANDO_COBRANCA when status is CONCLUIDO_AGUARDANDO_PAGAMENTO', async () => {
       const futureDate = new Date(Date.now() + 10 * 24 * 60 * 60 * 1000).toISOString();
       mockDbChain([buildRow({
         total: '1000.00', total_paid: '0',
@@ -83,7 +84,7 @@ describe('FinanceService Unit Tests', () => {
       expect(result[0].payment_status).toBe('AGUARDANDO_COBRANCA');
     });
 
-    it('returns payment_status=A_VENCER when future scheduled and not CONCLUIDO', async () => {
+    itNaEmpresa('returns payment_status=A_VENCER when future scheduled and not CONCLUIDO', async () => {
       const futureDate = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString();
       mockDbChain([buildRow({
         total: '1000.00', total_paid: '0',
@@ -96,7 +97,7 @@ describe('FinanceService Unit Tests', () => {
       expect(result[0].payment_status).toBe('A_VENCER');
     });
 
-    it('applies status filter when provided', async () => {
+    itNaEmpresa('applies status filter when provided', async () => {
       const chain = mockDbChain([]);
 
       await financeService.getReceivables({ status: 'FINALIZADO' });
@@ -104,7 +105,7 @@ describe('FinanceService Unit Tests', () => {
       expect(chain.where).toHaveBeenCalledWith('work_orders.status', 'FINALIZADO');
     });
 
-    it('applies start, end, and search filters when provided', async () => {
+    itNaEmpresa('applies start, end, and search filters when provided', async () => {
       const chain = mockDbChain([]);
 
       await financeService.getReceivables({ start: '2026-01-01', end: '2026-12-31', search: 'Alice' });
@@ -114,7 +115,7 @@ describe('FinanceService Unit Tests', () => {
       expect(chain.where).toHaveBeenCalledWith('clients.name', 'ilike', '%Alice%');
     });
 
-    it('handles null total and total_paid gracefully (defaults to 0)', async () => {
+    itNaEmpresa('handles null total and total_paid gracefully (defaults to 0)', async () => {
       mockDbChain([buildRow({ total: null, total_paid: null })]);
 
       const result = await financeService.getReceivables({});
@@ -126,7 +127,7 @@ describe('FinanceService Unit Tests', () => {
   });
 
   describe('getSummary - branch coverage', () => {
-    it('sums open, overdue, and upcoming correctly', async () => {
+    itNaEmpresa('sums open, overdue, and upcoming correctly', async () => {
       const pastDate = new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString();
       const futureDate = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString();
 
@@ -146,7 +147,7 @@ describe('FinanceService Unit Tests', () => {
       expect(summary.total_upcoming).toBeGreaterThan(0);
     });
 
-    it('returns all zeros when no open receivables', async () => {
+    itNaEmpresa('returns all zeros when no open receivables', async () => {
       mockDbChain([
         buildRow({ total: '100.00', total_paid: '100.00', status: 'FINALIZADO' }),
       ]);
@@ -158,7 +159,7 @@ describe('FinanceService Unit Tests', () => {
       expect(summary.total_upcoming).toBe(0);
     });
 
-    it('returns all zeros when receivables list is empty', async () => {
+    itNaEmpresa('returns all zeros when receivables list is empty', async () => {
       mockDbChain([]);
 
       const summary = await financeService.getSummary();
@@ -167,7 +168,7 @@ describe('FinanceService Unit Tests', () => {
       expect(summary.total_overdue).toBe(0);
     });
 
-    it('does not add to upcoming when scheduled_for is beyond 30 days', async () => {
+    itNaEmpresa('does not add to upcoming when scheduled_for is beyond 30 days', async () => {
       const farFuture = new Date(Date.now() + 60 * 24 * 60 * 60 * 1000).toISOString(); // 60 days
       mockDbChain([
         buildRow({ total: '500.00', total_paid: '0', scheduled_for: farFuture, status: 'EM_INSTALACAO' }),
@@ -188,11 +189,11 @@ describe('FinanceService Unit Tests', () => {
       method: 'PIX' as const,
     };
 
-    it('throws ZodError when required fields are missing', async () => {
+    itNaEmpresa('throws ZodError when required fields are missing', async () => {
       await expect(financeService.registerPayment({ amount: 100 })).rejects.toThrow();
     });
 
-    it('throws when order not found', async () => {
+    itNaEmpresa('throws when order not found', async () => {
       // Chain for the join query - returns null for first()
       const orderChain: any = {
         join: jest.fn().mockReturnThis(),
@@ -205,7 +206,7 @@ describe('FinanceService Unit Tests', () => {
       await expect(financeService.registerPayment(validPaymentData)).rejects.toThrow('Ordem de Serviço não encontrada');
     });
 
-    it('throws when payment amount exceeds remaining balance', async () => {
+    itNaEmpresa('throws when payment amount exceeds remaining balance', async () => {
       const orderChain: any = {
         join: jest.fn().mockReturnThis(),
         where: jest.fn().mockReturnThis(),
@@ -233,7 +234,7 @@ describe('FinanceService Unit Tests', () => {
   });
 
   describe('sendBill', () => {
-    it('throws when order not found', async () => {
+    itNaEmpresa('throws when order not found', async () => {
       const chain: any = {
         join: jest.fn().mockReturnThis(),
         where: jest.fn().mockReturnThis(),
@@ -245,7 +246,7 @@ describe('FinanceService Unit Tests', () => {
       await expect(financeService.sendBill(VALID_UUID)).rejects.toThrow('Ordem de serviço não encontrada');
     });
 
-    it('throws when order is already fully paid', async () => {
+    itNaEmpresa('throws when order is already fully paid', async () => {
       const orderChain: any = {
         join: jest.fn().mockReturnThis(),
         where: jest.fn().mockReturnThis(),
@@ -271,7 +272,7 @@ describe('FinanceService Unit Tests', () => {
       await expect(financeService.sendBill(VALID_UUID)).rejects.toThrow('já está totalmente paga');
     });
 
-    it('generates WhatsApp bill URL with photo text when install photo exists', async () => {
+    itNaEmpresa('generates WhatsApp bill URL with photo text when install photo exists', async () => {
       const orderChain: any = {
         join: jest.fn().mockReturnThis(),
         where: jest.fn().mockReturnThis(),
@@ -296,8 +297,15 @@ describe('FinanceService Unit Tests', () => {
         insert: jest.fn().mockResolvedValue([1])
       };
 
+      // Dados da empresa (lidos com filtro de empresa desde a etapa 2c1): sem cadastro.
+      const settingsChain: any = {
+        where: jest.fn().mockReturnThis(),
+        first: jest.fn().mockResolvedValue(null),
+      };
+
       let callCount = 0;
-      (db as any).mockImplementation(() => {
+      (db as any).mockImplementation((tabela: string) => {
+        if (tabela === 'company_settings') return settingsChain;
         callCount++;
         if (callCount === 1) return orderChain;
         if (callCount === 2) return paymentsChain;
