@@ -46,4 +46,13 @@ describe('site público sem a marca da KM', () => {
     expect(app).toMatch(/path="\/servicos"\s+element={<Navigate to="\/" replace \/>}/);
     expect(app).toMatch(/path="\/contato"\s+element={<Navigate to="\/" replace \/>}/);
   });
+
+  it('a imagem de prévia do link tem endereço completo (WhatsApp não roda JS)', () => {
+    const html = fs.readFileSync(path.join(raiz, 'index.html'), 'utf8');
+    for (const prop of ['property="og:image"', 'name="twitter:image"']) {
+      const m = html.match(new RegExp(`<meta ${prop} content="([^"]+)"`));
+      expect(m?.[1], prop).toBe('https://xn--kmvidraaria-s9a.com.br/og-image.png');
+    }
+  });
 });
+

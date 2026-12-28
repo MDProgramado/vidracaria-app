@@ -6,14 +6,34 @@ import { LandingPage } from '../../../pages/landing/LandingPage';
 import { DemoButton } from '../DemoButton';
 import { STORY_CHAPTERS } from '../storyChapters';
 
-// WebGL não existe no jsdom: a cena 3D vira um marcador.
-vi.mock('../GlassScene', () => ({ default: () => <div data-testid="cena-3d" /> }));
+// WebGL não existe no jsdom: a cena 3D vira um marcador, que pode simular uma falha.
+const cena = vi.hoisted(() => ({ quebra: false }));
+vi.mock('../GlassScene', () => ({
+  default: () => {
+    if (cena.quebra) throw new Error('Error creating WebGL context.');
+    return <div data-testid="cena-3d" />;
+  },
+}));
 
 const getContextOriginal = HTMLCanvasElement.prototype.getContext;
 
-function simularAmbiente({ menosMovimento, webgl }: { menosMovimento: boolean; webgl: boolean }) {
+function simularAmbiente({
+  menosMovimento,
+  webgl,
+  computador = false,
+}: {
+  menosMovimento: boolean;
+  webgl: boolean;
+  computador?: boolean;
+}) {
   window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-    matches: query.includes('prefers-reduced-motion') ? menosMovimento : false,
+    matches: query.includes('prefers-reduced-motion')
+      ? menosMovimento
+      : query.includes('min-width: 768px')
+        ? computador
+        : query.includes('max-width: 767px')
+          ? !computador
+          : false,
     media: query,
     onchange: null,
     addEventListener: vi.fn(),
@@ -40,6 +60,7 @@ function renderizarPagina() {
 beforeEach(() => simularAmbiente({ menosMovimento: false, webgl: true }));
 afterEach(() => {
   cleanup();
+  cena.quebra = false;
   HTMLCanvasElement.prototype.getContext = getContextOriginal;
 });
 
@@ -93,5 +114,26 @@ describe('LandingPage', () => {
     expect(await screen.findByTestId('cena-3d')).toBeInTheDocument();
     expect(screen.queryByTestId('vidro-estatico')).toBeNull();
     expect(screen.getByTestId('historia')).toHaveAttribute('data-modo', 'completo');
+  });
+
+  it('se a cena 3D falhar ao abrir, mostra o vidro parado no lugar', async () => {
+    cena.quebra = true;
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    renderizarPagina();
+    expect(await screen.findByTestId('vidro-estatico')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
+    vi.mocked(console.error).mockRestore();
+  });
+
+  it('no computador, os capítulos seguintes continuam visíveis para leitor de tela', () => {
+    simularAmbiente({ menosMovimento: false, webgl: true, computador: true });
+    renderizarPagina();
+    for (const capitulo of STORY_CHAPTERS) {
+      const artigo = screen.getByRole('heading', { level: 2, name: capitulo.title }).closest('article')!;
+      expect({ capitulo: capitulo.id, visibility: artigo.style.visibility }).not.toEqual({
+        capitulo: capitulo.id,
+        visibility: 'hidden',
+      });
+    }
   });
 });

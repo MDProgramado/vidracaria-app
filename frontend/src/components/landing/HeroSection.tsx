@@ -4,6 +4,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
 import { DemoButton } from './DemoButton';
+import { ReservaSemCena } from './ReservaSemCena';
 import type { MotionMode } from './useMotionMode';
 
 const GlassScene = lazy(() => import('./GlassScene'));
@@ -113,9 +114,11 @@ export function HeroSection({ mode }: { mode: MotionMode }) {
 
         <div className="relative h-[52svh] md:col-span-5 md:h-[72svh]">
           {mode === 'completo' ? (
-            <Suspense fallback={null}>
-              <GlassScene progress={progresso} />
-            </Suspense>
+            <ReservaSemCena reserva={<VidroEstatico />}>
+              <Suspense fallback={null}>
+                <GlassScene progress={progresso} />
+              </Suspense>
+            </ReservaSemCena>
           ) : (
             <VidroEstatico />
           )}

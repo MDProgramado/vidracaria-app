@@ -74,7 +74,8 @@ if ! docker exec "$DB_CONTAINER" sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRE
   falhar "Backup falhou. Nada foi apagado."
 fi
 chmod 600 "$BACKUP"
-if [ ! -s "$BACKUP" ] || ! docker exec -i "$DB_CONTAINER" pg_restore -l < "$BACKUP" > /dev/null; then
+# pg_restore -f /dev/null lê o arquivo inteiro; -l leria só o índice e deixaria passar um dump cortado.
+if [ ! -s "$BACKUP" ] || ! docker exec -i "$DB_CONTAINER" pg_restore -f /dev/null < "$BACKUP" > /dev/null; then
   falhar "Backup vazio ou com defeito ($BACKUP). Nada foi apagado."
 fi
 echo "Backup feito: $BACKUP"

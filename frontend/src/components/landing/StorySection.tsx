@@ -81,13 +81,14 @@ export function StorySection({ mode }: { mode: MotionMode }) {
         STORY_CHAPTERS.forEach((cap, i) => {
           const inicio = i * 2;
           if (i > 0) {
-            tl.fromTo(textos[i], { autoAlpha: 0, y: 40 }, { autoAlpha: 1, y: 0, duration: 0.5 }, inicio);
+            // Texto com opacity (não autoAlpha): visibility:hidden esconderia os capítulos do leitor de tela.
+            tl.fromTo(textos[i], { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.5 }, inicio);
             tl.fromTo(visuais[i], { autoAlpha: 0, y: 60, scale: 0.96 }, { autoAlpha: 1, y: 0, scale: 1, duration: 0.6 }, inicio);
           }
           const limpar = animarVisual(tl, visuais[i], cap.id, inicio + 0.4);
           if (limpar) limpezas.push(limpar);
           if (i < n - 1) {
-            tl.to(textos[i], { autoAlpha: 0, y: -40, duration: 0.4, ease: 'power2.in' }, inicio + 1.6);
+            tl.to(textos[i], { opacity: 0, y: -40, duration: 0.4, ease: 'power2.in' }, inicio + 1.6);
             tl.to(visuais[i], { autoAlpha: 0, y: -40, scale: 0.98, duration: 0.4, ease: 'power2.in' }, inicio + 1.6);
           }
         });
