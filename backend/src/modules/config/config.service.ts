@@ -1,4 +1,5 @@
 import db from "../../config/database";
+import { scoped, withCompany } from "../../shared/companyScope";
 import { 
   GlassPriceDTO, AccessoryDTO, LaborPriceDTO, ProductTemplateDTO, CompanySettingsDTO 
 } from "./config.schema";
@@ -6,82 +7,82 @@ import {
 export class ConfigService {
   // --- GLASS PRICES ---
   async getGlassPrices() {
-    return await db("glass_prices").orderBy("name", "asc");
+    return await scoped("glass_prices").orderBy("name", "asc");
   }
 
   async createGlassPrice(data: GlassPriceDTO) {
-    const [inserted] = await db("glass_prices").insert(data).returning("*");
+    const [inserted] = await db("glass_prices").insert(withCompany(data)).returning("*");
     return inserted;
   }
 
   async updateGlassPrice(id: string, data: Partial<GlassPriceDTO>) {
-    const [updated] = await db("glass_prices")
+    const [updated] = await scoped("glass_prices")
       .where({ id })
       .update({ ...data, updated_at: db.fn.now() })
       .returning("*");
-    if (!updated) throw new Error("Glass price not found");
+    if (!updated) throw new Error("Preço de vidro não encontrado");
     return updated;
   }
 
   async deleteGlassPrice(id: string) {
-    const count = await db("glass_prices").where({ id }).del();
-    if (count === 0) throw new Error("Glass price not found");
+    const count = await scoped("glass_prices").where({ id }).del();
+    if (count === 0) throw new Error("Preço de vidro não encontrado");
     return { success: true };
   }
 
   // --- ACCESSORIES ---
   async getAccessories() {
-    return await db("accessories").orderBy("name", "asc");
+    return await scoped("accessories").orderBy("name", "asc");
   }
 
   async createAccessory(data: AccessoryDTO) {
-    const [inserted] = await db("accessories").insert(data).returning("*");
+    const [inserted] = await db("accessories").insert(withCompany(data)).returning("*");
     return inserted;
   }
 
   async updateAccessory(id: string, data: Partial<AccessoryDTO>) {
-    const [updated] = await db("accessories")
+    const [updated] = await scoped("accessories")
       .where({ id })
       .update({ ...data, updated_at: db.fn.now() })
       .returning("*");
-    if (!updated) throw new Error("Accessory not found");
+    if (!updated) throw new Error("Acessório não encontrado");
     return updated;
   }
 
   async deleteAccessory(id: string) {
-    const count = await db("accessories").where({ id }).del();
-    if (count === 0) throw new Error("Accessory not found");
+    const count = await scoped("accessories").where({ id }).del();
+    if (count === 0) throw new Error("Acessório não encontrado");
     return { success: true };
   }
 
   // --- LABOR PRICES ---
   async getLaborPrices() {
-    return await db("labor_prices").orderBy("name", "asc");
+    return await scoped("labor_prices").orderBy("name", "asc");
   }
 
   async createLaborPrice(data: LaborPriceDTO) {
-    const [inserted] = await db("labor_prices").insert(data).returning("*");
+    const [inserted] = await db("labor_prices").insert(withCompany(data)).returning("*");
     return inserted;
   }
 
   async updateLaborPrice(id: string, data: Partial<LaborPriceDTO>) {
-    const [updated] = await db("labor_prices")
+    const [updated] = await scoped("labor_prices")
       .where({ id })
       .update({ ...data, updated_at: db.fn.now() })
       .returning("*");
-    if (!updated) throw new Error("Labor price not found");
+    if (!updated) throw new Error("Preço de mão de obra não encontrado");
     return updated;
   }
 
   async deleteLaborPrice(id: string) {
-    const count = await db("labor_prices").where({ id }).del();
-    if (count === 0) throw new Error("Labor price not found");
+    const count = await scoped("labor_prices").where({ id }).del();
+    if (count === 0) throw new Error("Preço de mão de obra não encontrado");
     return { success: true };
   }
 
   // --- PRODUCT TEMPLATES ---
   async getTemplates() {
-    const templates = await db("product_templates")
+    const templates = await scoped("product_templates")
       .leftJoin("glass_prices", "product_templates.default_glass_id", "glass_prices.id")
       .select(
         "product_templates.*",
@@ -90,12 +91,12 @@ export class ConfigService {
       .orderBy("product_templates.name", "asc");
 
     // Fetch items for all templates to avoid N+1 if data is small
-    const items = await db("template_items").orderBy("sort_order", "asc");
+    const items = await scoped("template_items").orderBy("sort_order", "asc");
 
     // We can also join accessories/glass/labor to get the names for items, but let's do simple maps
-    const accessories = await db("accessories").select("id", "name");
-    const glasses = await db("glass_prices").select("id", "name");
-    const labors = await db("labor_prices").select("id", "name");
+    const accessories = await scoped("accessories").select("id", "name");
+    const glasses = await scoped("glass_prices").select("id", "name");
+    const labors = await scoped("labor_prices").select("id", "name");
 
     const idToName: Record<string, string> = {};
     accessories.forEach(a => idToName[a.id] = a.name);
@@ -113,11 +114,11 @@ export class ConfigService {
 
   async createTemplate(data: ProductTemplateDTO) {
     const { items, ...templateData } = data;
-    const [template] = await db("product_templates").insert(templateData).returning("*");
+    const [template] = await db("product_templates").insert(withCompany(templateData)).returning("*");
 
     if (items && items.length > 0) {
       const itemsToInsert = items.map(i => ({ ...i, template_id: template.id }));
-      await db("template_items").insert(itemsToInsert);
+      await db("template_items").insert(withCompany(itemsToInsert));
     }
     
     return template;
@@ -125,20 +126,24 @@ export class ConfigService {
 
   async updateTemplate(id: string, data: Partial<ProductTemplateDTO>) {
     const { items, ...templateData } = data;
+
+    // Confere antes: só com `items`, a troca abaixo mexeria no modelo de outra empresa.
+    const template = await scoped("product_templates").where({ id }).first();
+    if (!template) throw new Error("Modelo não encontrado");
     
     if (Object.keys(templateData).length > 0) {
-      const [updated] = await db("product_templates")
+      const [updated] = await scoped("product_templates")
         .where({ id })
         .update({ ...templateData, updated_at: db.fn.now() })
         .returning("*");
-      if (!updated) throw new Error("Template not found");
+      if (!updated) throw new Error("Modelo não encontrado");
     }
 
     if (items) {
-      await db("template_items").where({ template_id: id }).del();
+      await scoped("template_items").where({ template_id: id }).del();
       if (items.length > 0) {
         const itemsToInsert = items.map(i => ({ ...i, template_id: id }));
-        await db("template_items").insert(itemsToInsert);
+        await db("template_items").insert(withCompany(itemsToInsert));
       }
     }
 
@@ -146,34 +151,34 @@ export class ConfigService {
   }
 
   async deleteTemplate(id: string) {
-    const count = await db("product_templates").where({ id }).del();
-    if (count === 0) throw new Error("Template not found");
+    const count = await scoped("product_templates").where({ id }).del();
+    if (count === 0) throw new Error("Modelo não encontrado");
     return { success: true };
   }
 
   // --- COMPANY SETTINGS ---
   async getCompany() {
-    const company = await db("company_settings").first();
+    const company = await scoped("company_settings").first();
     return company;
   }
 
   async updateCompany(data: CompanySettingsDTO) {
-    const existing = await db("company_settings").first();
+    const existing = await scoped("company_settings").first();
     if (existing) {
-      const [updated] = await db("company_settings")
+      const [updated] = await scoped("company_settings")
         .where({ id: existing.id })
         .update({ ...data, updated_at: db.fn.now() })
         .returning("*");
       return updated;
     } else {
-      const [inserted] = await db("company_settings").insert(data).returning("*");
+      const [inserted] = await db("company_settings").insert(withCompany(data)).returning("*");
       return inserted;
     }
   }
 
   // --- SYSTEM PARAMETERS ---
   async getParameters() {
-    const params = await db("system_parameters").select("*");
+    const params = await scoped("system_parameters").select("*");
     const result: Record<string, any> = {};
     for (const p of params) {
       result[p.key] = p.value;
@@ -185,16 +190,16 @@ export class ConfigService {
     // Upsert logic for parameters
     for (const key of Object.keys(data)) {
       const val = data[key];
-      const existing = await db("system_parameters").where({ key }).first();
+      const existing = await scoped("system_parameters").where({ key }).first();
       if (existing) {
-        await db("system_parameters")
+        await scoped("system_parameters")
           .where({ key })
           .update({ value: JSON.stringify(val), updated_at: db.fn.now() });
       } else {
-        await db("system_parameters").insert({
+        await db("system_parameters").insert(withCompany({
           key,
           value: JSON.stringify(val)
-        });
+        }));
       }
     }
     return { success: true };

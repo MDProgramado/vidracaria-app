@@ -1,5 +1,6 @@
 import db from '../../../config/database';
 import { configService } from '../config.service';
+import { itNaEmpresa } from '../../../__tests__/helpers/empresaDeTeste';
 
 describe('Config Service', () => {
   beforeEach(async () => {
@@ -19,7 +20,7 @@ describe('Config Service', () => {
   });
 
   describe('Glass Prices', () => {
-    it('should create and retrieve glass prices', async () => {
+    itNaEmpresa('should create and retrieve glass prices', async () => {
       await configService.createGlassPrice({
         name: 'Vidro Teste',
         category: 'Comum',
@@ -31,7 +32,7 @@ describe('Config Service', () => {
       expect(glasses.some(g => g.name === 'Vidro Teste')).toBe(true);
     });
 
-    it('should update glass price', async () => {
+    itNaEmpresa('should update glass price', async () => {
       const glass = await configService.createGlassPrice({
         name: 'Vidro V1',
         category: 'Comum',
@@ -44,7 +45,7 @@ describe('Config Service', () => {
       expect(Number(updated.sell_price)).toBe(250);
     });
 
-    it('should delete glass price', async () => {
+    itNaEmpresa('should delete glass price', async () => {
       const glass = await configService.createGlassPrice({
         name: 'Delete Me',
         category: 'Comum',
@@ -59,7 +60,7 @@ describe('Config Service', () => {
   });
 
   describe('Accessories', () => {
-    it('should CRUD accessories', async () => {
+    itNaEmpresa('should CRUD accessories', async () => {
       const acc = await configService.createAccessory({
         name: 'Puxador', category: 'Ferragem', unit: 'un', cost_price: 10, sell_price: 20
       });
@@ -77,7 +78,7 @@ describe('Config Service', () => {
   });
 
   describe('Labor Prices', () => {
-    it('should CRUD labor prices', async () => {
+    itNaEmpresa('should CRUD labor prices', async () => {
       const labor = await configService.createLaborPrice({
         name: 'Instalação Padrão', charge_type: 'POR_M2', base_price: 50
       });
@@ -95,7 +96,7 @@ describe('Config Service', () => {
   });
 
   describe('Product Templates', () => {
-    it('should create template with items', async () => {
+    itNaEmpresa('should create template with items', async () => {
       const glass = await configService.createGlassPrice({ name: 'V1', category: 'C1', thickness_mm: 8, cost_price: 10, sell_price: 20 });
       
       const template = await configService.createTemplate({
@@ -118,7 +119,7 @@ describe('Config Service', () => {
       expect(found?.items[0].product_name).toBe('V1');
     });
 
-    it('should update template replacing items', async () => {
+    itNaEmpresa('should update template replacing items', async () => {
       const template = await configService.createTemplate({
         name: 'Porta Padrão',
         category: 'Porta',
@@ -143,7 +144,7 @@ describe('Config Service', () => {
       expect(updated?.items[0].product_name).toBe('A1');
     });
 
-    it('should delete template', async () => {
+    itNaEmpresa('should delete template', async () => {
       const template = await configService.createTemplate({
         name: 'Delete Template',
         category: 'Porta',
@@ -158,7 +159,7 @@ describe('Config Service', () => {
   });
 
   describe('Price Immutability and Margin Calculation', () => {
-    it('should NOT affect existing budget items when updating glass price', async () => {
+    itNaEmpresa('should NOT affect existing budget items when updating glass price', async () => {
       // Create initial glass price
       const glass = await configService.createGlassPrice({
         name: 'Vidro Invariável',
@@ -197,7 +198,7 @@ describe('Config Service', () => {
       expect(Number(existingItem.total_price)).toBe(200);
     });
 
-    it('should calculate profit margin correctly', async () => {
+    itNaEmpresa('should calculate profit margin correctly', async () => {
       const costPrice = 100;
       const sellPrice = 250;
       

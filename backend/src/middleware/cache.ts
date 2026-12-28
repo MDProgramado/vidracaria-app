@@ -1,6 +1,15 @@
 import { Request, Response, NextFunction } from 'express';
 import crypto from 'node:crypto';
 import { cache } from '../shared/cache';
+import { asyncContext } from '../shared/asyncContext';
+
+/**
+ * Empresa da requisição para a chave do cache (seção 7.5 do desenho):
+ * <prefixo>:<companyId>:<url>. Sem empresa no contexto, não há cache.
+ */
+function empresaDoCache(): string | undefined {
+  return asyncContext.getStore()?.companyId;
+}
 
 /**
  * Middleware para cachear rotas GET.
@@ -13,8 +22,13 @@ export const cacheRoute = (keyPattern: string, ttlSeconds: number) => {
       return next();
     }
 
+    const companyId = empresaDoCache();
+    if (!companyId) {
+      return next();
+    }
+
     // Se houver querystring, pode variar a chave
-    const key = `${keyPattern}:${req.originalUrl}`;
+    const key = `${keyPattern}:${companyId}:${req.originalUrl}`;
 
     try {
       const cachedData = await cache.get<any>(key);
@@ -63,12 +77,16 @@ export const invalidateRoute = (keyPattern: string) => {
       return next();
     }
 
+    // Limpa só a empresa que alterou. Sem empresa no contexto, limpa todas.
+    const companyId = empresaDoCache();
+    const padrao = companyId ? `${keyPattern}:${companyId}:*` : `${keyPattern}:*`;
+
     // Intercepta res.json para invalidar após sucesso
     const originalJson = res.json;
     res.json = function (body) {
       if (res.statusCode >= 200 && res.statusCode < 300) {
         // Invalida de forma assíncrona o padrão correspondente
-        cache.invalidate(`${keyPattern}:*`).catch(() => {});
+        cache.invalidate(padrao).catch(() => {});
       }
       return originalJson.call(this, body);
     };
@@ -77,7 +95,7 @@ export const invalidateRoute = (keyPattern: string) => {
     const originalSend = res.send;
     res.send = function (body) {
       if (res.statusCode >= 200 && res.statusCode < 300) {
-        cache.invalidate(`${keyPattern}:*`).catch(() => {});
+        cache.invalidate(padrao).catch(() => {});
       }
       return originalSend.call(this, body);
     };

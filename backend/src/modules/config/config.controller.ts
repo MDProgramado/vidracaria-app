@@ -5,6 +5,11 @@ import {
   productTemplateSchema, companySettingsSchema, systemParametersSchema 
 } from "./config.schema";
 
+/** Registro de outra empresa ou inexistente: 404 (seção 9 do desenho). */
+function statusDoErro(e: any, padrao: number): number {
+  return typeof e?.message === "string" && e.message.includes("não encontrad") ? 404 : padrao;
+}
+
 export class ConfigController {
   // --- GLASS PRICES ---
   async getGlassPrices(req: Request, res: Response) {
@@ -18,14 +23,14 @@ export class ConfigController {
       const data = glassPriceSchema.parse({ body: req.body }).body;
       const result = await configService.createGlassPrice(data);
       res.status(201).json(result);
-    } catch (e: any) { res.status(400).json({ error: e.message || e.issues }); }
+    } catch (e: any) { res.status(statusDoErro(e, 400)).json({ error: e.message || e.issues }); }
   }
   async updateGlassPrice(req: Request, res: Response) {
     try {
       const data = glassPriceSchema.parse({ body: req.body }).body;
       const result = await configService.updateGlassPrice(req.params.id as string, data);
       res.json(result);
-    } catch (e: any) { res.status(400).json({ error: e.message || e.issues }); }
+    } catch (e: any) { res.status(statusDoErro(e, 400)).json({ error: e.message || e.issues }); }
   }
   async deleteGlassPrice(req: Request, res: Response) {
     try {
@@ -46,14 +51,14 @@ export class ConfigController {
       const data = accessorySchema.parse({ body: req.body }).body;
       const result = await configService.createAccessory(data);
       res.status(201).json(result);
-    } catch (e: any) { res.status(400).json({ error: e.message || e.issues }); }
+    } catch (e: any) { res.status(statusDoErro(e, 400)).json({ error: e.message || e.issues }); }
   }
   async updateAccessory(req: Request, res: Response) {
     try {
       const data = accessorySchema.parse({ body: req.body }).body;
       const result = await configService.updateAccessory(req.params.id as string, data);
       res.json(result);
-    } catch (e: any) { res.status(400).json({ error: e.message || e.issues }); }
+    } catch (e: any) { res.status(statusDoErro(e, 400)).json({ error: e.message || e.issues }); }
   }
   async deleteAccessory(req: Request, res: Response) {
     try {
@@ -74,14 +79,14 @@ export class ConfigController {
       const data = laborPriceSchema.parse({ body: req.body }).body;
       const result = await configService.createLaborPrice(data);
       res.status(201).json(result);
-    } catch (e: any) { res.status(400).json({ error: e.message || e.issues }); }
+    } catch (e: any) { res.status(statusDoErro(e, 400)).json({ error: e.message || e.issues }); }
   }
   async updateLaborPrice(req: Request, res: Response) {
     try {
       const data = laborPriceSchema.parse({ body: req.body }).body;
       const result = await configService.updateLaborPrice(req.params.id as string, data);
       res.json(result);
-    } catch (e: any) { res.status(400).json({ error: e.message || e.issues }); }
+    } catch (e: any) { res.status(statusDoErro(e, 400)).json({ error: e.message || e.issues }); }
   }
   async deleteLaborPrice(req: Request, res: Response) {
     try {
@@ -102,14 +107,14 @@ export class ConfigController {
       const data = productTemplateSchema.parse({ body: req.body }).body;
       const result = await configService.createTemplate(data);
       res.status(201).json(result);
-    } catch (e: any) { res.status(400).json({ error: e.message || e.issues }); }
+    } catch (e: any) { res.status(statusDoErro(e, 400)).json({ error: e.message || e.issues }); }
   }
   async updateTemplate(req: Request, res: Response) {
     try {
       const data = productTemplateSchema.parse({ body: req.body }).body;
       const result = await configService.updateTemplate(req.params.id as string, data);
       res.json(result);
-    } catch (e: any) { res.status(400).json({ error: e.message || e.issues }); }
+    } catch (e: any) { res.status(statusDoErro(e, 400)).json({ error: e.message || e.issues }); }
   }
   async deleteTemplate(req: Request, res: Response) {
     try {
@@ -130,7 +135,7 @@ export class ConfigController {
       const data = companySettingsSchema.parse({ body: req.body }).body;
       const result = await configService.updateCompany(data);
       res.json(result);
-    } catch (e: any) { res.status(400).json({ error: e.message || e.issues }); }
+    } catch (e: any) { res.status(statusDoErro(e, 400)).json({ error: e.message || e.issues }); }
   }
 
   // --- SYSTEM PARAMETERS ---
@@ -145,7 +150,7 @@ export class ConfigController {
       const data = systemParametersSchema.parse({ body: req.body }).body;
       const result = await configService.updateParameters(data);
       res.json(result);
-    } catch (e: any) { res.status(400).json({ error: e.message || e.issues }); }
+    } catch (e: any) { res.status(statusDoErro(e, 400)).json({ error: e.message || e.issues }); }
   }
 
   // --- BUDGET EXAMPLES (EXEMPLOS DE SUCESSO) ---

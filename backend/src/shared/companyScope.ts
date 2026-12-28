@@ -7,7 +7,7 @@ import { currentCompanyId } from './companyContext';
  * Aceita 'budgets' ou 'budgets as b'; no segundo caso filtra por b.company_id.
  * Dentro de transação, passe a transação em `conn`.
  */
-export function scoped(table: string, conn: Knex | Knex.Transaction = db): Knex.QueryBuilder {
+export function scoped(table: string, conn: Knex | Knex.Transaction = db) {
   const companyId = currentCompanyId();
   const alias = table.match(/\s+as\s+(\w+)\s*$/i)?.[1] ?? table.trim();
   return conn(table).where(`${alias}.company_id`, companyId);
