@@ -168,10 +168,13 @@ Depois: push do branch e PR com os números de testes que rodaram de verdade e o
 
 ## Depois do merge (na VPS, quem roda é o Maicon)
 
-Antes da migration, backup conferido e contagens:
+O serviço `migrate` usa a imagem `vidracaria-backend` já construída. Por isso a imagem precisa ser construída antes, senão o `migrate` não vê a migration nova. E o backend precisa ser recriado no fim (`up -d`, não `restart`), senão continua rodando o código antigo, que grava a configuração fiscal do jeito antigo e dá erro 500 com o banco novo.
+
+Imagem nova, backup conferido e contagens:
 ```bash
 cd /root/vidracaria-app
 git pull
+docker compose build backend
 B=/root/backups-manuais/antes-etapa1-$(date +%Y%m%d_%H%M%S).dump
 docker exec vidracaria-db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > "$B" && chmod 600 "$B"
 docker exec -i vidracaria-db pg_restore -f /dev/null < "$B" && echo "backup inteiro"
@@ -192,7 +195,8 @@ diff /root/contagens-antes-etapa1.txt /root/contagens-depois-etapa1.txt
 docker exec -i vidracaria-db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At' <<'SQL'
 select has_table_privilege('vidracaria_app', 'companies', 'select');
 SQL
-docker compose restart backend
+docker compose up -d backend
+docker compose ps backend
 curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3333/health
 ```
 
@@ -200,6 +204,7 @@ Esperado:
 - "backup inteiro" aparece;
 - o `diff` mostra só duas diferenças: a linha nova `companies|1` e `knex_migrations` subindo 1 (de 32 para 33), que é o registro da própria migration;
 - a permissão dá `t`;
+- o `docker compose ps backend` mostra o container criado agora, e não "3 days ago";
 - o `/health` dá `200`;
 - o login com o admin de hoje continua funcionando.
 
