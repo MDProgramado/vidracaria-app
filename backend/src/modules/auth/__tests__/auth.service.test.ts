@@ -5,7 +5,7 @@ jest.mock('../../../config/database', () => {
   const mDb = jest.fn(() => mDb) as any;
   mDb.select = jest.fn().mockReturnThis();
   mDb.where = jest.fn().mockReturnThis();
-  mDb.first = jest.fn().mockResolvedValue({ id: '1', name: 'Admin', role: 'ADMIN', password_hash: '$2b$10$abcdefghijklmnopqrstuv' });
+  mDb.first = jest.fn().mockResolvedValue({ id: '1', name: 'Admin', role: 'ADMIN', company_id: 'empresa-1', password_hash: '$2b$10$abcdefghijklmnopqrstuv' });
   mDb.insert = jest.fn().mockReturnThis();
   mDb.update = jest.fn().mockReturnThis();
   mDb.returning = jest.fn().mockResolvedValue([{ id: '1' }]);
@@ -15,6 +15,10 @@ jest.mock('../../../config/database', () => {
     default: mDb
   };
 });
+
+jest.mock('../../../shared/companyStatus', () => ({
+  companyIsActive: jest.fn().mockResolvedValue(true),
+}));
 
 jest.mock('bcrypt', () => ({
   compare: jest.fn().mockResolvedValue(true),
