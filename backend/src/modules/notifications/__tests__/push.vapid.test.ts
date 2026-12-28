@@ -44,11 +44,11 @@ describe('pushService VAPID keys', () => {
   });
 });
 
-describe('pushService.sendPushToAll without keys', () => {
+describe('pushService.sendPushToCompany without keys', () => {
   it('does nothing in production when VAPID keys are missing', async () => {
     const service = loadPushService({ NODE_ENV: 'production' });
     const db = service.__db;
-    await service.sendPushToAll({ title: 't', message: 'm' });
+    await service.sendPushToCompany('00000000-0000-4000-8000-000000000001', { title: 't', message: 'm' });
     expect(db).not.toHaveBeenCalled();
   });
 });

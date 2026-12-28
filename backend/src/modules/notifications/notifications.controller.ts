@@ -23,7 +23,8 @@ export const notificationsController = {
       const updated = await notificationsService.markAsRead(id);
       return res.json(updated);
     } catch (err: any) {
-      return res.status(500).json({ error: err.message });
+      const status = err.message === 'Notificação não encontrada' ? 404 : 500;
+      return res.status(status).json({ error: err.message });
     }
   },
 
