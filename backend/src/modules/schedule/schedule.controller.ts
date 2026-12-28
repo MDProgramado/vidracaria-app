@@ -2,6 +2,11 @@ import { Request, Response } from 'express';
 import { scheduleService } from './schedule.service';
 import { AuthRequest } from '../../middleware/auth';
 
+/** "Não encontrado" vira 404; o resto usa o status padrão da rota. */
+function statusDoErro(error: any, padrao: number): number {
+  return /^(Evento|Orçamento|Ordem de serviço) não encontrad/.test(error?.message || '') ? 404 : padrao;
+}
+
 export const scheduleController = {
   async list(req: AuthRequest, res: Response) {
     try {
@@ -44,7 +49,7 @@ export const scheduleController = {
       if (error.message?.includes('CONFLITO_AGENDA')) {
         res.status(409).json({ error: error.message, isConflict: true });
       } else {
-        res.status(400).json({ error: error.message || error.errors });
+        res.status(statusDoErro(error, 400)).json({ error: error.message || error.errors });
       }
     }
   },
@@ -58,7 +63,7 @@ export const scheduleController = {
       if (error.message?.includes('CONFLITO_AGENDA')) {
         res.status(409).json({ error: error.message, isConflict: true });
       } else {
-        res.status(400).json({ error: error.message || error.errors });
+        res.status(statusDoErro(error, 400)).json({ error: error.message || error.errors });
       }
     }
   },
@@ -71,7 +76,7 @@ export const scheduleController = {
       if (error.message?.includes('CONFLITO_AGENDA')) {
         res.status(409).json({ error: error.message, isConflict: true });
       } else {
-        res.status(400).json({ error: error.message || error.errors });
+        res.status(statusDoErro(error, 400)).json({ error: error.message || error.errors });
       }
     }
   },
@@ -81,7 +86,7 @@ export const scheduleController = {
       await scheduleService.deleteEvent(req.params.id as string);
       res.status(204).send();
     } catch (error: any) {
-      res.status(400).json({ error: error.message });
+      res.status(statusDoErro(error, 400)).json({ error: error.message });
     }
   },
 

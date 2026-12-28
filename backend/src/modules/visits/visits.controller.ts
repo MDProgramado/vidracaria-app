@@ -1,6 +1,11 @@
 import { Request, Response } from 'express';
-import { visitService } from './visits.service';
+import { visitService, conferirOrcamentoDaEmpresa } from './visits.service';
 import { processUpload } from '../../shared/imageProcessor';
+
+/** "Não encontrado" vira 404; o resto usa o status padrão da rota. */
+function statusDoErro(error: any, padrao: number): number {
+  return /^(Orçamento|Ordem de serviço) não encontrad/.test(error?.message || '') ? 404 : padrao;
+}
 
 export const visitsController = {
   async schedule(req: Request, res: Response) {
@@ -11,7 +16,7 @@ export const visitsController = {
       if (error.name === 'ZodError') {
         res.status(400).json({ error: error.errors });
       } else {
-        res.status(500).json({ error: error.message });
+        res.status(statusDoErro(error, 500)).json({ error: error.message });
       }
     }
   },
@@ -21,13 +26,15 @@ export const visitsController = {
       const events = await visitService.getVisitsByBudget(req.params.budgetId as string);
       res.json(events);
     } catch (error: any) {
-      res.status(500).json({ error: error.message });
+      res.status(statusDoErro(error, 500)).json({ error: error.message });
     }
   },
 
   async registerMeasurement(req: Request, res: Response) {
     try {
       const id = req.params.id as string;
+      // Confere o orçamento antes de processar as fotos: de outra empresa é 404.
+      await conferirOrcamentoDaEmpresa(id);
       const data = {
         measurer_id: req.body.measurer_id,
         original_width: Number(req.body.original_width),
@@ -67,7 +74,7 @@ export const visitsController = {
       if (error.name === 'ZodError') {
         res.status(400).json({ error: error.errors });
       } else {
-        res.status(500).json({ error: error.message });
+        res.status(statusDoErro(error, 500)).json({ error: error.message });
       }
     }
   }

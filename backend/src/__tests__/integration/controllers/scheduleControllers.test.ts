@@ -76,7 +76,8 @@ describe('Schedule, Team & Users Controller HTTP endpoints', () => {
         .delete('/api/schedule/00000000-0000-0000-0000-000000000000')
         .set(authHeader);
 
-      expect([204, 400, 500]).toContain(res.status);
+      // Evento que não existe na empresa: 404 (etapa 2c1).
+      expect(res.status).toBe(404);
     });
   });
 
