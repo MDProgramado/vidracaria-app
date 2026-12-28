@@ -54,15 +54,19 @@ export const scheduleService = {
     const validated = CreateScheduleEventSchema.parse(data);
 
     // Business Rules Validation
+    // O evento nasce na empresa da OS ou do orçamento (etapa 2b; o filtro do módulo é da 2c).
+    let companyId: string | undefined;
     if (validated.event_type === 'INSTALL') {
       const order = await db('work_orders').where({ id: validated.order_id, deleted_at: null }).first();
       if (!order) throw new Error('Ordem de serviço não encontrada.');
+      companyId = order.company_id;
       if (order.status !== 'PRONTO_PARA_INSTALACAO' && order.status !== 'EM_INSTALACAO') {
         throw new Error('A OS deve estar em PRONTO_PARA_INSTALACAO para agendar instalação.');
       }
     } else if (validated.event_type === 'VISIT') {
       const budget = await db('budgets').where({ id: validated.budget_id, deleted_at: null }).first();
       if (!budget) throw new Error('Orçamento não encontrado.');
+      companyId = budget.company_id;
       if (budget.status !== 'AGUARDANDO_MEDICAO' && budget.status !== 'EM_ELABORACAO') {
         throw new Error('O orçamento deve estar em AGUARDANDO_MEDICAO para agendar visita.');
       }
@@ -76,7 +80,9 @@ export const scheduleService = {
       }
     }
 
-    const [event] = await db('schedule_events').insert(validated).returning('*');
+    const [event] = await db('schedule_events')
+      .insert(companyId ? { ...validated, company_id: companyId } : validated)
+      .returning('*');
     return event;
   },
 
