@@ -2,7 +2,7 @@
 # Apaga os dados de teste do banco e começa limpo.
 #
 # Fica: tabela de preços (vidros, acessórios, mão de obra), modelos de
-# produto, exemplos de orçamento e parâmetros do sistema.
+# produto, exemplos de orçamento, parâmetros do sistema e as empresas.
 # Sai: clientes, orçamentos, OS, agenda, pagamentos, usuários, equipe,
 # auditoria, notificações, arquivos enviados e todo o resto.
 #
@@ -61,7 +61,7 @@ mostrar_contagens
 # 4. Confirmação
 echo
 echo "Fica: glass_prices, accessories, labor_prices, product_templates, template_items,"
-echo "      budget_examples, system_parameters (e company_settings volta ao padrão)."
+echo "      budget_examples, system_parameters, companies (e company_settings volta ao padrão)."
 echo "Sai:  todo o resto, inclusive usuários e arquivos enviados."
 read -r -p "Digite APAGAR para continuar: " RESPOSTA
 [ "$RESPOSTA" = "APAGAR" ] || falhar "Nada foi apagado."
