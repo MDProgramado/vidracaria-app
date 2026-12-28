@@ -1,6 +1,11 @@
 import { Request, Response } from 'express';
 import { ordersService } from './orders.service';
-import db from '../../config/database';
+import { scoped } from '../../shared/companyScope';
+
+/** "Não encontrado" vira 404; o resto usa o status padrão da rota. */
+function statusDoErro(error: any, padrao: number): number {
+  return /^(OS|Orçamento|Lista( de compras)?|Item da lista) não encontrad/.test(error?.message || '') ? 404 : padrao;
+}
 
 export const ordersController = {
   async create(req: Request, res: Response) {
@@ -9,7 +14,7 @@ export const ordersController = {
       const order = await ordersService.createOrderFromBudget(budgetId);
       res.status(201).json(order);
     } catch (error: any) {
-      res.status(400).json({ error: error.message });
+      res.status(statusDoErro(error, 400)).json({ error: error.message });
     }
   },
 
@@ -24,7 +29,7 @@ export const ordersController = {
 
   async getOne(req: Request, res: Response) {
     try {
-      const order = await db('work_orders')
+      const order = await scoped('work_orders')
         .join('budgets', 'work_orders.budget_id', 'budgets.id')
         .join('clients', 'budgets.client_id', 'clients.id')
         .where('work_orders.id', req.params.id)
@@ -56,7 +61,7 @@ export const ordersController = {
       if (error.name === 'ZodError') {
         res.status(400).json({ error: error.errors });
       } else {
-        res.status(400).json({ error: error.message }); // 400 for business rules like ANTI-008
+        res.status(statusDoErro(error, 400)).json({ error: error.message }); // 400 for business rules like ANTI-008
       }
     }
   },
@@ -75,7 +80,7 @@ export const ordersController = {
       const list = await ordersService.generatePurchaseListFromBudget(req.params.id as string);
       res.status(201).json(list);
     } catch (error: any) {
-      res.status(400).json({ error: error.message });
+      res.status(statusDoErro(error, 400)).json({ error: error.message });
     }
   },
 
@@ -84,7 +89,7 @@ export const ordersController = {
       const item = await ordersService.addPurchaseItem(req.params.id as string, req.body);
       res.status(201).json(item);
     } catch (error: any) {
-      res.status(400).json({ error: error.message || error.errors });
+      res.status(statusDoErro(error, 400)).json({ error: error.message || error.errors });
     }
   },
 
@@ -93,7 +98,7 @@ export const ordersController = {
       await ordersService.removePurchaseItem(req.params.itemId as string);
       res.status(204).send();
     } catch (error: any) {
-      res.status(400).json({ error: error.message });
+      res.status(statusDoErro(error, 400)).json({ error: error.message });
     }
   },
 
@@ -103,7 +108,7 @@ export const ordersController = {
       const list = await ordersService.updatePurchaseListStatus(req.params.id as string, action);
       res.json(list);
     } catch (error: any) {
-      res.status(400).json({ error: error.message });
+      res.status(statusDoErro(error, 400)).json({ error: error.message });
     }
   },
 
@@ -124,7 +129,7 @@ export const ordersController = {
       const order = await ordersService.updateOrderDueDate(String(id), String(due_date));
       res.json(order);
     } catch (error: any) {
-      res.status(400).json({ error: error.message });
+      res.status(statusDoErro(error, 400)).json({ error: error.message });
     }
   }
 };

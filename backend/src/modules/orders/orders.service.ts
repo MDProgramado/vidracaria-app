@@ -1,11 +1,12 @@
 import Decimal from 'decimal.js';
 import db from '../../config/database';
+import { scoped, withCompany } from '../../shared/companyScope';
 import { CreateOrderSchema, UpdateOrderStatusSchema, AddPurchaseItemSchema } from './orders.schema';
 import { notificationsService } from '../notifications/notifications.service';
 
 export const ordersService = {
   async listOrders() {
-    return await db('work_orders')
+    return await scoped('work_orders')
       .join('budgets', 'work_orders.budget_id', 'budgets.id')
       .join('clients', 'budgets.client_id', 'clients.id')
       .whereNull('work_orders.deleted_at')
@@ -38,14 +39,14 @@ export const ordersService = {
   async createOrderFromBudget(budgetId: string, overrideDueDate?: string | null) {
     return await db.transaction(async (trx) => {
       // Verificar se orçamento existe e está aprovado
-      const budget = await trx('budgets').where('id', budgetId).first();
+      const budget = await scoped('budgets', trx).where('id', budgetId).first();
       if (!budget) throw new Error('Orçamento não encontrado');
       if (budget.status !== 'APROVADO_OS_GERADA' && budget.status !== 'ENVIADO_AGUARDANDO_APROVACAO') {
         throw new Error('Orçamento deve estar aprovado para gerar OS');
       }
       
       // Verificar se já existe OS para este orçamento
-      const existingOrder = await trx('work_orders').where('budget_id', budgetId).first();
+      const existingOrder = await scoped('work_orders', trx).where('budget_id', budgetId).first();
       if (existingOrder && existingOrder.id !== budgetId && existingOrder.budget_id === budgetId) {
         throw new Error('Já existe uma Ordem de Serviço para este orçamento');
       }
@@ -63,6 +64,7 @@ export const ordersService = {
       }
 
       if (!orderNumber || isNaN(orderNumber)) {
+        // Número da OS continua global até os contadores por empresa (2d).
         const query = trx('work_orders');
         if (typeof (query as any).max === 'function') {
           const [{ max }] = await (query as any).max('number as max');
@@ -88,21 +90,19 @@ export const ordersService = {
         dueDate = ordersService._calculateDueDate(budget.payment_condition);
       }
 
-      const [order] = await trx('work_orders').insert({
-        // A OS nasce na empresa do orçamento (etapa 2b; o filtro do módulo é da 2c).
-        company_id: budget.company_id,
+      const [order] = await trx('work_orders').insert(withCompany({
         budget_id: budgetId,
         number: orderNumber,
         status: 'AGUARDANDO_COMPRA',
         due_date: dueDate
-      }).returning('*');
+      })).returning('*');
 
-      await trx('budgets').where('id', budgetId).update({ status: 'APROVADO_OS_GERADA' });
+      await scoped('budgets', trx).where('id', budgetId).update({ status: 'APROVADO_OS_GERADA' });
 
       // Create empty purchase list
-      await trx('purchase_lists').insert({
+      await trx('purchase_lists').insert(withCompany({
         order_id: order.id
-      });
+      }));
 
       const budgetNum = budget.number ? `#${String(budget.number).padStart(4, '0')}` : `#${budgetId.substring(0, 8)}`;
       await notificationsService.createNotification({
@@ -145,28 +145,28 @@ export const ordersService = {
     const validated = UpdateOrderStatusSchema.parse({ status });
     
     return await db.transaction(async (trx) => {
-      const order = await trx('work_orders').where('id', orderId).first();
+      const order = await scoped('work_orders', trx).where('id', orderId).first();
       if (!order) throw new Error('OS não encontrada');
 
       // ANTI-008: Não pode ir para PRONTO_PARA_INSTALACAO ou posterior se não houver compras finalizadas
       if (['PRONTO_PARA_INSTALACAO', 'EM_INSTALACAO', 'CONCLUIDO_AGUARDANDO_PAGAMENTO', 'FINALIZADO'].includes(validated.status)) {
-        const pList = await trx('purchase_lists').where('order_id', orderId).first();
+        const pList = await scoped('purchase_lists', trx).where('order_id', orderId).first();
         if (!pList || !pList.purchased_at) {
           throw new Error('ANTI-008: Não é possível avançar a OS sem concluir a lista de compras.');
         }
       }
 
-      const [updated] = await trx('work_orders').where('id', orderId).update({
+      const [updated] = await scoped('work_orders', trx).where('id', orderId).update({
         status: validated.status,
         updated_at: new Date()
       }).returning('*');
 
-      await trx('order_events').insert({
+      await trx('order_events').insert(withCompany({
         order_id: orderId,
         status_from: order.status,
         status_to: validated.status,
         user_id: userId || null
-      });
+      }));
 
       if (validated.status === 'PRONTO_PARA_INSTALACAO') {
         const osNum = updated.number ? `#${String(updated.number).padStart(4, '0')}` : `#${orderId.substring(0, 8)}`;
@@ -183,13 +183,13 @@ export const ordersService = {
   },
 
   async getPurchaseList(orderId: string) {
-    const pList = await db('purchase_lists').where('order_id', orderId).first();
+    const pList = await scoped('purchase_lists').where('order_id', orderId).first();
     if (!pList) throw new Error('Lista de compras não encontrada para esta OS');
 
-    const items = await db('purchase_items').where('list_id', pList.id).orderBy('is_glass', 'desc');
+    const items = await scoped('purchase_items').where('list_id', pList.id).orderBy('is_glass', 'desc');
 
     // Enrich with order info
-    const order = await db('work_orders')
+    const order = await scoped('work_orders')
       .join('budgets', 'work_orders.budget_id', 'budgets.id')
       .join('clients', 'budgets.client_id', 'clients.id')
       .where('work_orders.id', orderId)
@@ -201,18 +201,18 @@ export const ordersService = {
 
   async generatePurchaseListFromBudget(orderId: string) {
     return await db.transaction(async (trx) => {
-      const order = await trx('work_orders').where('id', orderId).first();
+      const order = await scoped('work_orders', trx).where('id', orderId).first();
       if (!order) throw new Error('OS não encontrada');
 
-      let pList = await trx('purchase_lists').where('order_id', orderId).first();
+      let pList = await scoped('purchase_lists', trx).where('order_id', orderId).first();
       if (!pList) {
-        [pList] = await trx('purchase_lists').insert({ order_id: orderId }).returning('*');
+        [pList] = await trx('purchase_lists').insert(withCompany({ order_id: orderId })).returning('*');
       }
 
       // Limpar itens antigos se estiver regerando
-      await trx('purchase_items').where('list_id', pList.id).del();
+      await scoped('purchase_items', trx).where('list_id', pList.id).del();
 
-      const budgetItems = await trx('budget_items').where('budget_id', order.budget_id);
+      const budgetItems = await scoped('budget_items', trx).where('budget_id', order.budget_id);
 
       // Agrupar itens para consolidar (Glass and Accessories)
       const glassMap = new Map();
@@ -221,7 +221,7 @@ export const ordersService = {
       for (const bItem of budgetItems) {
         if (bItem.item_type === 'VIDRO') {
           // Busca vidro base para pegar categoria e espessura
-          const glassDef = await trx('glass_prices').where('id', bItem.product_id).first();
+          const glassDef = await scoped('glass_prices', trx).where('id', bItem.product_id).first();
           if (glassDef) {
             // Agrupa por vidro cadastrado (não só categoria + espessura):
             // Fumê e Incolor 8mm são compras diferentes no fornecedor.
@@ -267,11 +267,11 @@ export const ordersService = {
       ].map(i => ({ ...i, list_id: pList.id }));
 
       if (inserts.length > 0) {
-        await trx('purchase_items').insert(inserts);
+        await trx('purchase_items').insert(withCompany(inserts));
       }
 
-      const updatedItems = await trx('purchase_items').where('list_id', pList.id);
-      const orderInfo = await trx('work_orders')
+      const updatedItems = await scoped('purchase_items', trx).where('list_id', pList.id);
+      const orderInfo = await scoped('work_orders', trx)
         .join('budgets', 'work_orders.budget_id', 'budgets.id')
         .join('clients', 'budgets.client_id', 'clients.id')
         .where('work_orders.id', orderId)
@@ -290,48 +290,49 @@ export const ordersService = {
 
   async addPurchaseItem(orderId: string, itemData: any) {
     const validated = AddPurchaseItemSchema.parse(itemData);
-    const pList = await db('purchase_lists').where('order_id', orderId).first();
+    const pList = await scoped('purchase_lists').where('order_id', orderId).first();
     if (!pList) throw new Error('Lista não encontrada');
 
-    const [newItem] = await db('purchase_items').insert({
+    const [newItem] = await db('purchase_items').insert(withCompany({
       list_id: pList.id,
       ...validated
-    }).returning('*');
+    })).returning('*');
 
     return newItem;
   },
 
   async removePurchaseItem(itemId: string) {
-    await db('purchase_items').where('id', itemId).del();
+    const apagados = await scoped('purchase_items').where('id', itemId).del();
+    if (!apagados) throw new Error('Item da lista não encontrado');
   },
 
   async updatePurchaseListStatus(orderId: string, action: 'sent' | 'purchased') {
-    const pList = await db('purchase_lists').where('order_id', orderId).first();
+    const pList = await scoped('purchase_lists').where('order_id', orderId).first();
     if (!pList) throw new Error('Lista não encontrada');
 
     const updateData: any = {};
     if (action === 'sent') updateData.sent_at = new Date();
     if (action === 'purchased') updateData.purchased_at = new Date();
 
-    const [updated] = await db('purchase_lists')
+    const [updated] = await scoped('purchase_lists')
       .where('id', pList.id)
       .update(updateData)
       .returning('*');
 
     // Ao marcar como comprado, avança automaticamente a OS para MATERIAIS_COMPRADOS
     if (action === 'purchased') {
-      const order = await db('work_orders').where('id', orderId).first();
+      const order = await scoped('work_orders').where('id', orderId).first();
       if (order && order.status === 'AGUARDANDO_COMPRA') {
-        await db('work_orders').where('id', orderId).update({
+        await scoped('work_orders').where('id', orderId).update({
           status: 'MATERIAIS_COMPRADOS',
           updated_at: new Date()
         });
-        await db('order_events').insert({
+        await db('order_events').insert(withCompany({
           order_id: orderId,
           status_from: 'AGUARDANDO_COMPRA',
           status_to: 'MATERIAIS_COMPRADOS',
           user_id: null
-        });
+        }));
       }
     }
 
@@ -339,7 +340,7 @@ export const ordersService = {
   },
 
   async updateOrderDueDate(orderId: string, dueDate: string) {
-    const order = await db('work_orders').where('id', orderId).first();
+    const order = await scoped('work_orders').where('id', orderId).first();
     if (!order) throw new Error('OS não encontrada');
 
     const parsed = new Date(dueDate);
@@ -347,7 +348,7 @@ export const ordersService = {
       throw new Error('Data de vencimento inválida.');
     }
 
-    const [updated] = await db('work_orders')
+    const [updated] = await scoped('work_orders')
       .where('id', orderId)
       .update({
         due_date:   parsed,
@@ -356,7 +357,7 @@ export const ordersService = {
       .returning('*');
 
     // Return enriched order (same shape as getReceivables row)
-    const enriched = await db('work_orders')
+    const enriched = await scoped('work_orders')
       .join('budgets', 'work_orders.budget_id', 'budgets.id')
       .join('clients', 'budgets.client_id', 'clients.id')
       .leftJoin('payments', 'work_orders.id', 'payments.order_id')
