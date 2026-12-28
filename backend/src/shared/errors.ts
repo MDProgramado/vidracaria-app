@@ -41,6 +41,13 @@ export class ForbiddenError extends AppError {
   }
 }
 
+/** Empresa bloqueada ou apagada (seção 7.6 do desenho). */
+export class EmpresaBloqueadaError extends AppError {
+  constructor() {
+    super('Acesso suspenso. Fale com o suporte.', 403, 'EMPRESA_BLOQUEADA');
+  }
+}
+
 export class ConflictError extends AppError {
   constructor(message: string) {
     super(message, 409, 'CONFLICT');
