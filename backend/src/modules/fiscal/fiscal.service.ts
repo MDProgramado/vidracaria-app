@@ -6,7 +6,8 @@ import { storage } from '../../shared/storage';
 
 export interface FiscalConfig {
   id?: string;
-  company_id?: string | null;
+  /** Linha de company_settings desta configuração. */
+  company_settings_id?: string | null;
   regime_tributario?: 'MEI' | 'SIMPLES' | 'PRESUMIDO' | 'REAL' | null;
   ambiente?: 'homologacao' | 'producao';
   certificado_digital_path?: string | null;
@@ -93,11 +94,11 @@ export const fiscalService = {
       return updated;
     }
 
-    // Busca o company_id da primeira empresa cadastrada
+    // Liga a configuração à linha de company_settings
     const company = await db('company_settings').first('id');
     const newRecord: Partial<FiscalConfig> = {
       ...payload,
-      company_id: company?.id || null,
+      company_settings_id: company?.id || null,
     };
 
     const [inserted] = await db('fiscal_config').insert(newRecord).returning('*');
@@ -198,7 +199,7 @@ export const fiscalService = {
       const [inserted] = await db('fiscal_config')
         .insert({
           ...payload,
-          company_id: company?.id || null,
+          company_settings_id: company?.id || null,
         })
         .returning('*');
       config = inserted;
