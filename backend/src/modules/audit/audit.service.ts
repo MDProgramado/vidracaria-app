@@ -1,6 +1,7 @@
 import db from '../../config/database';
 import { logger } from '../../shared/logger';
 import { asyncContext } from '../../shared/asyncContext';
+import { scoped, withCompany } from '../../shared/companyScope';
 
 export class AuditService {
   /**
@@ -17,16 +18,24 @@ export class AuditService {
     const context = asyncContext.getStore();
     const resolvedUserId = userId || context?.userId || null;
 
-    // Fire and forget
-    db('audit_logs')
-      .insert({
+    // Fire and forget. A empresa vem do contexto da requisição; se faltar,
+    // o erro só vai para o log.
+    let linha;
+    try {
+      linha = withCompany({
         user_id: resolvedUserId,
         action,
         entity,
         entity_id: entityId,
         old_values: oldValues ? JSON.stringify(oldValues) : null,
         new_values: newValues ? JSON.stringify(newValues) : null,
-      })
+      });
+    } catch (err: any) {
+      logger.error(`Failed to save audit log for ${action} on ${entity}: ${err.message}`, { action, entity, entityId, error: err.message });
+      return;
+    }
+    db('audit_logs')
+      .insert(linha)
       .then(() => {
         logger.debug(`Audit log saved: ${action} on ${entity} ${entityId}`);
       })
@@ -41,7 +50,7 @@ export class AuditService {
   }
 
   public static async getLogs(filters: { user_id?: string; action?: string; entity?: string; date_from?: string; date_to?: string }) {
-    const query = db('audit_logs').select('*').orderBy('created_at', 'desc');
+    const query = scoped('audit_logs').select('*').orderBy('created_at', 'desc');
 
     if (filters.user_id) query.where('user_id', filters.user_id);
     if (filters.action) query.where('action', filters.action);

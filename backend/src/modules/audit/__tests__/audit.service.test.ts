@@ -1,5 +1,6 @@
 import db from '../../../config/database';
 import { AuditService } from '../audit.service';
+import { itNaEmpresa } from '../../../__tests__/helpers/empresaDeTeste';
 
 const validUuid1 = '123e4567-e89b-12d3-a456-426614174000';
 const validUuid2 = '123e4567-e89b-12d3-a456-426614174001';
@@ -13,7 +14,7 @@ describe('Audit Service', () => {
     await db('audit_logs').del();
   });
 
-  it('should log change asynchronously and insert into audit_logs', async () => {
+  itNaEmpresa('should log change asynchronously and insert into audit_logs', async () => {
     AuditService.logChange('UPDATE', 'clients', validUuid1, { name: 'Old' }, { name: 'New' }, validUuid2);
 
     // Wait a brief tick for fire-and-forget promise to settle
@@ -25,8 +26,9 @@ describe('Audit Service', () => {
     expect(logs[0].entity_id).toBe(validUuid1);
   });
 
-  it('should filter logs by action and user_id', async () => {
+  itNaEmpresa('should filter logs by action and user_id', async () => {
     await db('audit_logs').insert({
+      company_id: '00000000-0000-4000-8000-000000000001',
       user_id: validUuid2,
       action: 'DELETE',
       entity: 'budgets',
