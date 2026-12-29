@@ -17,11 +17,18 @@ export async function conferirVinculo(budgetId?: string | null, orderId?: string
 /**
  * Confere que os membros da equipe que vieram no corpo da requisição são da
  * empresa de quem está logado, com uma consulta só. Valores vazios são
- * ignorados. Se algum faltar, o controller responde 404.
+ * ignorados. Um id que não é UUID também conta como "não encontrado", para
+ * não chegar ao banco. Se algum faltar, o controller responde 404.
  */
-export async function conferirMembros(ids: Array<string | null | undefined>): Promise<void> {
-  const distintos = [...new Set(ids.filter((id): id is string => Boolean(id)))];
-  if (distintos.length === 0) return;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export async function conferirMembros(ids: unknown[]): Promise<void> {
+  const preenchidos = ids.filter((id) => id !== null && id !== undefined && id !== '');
+  if (preenchidos.length === 0) return;
+  if (preenchidos.some((id) => typeof id !== 'string' || !UUID.test(id))) {
+    throw new Error('Membro da equipe não encontrado.');
+  }
+  const distintos = [...new Set(preenchidos as string[])];
   const achados = await scoped('team_members').whereIn('id', distintos).select('id');
   if (achados.length !== distintos.length) {
     throw new Error('Membro da equipe não encontrado.');

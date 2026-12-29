@@ -154,6 +154,20 @@ describe('isolamento de equipe e usuários entre empresas', () => {
     expect(orcamento.status).toBe('AGUARDANDO_MEDICAO');
   });
 
+  it('id de membro que não é UUID dá 404, sem erro do banco', async () => {
+    const medir = await comoB(request(app).post(`/api/visits/${oB}/measure`))
+      .field('measurer_id', 'nao-e-uuid')
+      .field('real_width', '1.2')
+      .field('real_height', '2.1');
+    expect(medir.status).toBe(404);
+    expect(JSON.stringify(medir.body)).not.toMatch(/uuid|22P02|select/i);
+    expect(await db('measurements').where('budget_id', oB)).toHaveLength(0);
+
+    const editarUsuario = await comoB(request(app).put(`/api/users/${B.userId}`)).send({ team_member_id: 'nao-e-uuid' });
+    expect(editarUsuario.status).toBe(404);
+    expect(JSON.stringify(editarUsuario.body)).not.toMatch(/uuid|22P02|select/i);
+  });
+
   it('e-mail continua único no sistema todo', async () => {
     const repetido = await comoB(request(app).post('/api/users')).send({
       name: 'Outro com o mesmo e-mail',
