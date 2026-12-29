@@ -132,4 +132,52 @@ describe('isolamento de agenda, medição e instalação entre empresas', () => 
     const orcamento = await db('budgets').where('id', oA).first();
     expect(orcamento.status).toBe('AGUARDANDO_MEDICAO');
   });
+
+  it('B não liga o próprio evento a um orçamento ou OS de A', async () => {
+    const [{ id: clienteB }] = await db('clients')
+      .insert({ company_id: B.companyId, name: 'Cliente da Agenda B', phone: '71966660002' })
+      .returning('id');
+    const [{ id: oB }] = await db('budgets')
+      .insert({ company_id: B.companyId, client_id: clienteB, number: 996101, status: 'AGUARDANDO_MEDICAO', total: 100 })
+      .returning('id');
+    const [{ id: eB }] = await db('schedule_events')
+      .insert({
+        company_id: B.companyId,
+        budget_id: oB,
+        event_type: 'VISIT',
+        start_time: inicio,
+        end_time: fim,
+        team_member_ids: [],
+        obs: 'Visita da B',
+      })
+      .returning('id');
+    const horario = { start_time: inicio.toISOString(), end_time: fim.toISOString() };
+
+    const criarComOSdeA = await comoB(request(app).post('/api/schedule'))
+      .send({ event_type: 'VISIT', budget_id: oB, order_id: osA, ...horario });
+    expect(criarComOSdeA.status).toBe(404);
+    const editarComOSdeA = await comoB(request(app).put(`/api/schedule/${eB}`)).send({ order_id: osA });
+    expect(editarComOSdeA.status).toBe(404);
+    const editarComOrcamentoDeA = await comoB(request(app).put(`/api/schedule/${eB}`)).send({ budget_id: oA });
+    expect(editarComOrcamentoDeA.status).toBe(404);
+
+    expect(await db('schedule_events').where('order_id', osA)).toHaveLength(0);
+    const daB = await db('schedule_events').where('id', eB).first();
+    expect(daB.budget_id).toBe(oB);
+    expect(daB.order_id).toBeNull();
+
+    const lista = await comoB(request(app).get('/api/schedule'));
+    expect(lista.status).toBe(200);
+    expect(lista.body.map((e: any) => e.id)).toContain(eB);
+    expect(JSON.stringify(lista.body)).not.toContain('Cliente da Agenda A');
+
+    // Um vínculo antigo, gravado antes desta etapa, também não mostra nada de A.
+    await db('schedule_events').where('id', eB).update({ order_id: osA });
+    const comVinculoAntigo = await comoB(request(app).get('/api/schedule'));
+    expect(comVinculoAntigo.status).toBe(200);
+    const doEvento = comVinculoAntigo.body.find((e: any) => e.id === eB);
+    expect(doEvento.order_number).toBeNull();
+    expect(JSON.stringify(comVinculoAntigo.body)).not.toContain('Cliente da Agenda A');
+    await db('schedule_events').where('id', eB).update({ order_id: null });
+  });
 });

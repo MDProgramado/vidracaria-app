@@ -1,15 +1,7 @@
 import db from '../../config/database';
 import { scoped, withCompany } from '../../shared/companyScope';
 
-/** Confere que o orçamento ou a OS é da empresa de quem está logado. */
-async function conferirVinculo(budgetId?: string | null, orderId?: string | null): Promise<void> {
-  if (budgetId && !(await scoped('budgets').where('id', budgetId).first())) {
-    throw new Error('Orçamento não encontrado.');
-  }
-  if (orderId && !(await scoped('work_orders').where('id', orderId).first())) {
-    throw new Error('Ordem de serviço não encontrada.');
-  }
-}
+import { conferirVinculo } from '../../shared/vinculosDaEmpresa';
 import { ScheduleVisitSchema, MeasureVisitSchema } from './visits.schema';
 
 /** Usada pelo controller antes de salvar fotos: B não deixa arquivo no servidor. */

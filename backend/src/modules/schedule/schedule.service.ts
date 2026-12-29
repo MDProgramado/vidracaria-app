@@ -1,14 +1,20 @@
 import db from '../../config/database';
 import { scoped, withCompany } from '../../shared/companyScope';
+import { conferirVinculo } from '../../shared/vinculosDaEmpresa';
 import { CreateScheduleEventSchema, UpdateScheduleEventSchema, MoveScheduleEventSchema } from './schedule.schema';
 
 export const scheduleService = {
   async listEvents(filters: { start?: string, end?: string, team_member_id?: string, status?: string }) {
     let query = scoped('schedule_events')
-      .leftJoin('work_orders', 'schedule_events.order_id', 'work_orders.id')
+      // As ligações também casam a empresa: um vínculo antigo com outra empresa não mostra nada dela.
+      .leftJoin('work_orders', function () {
+        this.on('schedule_events.order_id', 'work_orders.id').andOn('work_orders.company_id', 'schedule_events.company_id');
+      })
       .leftJoin('budgets as order_budgets', 'work_orders.budget_id', 'order_budgets.id')
       .leftJoin('clients as order_clients', 'order_budgets.client_id', 'order_clients.id')
-      .leftJoin('budgets', 'schedule_events.budget_id', 'budgets.id')
+      .leftJoin('budgets', function () {
+        this.on('schedule_events.budget_id', 'budgets.id').andOn('budgets.company_id', 'schedule_events.company_id');
+      })
       .leftJoin('clients as budget_clients', 'budgets.client_id', 'budget_clients.id')
       .select(
         'schedule_events.*',
@@ -68,6 +74,10 @@ export const scheduleService = {
         throw new Error('O orçamento deve estar em AGUARDANDO_MEDICAO para agendar visita.');
       }
     }
+    // O outro id do corpo (o orçamento de uma instalação, a OS de uma visita)
+    // também precisa ser da empresa.
+    if (validated.event_type === 'INSTALL') await conferirVinculo(validated.budget_id, null);
+    else await conferirVinculo(null, validated.order_id);
 
     // Conflict checking
     if (!force) {
@@ -85,6 +95,7 @@ export const scheduleService = {
     const validated = UpdateScheduleEventSchema.parse(data);
     const existing = await scoped('schedule_events').where('id', id).first();
     if (!existing) throw new Error('Evento não encontrado');
+    await conferirVinculo(validated.budget_id, validated.order_id);
 
     const start = validated.start_time || existing.start_time;
     const end = validated.end_time || existing.end_time;

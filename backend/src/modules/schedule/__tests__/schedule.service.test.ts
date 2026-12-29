@@ -145,13 +145,13 @@ describe('ScheduleService Unit Tests', () => {
       const budgetChain = makeChain(null, {
         first: jest.fn().mockResolvedValue({ id: UUID1, status: 'AGUARDANDO_MEDICAO' })
       });
-      // Call 2: conflict check → returns conflicts
+      // Call 2: a OS do corpo é da empresa → acha. Call 3: conflict check → returns conflicts
       const conflictChain = makeChain([{ id: 'conflict-1' }]);
 
       let callCount = 0;
       (db as any).mockImplementation(() => {
         callCount++;
-        return callCount === 1 ? budgetChain : conflictChain;
+        return callCount <= 2 ? budgetChain : conflictChain;
       });
 
       await expect(scheduleService.createEvent(baseVisitData, false)).rejects.toThrow('CONFLITO_AGENDA');
@@ -168,10 +168,11 @@ describe('ScheduleService Unit Tests', () => {
         returning: jest.fn().mockResolvedValue([{ id: 'ev-new', event_type: 'VISIT' }]),
       });
 
+      // Call 2: a OS do corpo é da empresa → acha. Call 3: insert
       let callCount = 0;
       (db as any).mockImplementation(() => {
         callCount++;
-        return callCount === 1 ? budgetChain : insertChain;
+        return callCount <= 2 ? budgetChain : insertChain;
       });
 
       const result = await scheduleService.createEvent(baseVisitData, true);
