@@ -1,10 +1,11 @@
 import { Request, Response } from 'express';
 import { visitService, conferirOrcamentoDaEmpresa } from './visits.service';
+import { conferirMembros } from '../../shared/vinculosDaEmpresa';
 import { processUpload } from '../../shared/imageProcessor';
 
 /** "Não encontrado" vira 404; o resto usa o status padrão da rota. */
 function statusDoErro(error: any, padrao: number): number {
-  return /^(Orçamento|Ordem de serviço) não encontrad/.test(error?.message || '') ? 404 : padrao;
+  return /^(Orçamento|Ordem de serviço|Membro da equipe) não encontrad/.test(error?.message || '') ? 404 : padrao;
 }
 
 export const visitsController = {
@@ -33,8 +34,9 @@ export const visitsController = {
   async registerMeasurement(req: Request, res: Response) {
     try {
       const id = req.params.id as string;
-      // Confere o orçamento antes de processar as fotos: de outra empresa é 404.
+      // Confere o orçamento e o medidor antes de processar as fotos: de outra empresa é 404.
       await conferirOrcamentoDaEmpresa(id);
+      await conferirMembros([req.body.measurer_id]);
       const data = {
         measurer_id: req.body.measurer_id,
         original_width: Number(req.body.original_width),

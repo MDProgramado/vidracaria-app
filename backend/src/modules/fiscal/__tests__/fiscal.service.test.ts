@@ -1,4 +1,5 @@
 import { fiscalService } from '../fiscal.service';
+import { itNaEmpresa } from '../../../__tests__/helpers/empresaDeTeste';
 
 // ─── Mock do banco de dados ────────────────────────────────────────────────────
 jest.mock('../../../config/database', () => {
@@ -125,7 +126,7 @@ describe('fiscalService', () => {
   // ─── getFiscalConfig ────────────────────────────────────────────────────────
 
   describe('getFiscalConfig', () => {
-    it('retorna null quando não há config cadastrada', async () => {
+    itNaEmpresa('retorna null quando não há config cadastrada', async () => {
       const mockDb = getMockDb();
       mockDb.first.mockResolvedValueOnce(null);
 
@@ -133,7 +134,7 @@ describe('fiscalService', () => {
       expect(result).toBeNull();
     });
 
-    it('retorna a config quando cadastrada', async () => {
+    itNaEmpresa('retorna a config quando cadastrada', async () => {
       const mockDb = getMockDb();
       const fakeConfig = { id: 'cfg-1', regime_tributario: 'SIMPLES', ambiente: 'homologacao' };
       mockDb.first.mockResolvedValueOnce(fakeConfig);
@@ -146,7 +147,7 @@ describe('fiscalService', () => {
   // ─── createInvoice — validação de config incompleta ─────────────────────────
 
   describe('createInvoice — sem fiscal_config', () => {
-    it('lança erro 422 quando fiscal_config está incompleto', async () => {
+    itNaEmpresa('lança erro 422 quando fiscal_config está incompleto', async () => {
       const mockDb = getMockDb();
 
       // order existe
@@ -177,7 +178,7 @@ describe('fiscalService', () => {
   // ─── cancelInvoice ──────────────────────────────────────────────────────────
 
   describe('cancelInvoice', () => {
-    it('lança erro quando a nota não é encontrada', async () => {
+    itNaEmpresa('lança erro quando a nota não é encontrada', async () => {
       const mockDb = getMockDb();
       mockDb.first.mockResolvedValueOnce(null);
 
@@ -186,7 +187,7 @@ describe('fiscalService', () => {
       );
     });
 
-    it('lança erro quando nota já está cancelada', async () => {
+    itNaEmpresa('lança erro quando nota já está cancelada', async () => {
       const mockDb = getMockDb();
       mockDb.first.mockResolvedValueOnce({ id: 'inv-1', status: 'CANCELADA' });
 
@@ -205,7 +206,7 @@ describe('fiscalService', () => {
       );
     });
 
-    it('salva o certificado e retorna a config com o caminho', async () => {
+    itNaEmpresa('salva o certificado e retorna a config com o caminho', async () => {
       const mockDb = getMockDb();
       // 1st first(): existing config
       mockDb.first.mockResolvedValueOnce({

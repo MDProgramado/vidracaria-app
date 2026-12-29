@@ -1,5 +1,6 @@
 import { gdprService } from '../gdpr.service';
 import db from '../../../config/database';
+import { itNaEmpresa } from '../../../__tests__/helpers/empresaDeTeste';
 
 describe('GdprService Comprehensive Unit Tests', () => {
   let clientId: string;
@@ -57,12 +58,12 @@ describe('GdprService Comprehensive Unit Tests', () => {
     }
   });
 
-  it('lists all GDPR requests', async () => {
+  itNaEmpresa('lists all GDPR requests', async () => {
     const list = await gdprService.getRequests();
     expect(Array.isArray(list)).toBe(true);
   });
 
-  it('creates a new deletion request for client', async () => {
+  itNaEmpresa('creates a new deletion request for client', async () => {
     const req = await gdprService.requestDeletion(clientId);
     expect(req).toHaveProperty('id');
     expect(req.client_id).toBe(clientId);
@@ -70,7 +71,7 @@ describe('GdprService Comprehensive Unit Tests', () => {
     requestId = req.id;
   });
 
-  it('processes client data anonymization and deletion', async () => {
+  itNaEmpresa('processes client data anonymization and deletion', async () => {
     if (!requestId) return;
 
     // Create budget, order, measurement, photos & signatures for client to exercise ALL deletion branches
@@ -117,7 +118,7 @@ describe('GdprService Comprehensive Unit Tests', () => {
     expect(clientAfter.email).toBeNull();
   });
 
-  it('throws error when trying to re-process an already processed request', async () => {
+  itNaEmpresa('throws error when trying to re-process an already processed request', async () => {
     if (!requestId) return;
 
     await expect(
@@ -125,13 +126,13 @@ describe('GdprService Comprehensive Unit Tests', () => {
     ).rejects.toThrow('Solicitação já processada');
   });
 
-  it('throws error for non-existent client request', async () => {
+  itNaEmpresa('throws error for non-existent client request', async () => {
     await expect(
       gdprService.requestDeletion('00000000-0000-0000-0000-000000000000')
     ).rejects.toThrow('Cliente não encontrado');
   });
 
-  it('rejects a deletion request with justification', async () => {
+  itNaEmpresa('rejects a deletion request with justification', async () => {
     const [c] = await db('clients').insert({
       name: 'Client Reject Test',
       phone: `1197${Math.floor(100000 + Math.random() * 900000)}`,
@@ -149,7 +150,7 @@ describe('GdprService Comprehensive Unit Tests', () => {
     await db('clients').where({ id: c.id }).del();
   });
 
-  it('throws error for non-existent request id', async () => {
+  itNaEmpresa('throws error for non-existent request id', async () => {
     await expect(
       gdprService.processDeletion('00000000-0000-0000-0000-000000000000', adminUuid)
     ).rejects.toThrow('Solicitação GDPR não encontrada');

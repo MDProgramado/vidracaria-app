@@ -1,6 +1,7 @@
 import db from '../../config/database';
 import { logger } from '../../shared/logger';
 import { storage } from '../../shared/storage';
+import { scoped, withCompany } from '../../shared/companyScope';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -75,12 +76,13 @@ export const fiscalService = {
   // ─── Config ─────────────────────────────────────────────────────────────────
 
   async getFiscalConfig(): Promise<FiscalConfig | null> {
-    const config = await db('fiscal_config').first();
+    // Só a configuração da empresa de quem está logado (tem caminho e senha do certificado).
+    const config = await scoped('fiscal_config').first();
     return config || null;
   },
 
   async upsertFiscalConfig(data: Partial<FiscalConfig>): Promise<FiscalConfig> {
-    const existing = await db('fiscal_config').first();
+    const existing = await scoped('fiscal_config').first();
 
     const payload: Partial<FiscalConfig> = {
       ...data,
@@ -88,20 +90,20 @@ export const fiscalService = {
     };
 
     if (existing) {
-      await db('fiscal_config').where('id', existing.id).update(payload);
-      const updated = await db('fiscal_config').where('id', existing.id).first();
+      await scoped('fiscal_config').where('id', existing.id).update(payload);
+      const updated = await scoped('fiscal_config').where('id', existing.id).first();
       logger.info('[fiscal] Config fiscal atualizada', { id: existing.id });
       return updated;
     }
 
-    // Liga a configuração à linha de company_settings
-    const company = await db('company_settings').first('id');
+    // Liga a configuração à linha de company_settings da mesma empresa
+    const company = await scoped('company_settings').first('id');
     const newRecord: Partial<FiscalConfig> = {
       ...payload,
       company_settings_id: company?.id || null,
     };
 
-    const [inserted] = await db('fiscal_config').insert(newRecord).returning('*');
+    const [inserted] = await db('fiscal_config').insert(withCompany(newRecord)).returning('*');
     logger.info('[fiscal] Config fiscal criada', { id: inserted.id });
     return inserted;
   },
@@ -183,7 +185,7 @@ export const fiscalService = {
       mimetype: file.mimetype || 'application/x-pkcs12',
     });
 
-    const existing = await db('fiscal_config').first();
+    const existing = await scoped('fiscal_config').first();
     const payload: Partial<FiscalConfig> = {
       certificado_digital_path: certPath,
       updated_at: new Date().toISOString(),
@@ -191,16 +193,16 @@ export const fiscalService = {
 
     let config: FiscalConfig;
     if (existing) {
-      await db('fiscal_config').where('id', existing.id).update(payload);
-      const updated = await db('fiscal_config').where('id', existing.id).first();
+      await scoped('fiscal_config').where('id', existing.id).update(payload);
+      const updated = await scoped('fiscal_config').where('id', existing.id).first();
       config = updated || existing;
     } else {
-      const company = await db('company_settings').first('id');
+      const company = await scoped('company_settings').first('id');
       const [inserted] = await db('fiscal_config')
-        .insert({
+        .insert(withCompany({
           ...payload,
           company_settings_id: company?.id || null,
-        })
+        }))
         .returning('*');
       config = inserted;
     }
@@ -217,7 +219,7 @@ export const fiscalService = {
     start?: string;
     end?: string;
   }): Promise<FiscalInvoice[]> {
-    let query = db('fiscal_invoices')
+    let query = scoped('fiscal_invoices')
       .leftJoin('work_orders', 'fiscal_invoices.order_id', 'work_orders.id')
       .leftJoin('budgets', 'work_orders.budget_id', 'budgets.id')
       .leftJoin('clients', 'budgets.client_id', 'clients.id')
@@ -246,7 +248,7 @@ export const fiscalService = {
   },
 
   async getInvoiceByOrder(orderId: string): Promise<FiscalInvoice | null> {
-    const invoice = await db('fiscal_invoices')
+    const invoice = await scoped('fiscal_invoices')
       .where('order_id', orderId)
       .whereNull('deleted_at')
       .orderBy('created_at', 'desc')
@@ -259,7 +261,8 @@ export const fiscalService = {
     invoiceType: 'NFS-e' | 'NFe' | 'NFC-e'
   ): Promise<FiscalInvoice> {
     // 1) Verificar se a OS existe
-    const order = await db('work_orders')
+    // A OS precisa ser da empresa de quem está logado
+    const order = await scoped('work_orders')
       .join('budgets', 'work_orders.budget_id', 'budgets.id')
       .join('clients', 'budgets.client_id', 'clients.id')
       .where('work_orders.id', orderId)
@@ -287,7 +290,7 @@ export const fiscalService = {
     }
 
     // 3) Validar CNPJ da empresa
-    const company = await db('company_settings').first('cnpj', 'name');
+    const company = await scoped('company_settings').first('cnpj', 'name');
     if (!company?.cnpj) {
       const err: any = new Error(
         'CNPJ da empresa não cadastrado. Configure em Configurações > Dados da Empresa.'
@@ -308,14 +311,14 @@ export const fiscalService = {
 
     // 5) Criar a nota em status PENDENTE
     const [invoice] = await db('fiscal_invoices')
-      .insert({
+      .insert(withCompany({
         order_id: orderId,
         invoice_type: invoiceType,
         status: 'PENDENTE',
         valor_total: order.total || 0,
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
-      })
+      }))
       .returning('*');
 
     logger.info('[fiscal] Nota fiscal criada', {
@@ -329,7 +332,7 @@ export const fiscalService = {
   },
 
   async cancelInvoice(invoiceId: string): Promise<void> {
-    const invoice = await db('fiscal_invoices')
+    const invoice = await scoped('fiscal_invoices')
       .where('id', invoiceId)
       .whereNull('deleted_at')
       .first();
@@ -345,13 +348,13 @@ export const fiscalService = {
     if (invoice.status === 'EMITIDA') {
       // Em produção, isso exigiria cancelamento junto ao provedor
       // Por ora, apenas muda o status local
-      await db('fiscal_invoices').where('id', invoiceId).update({
+      await scoped('fiscal_invoices').where('id', invoiceId).update({
         status: 'CANCELADA',
         updated_at: new Date().toISOString(),
         deleted_at: new Date().toISOString(),
       });
     } else {
-      await db('fiscal_invoices').where('id', invoiceId).update({
+      await scoped('fiscal_invoices').where('id', invoiceId).update({
         status: 'CANCELADA',
         updated_at: new Date().toISOString(),
         deleted_at: new Date().toISOString(),

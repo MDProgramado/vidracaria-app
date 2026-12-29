@@ -1,5 +1,6 @@
 import { usersService } from '../users.service';
 import db from '../../../config/database';
+import { itNaEmpresa } from '../../../__tests__/helpers/empresaDeTeste';
 
 describe('UsersService Unit Tests', () => {
   let createdUserId: string;
@@ -11,12 +12,12 @@ describe('UsersService Unit Tests', () => {
     }
   });
 
-  it('lists all users', async () => {
+  itNaEmpresa('lists all users', async () => {
     const list = await usersService.getAll();
     expect(Array.isArray(list)).toBe(true);
   });
 
-  it('creates user with password hash', async () => {
+  itNaEmpresa('creates user with password hash', async () => {
     const user = await usersService.create({
       name: 'User Unit Test',
       email: userEmail,
@@ -30,7 +31,7 @@ describe('UsersService Unit Tests', () => {
     createdUserId = user.id;
   });
 
-  it('throws error when creating user with duplicate email', async () => {
+  itNaEmpresa('throws error when creating user with duplicate email', async () => {
     await expect(
       usersService.create({
         name: 'User Duplicate',
@@ -40,18 +41,18 @@ describe('UsersService Unit Tests', () => {
     ).rejects.toThrow('E-mail já está em uso');
   });
 
-  it('retrieves user by ID', async () => {
+  itNaEmpresa('retrieves user by ID', async () => {
     const user = await usersService.getById(createdUserId);
     expect(user.id).toBe(createdUserId);
   });
 
-  it('throws error for non-existent user ID in getById', async () => {
+  itNaEmpresa('throws error for non-existent user ID in getById', async () => {
     await expect(
       usersService.getById('00000000-0000-0000-0000-000000000000')
     ).rejects.toThrow('Usuário não encontrado');
   });
 
-  it('creates user with default role USER when role is omitted', async () => {
+  itNaEmpresa('creates user with default role USER when role is omitted', async () => {
     const defaultRoleEmail = `default_role_${Date.now()}@example.com`;
     const user = await usersService.create({
       name: 'Default Role User',
@@ -62,7 +63,7 @@ describe('UsersService Unit Tests', () => {
     await db('users').where({ id: user.id }).del();
   });
 
-  it('updates user password, email, role and team_member_id', async () => {
+  itNaEmpresa('updates user password, email, role and team_member_id', async () => {
     const updated = await usersService.update(createdUserId, {
       name: 'User Unit Test Updated',
       email: `updated_${Date.now()}@example.com`,
@@ -74,18 +75,18 @@ describe('UsersService Unit Tests', () => {
     expect(updated.name).toBe('User Unit Test Updated');
   });
 
-  it('returns current user when empty update payload is provided', async () => {
+  itNaEmpresa('returns current user when empty update payload is provided', async () => {
     const user = await usersService.update(createdUserId, {});
     expect(user.id).toBe(createdUserId);
   });
 
-  it('throws error when updating non-existent user ID', async () => {
+  itNaEmpresa('throws error when updating non-existent user ID', async () => {
     await expect(
       usersService.update('00000000-0000-0000-0000-000000000000', { name: 'Nobody' })
     ).rejects.toThrow('Usuário não encontrado');
   });
 
-  it('deletes user by ID and throws error if non-existent', async () => {
+  itNaEmpresa('deletes user by ID and throws error if non-existent', async () => {
     const res = await usersService.delete(createdUserId);
     expect(res.success).toBe(true);
 

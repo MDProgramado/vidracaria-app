@@ -1,6 +1,6 @@
 import db from '../../config/database';
 import { scoped, withCompany } from '../../shared/companyScope';
-import { conferirVinculo } from '../../shared/vinculosDaEmpresa';
+import { conferirVinculo, conferirMembros } from '../../shared/vinculosDaEmpresa';
 import { CreateScheduleEventSchema, UpdateScheduleEventSchema, MoveScheduleEventSchema } from './schedule.schema';
 
 export const scheduleService = {
@@ -78,6 +78,7 @@ export const scheduleService = {
     // também precisa ser da empresa.
     if (validated.event_type === 'INSTALL') await conferirVinculo(validated.budget_id, null);
     else await conferirVinculo(null, validated.order_id);
+    await conferirMembros(validated.team_member_ids ?? []);
 
     // Conflict checking
     if (!force) {
@@ -96,6 +97,7 @@ export const scheduleService = {
     const existing = await scoped('schedule_events').where('id', id).first();
     if (!existing) throw new Error('Evento não encontrado');
     await conferirVinculo(validated.budget_id, validated.order_id);
+    await conferirMembros(validated.team_member_ids ?? []);
 
     const start = validated.start_time || existing.start_time;
     const end = validated.end_time || existing.end_time;

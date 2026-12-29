@@ -1,9 +1,10 @@
+import { scoped, withCompany } from '../../shared/companyScope';
 import db from '../../config/database';
 import { CreateTeamMemberSchema, UpdateTeamMemberSchema } from './team.schema';
 
 export const teamService = {
   async listAll(includeInactive = false) {
-    let query = db('team_members').orderBy('name', 'asc');
+    let query = scoped('team_members').orderBy('name', 'asc');
     if (!includeInactive) {
       query = query.where('is_active', true);
     }
@@ -12,13 +13,13 @@ export const teamService = {
 
   async create(data: any) {
     const validated = CreateTeamMemberSchema.parse(data);
-    const [member] = await db('team_members').insert(validated).returning('*');
+    const [member] = await db('team_members').insert(withCompany(validated)).returning('*');
     return member;
   },
 
   async update(id: string, data: any) {
     const validated = UpdateTeamMemberSchema.parse(data);
-    const [updated] = await db('team_members')
+    const [updated] = await scoped('team_members')
       .where('id', id)
       .update(validated)
       .returning('*');
@@ -28,7 +29,7 @@ export const teamService = {
   },
 
   async softDelete(id: string) {
-    const [deleted] = await db('team_members')
+    const [deleted] = await scoped('team_members')
       .where('id', id)
       .update({ is_active: false })
       .returning('*');

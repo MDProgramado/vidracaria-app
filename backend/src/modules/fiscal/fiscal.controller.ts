@@ -91,7 +91,8 @@ export const fiscalController = {
       if (error.issues) {
         return res.status(400).json({ error: error.issues.map((i: any) => i.message).join('; ') });
       }
-      const statusCode = error.statusCode || 500;
+      // OS de outra empresa (ou que não existe) dá 404 (seção 9)
+      const statusCode = error.message === 'Ordem de Serviço não encontrada.' ? 404 : error.statusCode || 500;
       res.status(statusCode).json({
         error: error.message,
         missingFields: error.missingFields,
@@ -104,7 +105,8 @@ export const fiscalController = {
       await fiscalService.cancelInvoice(String(req.params.id));
       res.json({ message: 'Nota fiscal cancelada com sucesso.' });
     } catch (error: any) {
-      res.status(400).json({ error: error.message });
+      const status = error.message === 'Nota fiscal não encontrada.' ? 404 : 400;
+      res.status(status).json({ error: error.message });
     }
   },
 
