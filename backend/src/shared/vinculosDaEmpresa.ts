@@ -13,3 +13,17 @@ export async function conferirVinculo(budgetId?: string | null, orderId?: string
     throw new Error('Ordem de serviço não encontrada.');
   }
 }
+
+/**
+ * Confere que os membros da equipe que vieram no corpo da requisição são da
+ * empresa de quem está logado, com uma consulta só. Valores vazios são
+ * ignorados. Se algum faltar, o controller responde 404.
+ */
+export async function conferirMembros(ids: Array<string | null | undefined>): Promise<void> {
+  const distintos = [...new Set(ids.filter((id): id is string => Boolean(id)))];
+  if (distintos.length === 0) return;
+  const achados = await scoped('team_members').whereIn('id', distintos).select('id');
+  if (achados.length !== distintos.length) {
+    throw new Error('Membro da equipe não encontrado.');
+  }
+}

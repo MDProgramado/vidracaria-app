@@ -4,7 +4,7 @@ import { AuthRequest } from '../../middleware/auth';
 
 /** "Não encontrado" vira 404; o resto usa o status padrão da rota. */
 function statusDoErro(error: any, padrao: number): number {
-  return /^(Evento|Orçamento|Ordem de serviço) não encontrad/.test(error?.message || '') ? 404 : padrao;
+  return /^(Evento|Orçamento|Ordem de serviço|Membro da equipe) não encontrad/.test(error?.message || '') ? 404 : padrao;
 }
 
 export const scheduleController = {

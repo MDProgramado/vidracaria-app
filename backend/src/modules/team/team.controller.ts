@@ -26,7 +26,9 @@ export const teamController = {
       const member = await teamService.update(req.params.id as string, req.body);
       res.json(member);
     } catch (error: any) {
-      res.status(400).json({ error: error.message || error.errors });
+      // Membro de outra empresa: 404, como se o id não existisse (seção 9).
+      const status = error.message?.startsWith('Membro da equipe não encontrado') ? 404 : 400;
+      res.status(status).json({ error: error.message || error.errors });
     }
   },
 

@@ -1,13 +1,15 @@
 import db from '../../config/database';
 import bcrypt from 'bcrypt';
+import { scoped, withCompany } from '../../shared/companyScope';
+import { conferirMembros } from '../../shared/vinculosDaEmpresa';
 
 export const usersService = {
   async getAll() {
-    return db('users').whereNull('deleted_at').select('id', 'name', 'email', 'role', 'team_member_id', 'created_at');
+    return scoped('users').whereNull('deleted_at').select('id', 'name', 'email', 'role', 'team_member_id', 'created_at');
   },
 
   async getById(id: string) {
-    const user = await db('users').where({ id }).whereNull('deleted_at').first('id', 'name', 'email', 'role', 'team_member_id', 'created_at');
+    const user = await scoped('users').where({ id }).whereNull('deleted_at').first('id', 'name', 'email', 'role', 'team_member_id', 'created_at');
     if (!user) throw new Error('Usuário não encontrado');
     return user;
   },
@@ -22,6 +24,8 @@ export const usersService = {
       throw new Error('A senha deve ter no mínimo 6 caracteres.');
     }
     
+    // E-mail único no sistema todo, não só na empresa: é pelo e-mail que o
+    // login descobre a empresa (seção 7.3 do desenho).
     const existing = await db('users').where({ email }).whereNull('deleted_at').first();
     if (existing) {
       const err: any = new Error('E-mail já está em uso');
@@ -29,15 +33,17 @@ export const usersService = {
       throw err;
     }
 
+    await conferirMembros([team_member_id]);
+
     const password_hash = await bcrypt.hash(password, 12);
     
-    const [user] = await db('users').insert({
+    const [user] = await db('users').insert(withCompany({
       name,
       email,
       password_hash,
       role: role || 'USER',
       team_member_id: team_member_id || null
-    }).returning(['id', 'name', 'email', 'role', 'team_member_id', 'created_at']);
+    })).returning(['id', 'name', 'email', 'role', 'team_member_id', 'created_at']);
 
     // Welcome Notification
     const { notificationsService } = await import('../notifications/notifications.service');
@@ -56,6 +62,7 @@ export const usersService = {
     const updateData: any = {};
     if (data.name) updateData.name = data.name;
     if (data.email) {
+      // E-mail único no sistema todo (seção 7.3).
       const existing = await db('users').where({ email: data.email }).whereNot({ id }).whereNull('deleted_at').first();
       if (existing) {
         const err: any = new Error('E-mail já está em uso');
@@ -65,7 +72,10 @@ export const usersService = {
       updateData.email = data.email;
     }
     if (data.role) updateData.role = data.role;
-    if (data.team_member_id !== undefined) updateData.team_member_id = data.team_member_id;
+    if (data.team_member_id !== undefined) {
+      await conferirMembros([data.team_member_id]);
+      updateData.team_member_id = data.team_member_id;
+    }
     if (data.password) {
       if (data.password.length < 6) throw new Error('A senha deve ter no mínimo 6 caracteres.');
       updateData.password_hash = await bcrypt.hash(data.password, 12);
@@ -73,7 +83,7 @@ export const usersService = {
 
     if (Object.keys(updateData).length === 0) return this.getById(id);
 
-    const [user] = await db('users')
+    const [user] = await scoped('users')
       .where({ id })
       .whereNull('deleted_at')
       .update(updateData)
@@ -84,7 +94,7 @@ export const usersService = {
   },
 
   async delete(id: string) {
-    const updatedCount = await db('users').where({ id }).whereNull('deleted_at').update({ deleted_at: db.fn.now() });
+    const updatedCount = await scoped('users').where({ id }).whereNull('deleted_at').update({ deleted_at: db.fn.now() });
     if (updatedCount === 0) throw new Error('Usuário não encontrado');
     return { success: true };
   }

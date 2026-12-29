@@ -26,6 +26,9 @@ jest.mock('../../../config/database', () => {
   // Conferência do orçamento/OS na empresa (etapa 2c1): o registro existe.
   mDb.first = jest.fn().mockResolvedValue({ id: MOCK_UUID });
   mDb.orderBy = jest.fn().mockResolvedValue([{ id: MOCK_UUID }]);
+  // Conferência dos membros da equipe na empresa (etapa 2c2): o membro existe.
+  mDb.whereIn = jest.fn().mockReturnThis();
+  mDb.select = jest.fn().mockResolvedValue([{ id: '123e4567-e89b-12d3-a456-426614174001' }]);
   return {
     __esModule: true,
     default: mDb

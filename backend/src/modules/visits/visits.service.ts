@@ -1,7 +1,7 @@
 import db from '../../config/database';
 import { scoped, withCompany } from '../../shared/companyScope';
 
-import { conferirVinculo } from '../../shared/vinculosDaEmpresa';
+import { conferirVinculo, conferirMembros } from '../../shared/vinculosDaEmpresa';
 import { ScheduleVisitSchema, MeasureVisitSchema } from './visits.schema';
 
 /** Usada pelo controller antes de salvar fotos: B não deixa arquivo no servidor. */
@@ -11,6 +11,7 @@ export const visitService = {
   async scheduleVisit(data: any) {
     const validated = ScheduleVisitSchema.parse(data);
     await conferirVinculo(validated.budget_id, validated.order_id);
+    await conferirMembros(validated.team_member_ids ?? []);
 
     const [event] = await db('schedule_events').insert(withCompany({
       budget_id: validated.budget_id || null,
@@ -34,6 +35,7 @@ export const visitService = {
   async registerMeasurement(budgetId: string, data: any, photoUrls: string[]) {
     const validated = MeasureVisitSchema.parse(data);
     await conferirVinculo(budgetId);
+    await conferirMembros([validated.measurer_id]);
 
     let variancePct = 0;
     let needsRecalculation = false;
