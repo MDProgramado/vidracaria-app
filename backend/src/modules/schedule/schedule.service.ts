@@ -1,13 +1,20 @@
 import db from '../../config/database';
+import { scoped, withCompany } from '../../shared/companyScope';
+import { conferirVinculo } from '../../shared/vinculosDaEmpresa';
 import { CreateScheduleEventSchema, UpdateScheduleEventSchema, MoveScheduleEventSchema } from './schedule.schema';
 
 export const scheduleService = {
   async listEvents(filters: { start?: string, end?: string, team_member_id?: string, status?: string }) {
-    let query = db('schedule_events')
-      .leftJoin('work_orders', 'schedule_events.order_id', 'work_orders.id')
+    let query = scoped('schedule_events')
+      // As ligações também casam a empresa: um vínculo antigo com outra empresa não mostra nada dela.
+      .leftJoin('work_orders', function () {
+        this.on('schedule_events.order_id', 'work_orders.id').andOn('work_orders.company_id', 'schedule_events.company_id');
+      })
       .leftJoin('budgets as order_budgets', 'work_orders.budget_id', 'order_budgets.id')
       .leftJoin('clients as order_clients', 'order_budgets.client_id', 'order_clients.id')
-      .leftJoin('budgets', 'schedule_events.budget_id', 'budgets.id')
+      .leftJoin('budgets', function () {
+        this.on('schedule_events.budget_id', 'budgets.id').andOn('budgets.company_id', 'schedule_events.company_id');
+      })
       .leftJoin('clients as budget_clients', 'budgets.client_id', 'budget_clients.id')
       .select(
         'schedule_events.*',
@@ -37,7 +44,7 @@ export const scheduleService = {
   async checkConflicts(start: string, end: string, teamMemberIds: string[], excludeEventId?: string) {
     if (!teamMemberIds || teamMemberIds.length === 0) return [];
 
-    let query = db('schedule_events')
+    let query = scoped('schedule_events')
       .whereNull('deleted_at')
       .where('start_time', '<', end)
       .where('end_time', '>', start)
@@ -54,23 +61,23 @@ export const scheduleService = {
     const validated = CreateScheduleEventSchema.parse(data);
 
     // Business Rules Validation
-    // O evento nasce na empresa da OS ou do orçamento (etapa 2b; o filtro do módulo é da 2c).
-    let companyId: string | undefined;
     if (validated.event_type === 'INSTALL') {
-      const order = await db('work_orders').where({ id: validated.order_id, deleted_at: null }).first();
+      const order = await scoped('work_orders').where({ id: validated.order_id, deleted_at: null }).first();
       if (!order) throw new Error('Ordem de serviço não encontrada.');
-      companyId = order.company_id;
       if (order.status !== 'PRONTO_PARA_INSTALACAO' && order.status !== 'EM_INSTALACAO') {
         throw new Error('A OS deve estar em PRONTO_PARA_INSTALACAO para agendar instalação.');
       }
     } else if (validated.event_type === 'VISIT') {
-      const budget = await db('budgets').where({ id: validated.budget_id, deleted_at: null }).first();
+      const budget = await scoped('budgets').where({ id: validated.budget_id, deleted_at: null }).first();
       if (!budget) throw new Error('Orçamento não encontrado.');
-      companyId = budget.company_id;
       if (budget.status !== 'AGUARDANDO_MEDICAO' && budget.status !== 'EM_ELABORACAO') {
         throw new Error('O orçamento deve estar em AGUARDANDO_MEDICAO para agendar visita.');
       }
     }
+    // O outro id do corpo (o orçamento de uma instalação, a OS de uma visita)
+    // também precisa ser da empresa.
+    if (validated.event_type === 'INSTALL') await conferirVinculo(validated.budget_id, null);
+    else await conferirVinculo(null, validated.order_id);
 
     // Conflict checking
     if (!force) {
@@ -80,16 +87,15 @@ export const scheduleService = {
       }
     }
 
-    const [event] = await db('schedule_events')
-      .insert(companyId ? { ...validated, company_id: companyId } : validated)
-      .returning('*');
+    const [event] = await db('schedule_events').insert(withCompany(validated)).returning('*');
     return event;
   },
 
   async updateEvent(id: string, data: any, force: boolean = false) {
     const validated = UpdateScheduleEventSchema.parse(data);
-    const existing = await db('schedule_events').where('id', id).first();
+    const existing = await scoped('schedule_events').where('id', id).first();
     if (!existing) throw new Error('Evento não encontrado');
+    await conferirVinculo(validated.budget_id, validated.order_id);
 
     const start = validated.start_time || existing.start_time;
     const end = validated.end_time || existing.end_time;
@@ -102,7 +108,7 @@ export const scheduleService = {
       }
     }
 
-    const [updated] = await db('schedule_events')
+    const [updated] = await scoped('schedule_events')
       .where('id', id)
       .update({ ...validated, updated_at: new Date() })
       .returning('*');
@@ -111,7 +117,8 @@ export const scheduleService = {
   },
 
   async deleteEvent(id: string) {
-    await db('schedule_events').where('id', id).del();
+    const apagados = await scoped('schedule_events').where('id', id).del();
+    if (!apagados) throw new Error('Evento não encontrado');
   },
 
   async moveEvent(id: string, data: any) {
@@ -122,7 +129,7 @@ export const scheduleService = {
   async getPendingTasks() {
     // Busca TODOS os orçamentos ativos (não recusados, não deletados) para o dropdown de Visita
     // Não filtramos por "sem evento" pois o usuário pode precisar agendar uma segunda visita
-    const pendingVisits = await db('budgets')
+    const pendingVisits = await scoped('budgets')
       .join('clients', 'budgets.client_id', 'clients.id')
       .whereNotIn('budgets.status', ['RECUSADO', 'APROVADO_OS_GERADA'])
       .whereNull('budgets.deleted_at')
@@ -141,7 +148,7 @@ export const scheduleService = {
 
     // Busca TODAS as OS ativas (não finalizadas, não deletadas) para o dropdown de Instalação
     // Inclui as que já têm evento pois podem precisar de reagendamento
-    const pendingInstalls = await db('work_orders')
+    const pendingInstalls = await scoped('work_orders')
       .join('budgets', 'work_orders.budget_id', 'budgets.id')
       .join('clients', 'budgets.client_id', 'clients.id')
       .whereNotIn('work_orders.status', ['FINALIZADO'])

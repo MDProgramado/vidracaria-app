@@ -1,4 +1,5 @@
 import db from '../../config/database';
+import { scoped, withCompany } from '../../shared/companyScope';
 import { RegisterPaymentSchema } from './finance.schema';
 import { Decimal } from 'decimal.js';
 import { notificationsService } from '../notifications/notifications.service';
@@ -41,7 +42,7 @@ export function generatePaymentMessage(params: {
 export const financeService = {
   // ... rest of financeService methods
   async getReceivables(filters: { status?: string, start?: string, end?: string, search?: string }) {
-    let query = db('work_orders')
+    let query = scoped('work_orders')
       .join('budgets', 'work_orders.budget_id', 'budgets.id')
       .join('clients', 'budgets.client_id', 'clients.id')
       .leftJoin('payments', 'work_orders.id', 'payments.order_id')
@@ -124,7 +125,7 @@ export const financeService = {
     const validated = RegisterPaymentSchema.parse(data);
 
     // Get order and total price
-    const order = await db('work_orders')
+    const order = await scoped('work_orders')
       .join('budgets', 'work_orders.budget_id', 'budgets.id')
       .where('work_orders.id', validated.order_id)
       .select('work_orders.*', 'budgets.total')
@@ -133,7 +134,7 @@ export const financeService = {
     if (!order) throw new Error("Ordem de Serviço não encontrada");
 
     // Get sum of previous payments
-    const payments = await db('payments').where('order_id', order.id).whereNull('deleted_at').sum('amount as total_paid').first();
+    const payments = await scoped('payments').where('order_id', order.id).whereNull('deleted_at').sum('amount as total_paid').first();
     const totalPaid = new Decimal(payments?.total_paid || 0);
     const totalPrice = new Decimal(order.total || 0);
     const balance = totalPrice.minus(totalPaid);
@@ -147,26 +148,25 @@ export const financeService = {
     const newBalance = balance.minus(paymentAmount);
 
     await db.transaction(async (trx) => {
-      // O pagamento nasce na empresa da OS (etapa 2b; o filtro do módulo é da 2c).
-      await trx('payments').insert({ ...validated, company_id: order.company_id });
+      await trx('payments').insert(withCompany(validated));
 
       if (newBalance.lte(0)) {
-        await trx('work_orders').where('id', order.id).update({ 
+        await scoped('work_orders', trx).where('id', order.id).update({ 
           status: 'FINALIZADO',
           updated_at: new Date()
         });
 
-        await trx('order_events').insert({
+        await trx('order_events').insert(withCompany({
           order_id: order.id,
           status_from: order.status,
           status_to: 'FINALIZADO',
-        });
+        }));
       } else {
-        await trx('order_events').insert({
+        await trx('order_events').insert(withCompany({
           order_id: order.id,
           status_from: order.status,
           status_to: order.status,
-        });
+        }));
       }
     });
 
@@ -182,7 +182,7 @@ export const financeService = {
   },
 
   async sendBill(orderId: string) {
-    const order = await db('work_orders')
+    const order = await scoped('work_orders')
       .join('budgets', 'work_orders.budget_id', 'budgets.id')
       .join('clients', 'budgets.client_id', 'clients.id')
       .where('work_orders.id', orderId)
@@ -198,19 +198,19 @@ export const financeService = {
 
     if (!order) throw new Error("Ordem de serviço não encontrada");
 
-    const payments = await db('payments').where('order_id', orderId).whereNull('deleted_at').sum('amount as total_paid').first();
+    const payments = await scoped('payments').where('order_id', orderId).whereNull('deleted_at').sum('amount as total_paid').first();
     const balance = new Decimal(order.total).minus(payments?.total_paid || 0);
 
     if (balance.lte(0)) {
       throw new Error("Esta OS já está totalmente paga.");
     }
 
-    const photo = await db('install_photos')
+    const photo = await scoped('install_photos')
       .where('order_id', orderId)
       .orderBy('taken_at', 'desc')
       .first();
 
-    const companyQuery = db('company_settings') as any;
+    const companyQuery = scoped('company_settings') as any;
     const company = companyQuery && typeof companyQuery.first === 'function' ? await companyQuery.first().catch(() => null) : null;
 
     const photoText = photo ? ` (Confira a foto do serviço em anexo no sistema)` : '';
@@ -227,11 +227,11 @@ export const financeService = {
     
     const whatsappUrl = `https://wa.me/55${cleanPhone}?text=${encodedMsg}`;
 
-    await db('order_events').insert({
+    await db('order_events').insert(withCompany({
       order_id: orderId,
       status_from: order.status,
       status_to: order.status,
-    });
+    }));
 
     return {
       url: whatsappUrl,
@@ -242,7 +242,7 @@ export const financeService = {
   },
 
   async getPaidAccounts(filters: { start?: string, end?: string, search?: string }) {
-    let query = db('payments')
+    let query = scoped('payments')
       .join('work_orders', 'payments.order_id', 'work_orders.id')
       .join('budgets', 'work_orders.budget_id', 'budgets.id')
       .join('clients', 'budgets.client_id', 'clients.id')
@@ -324,7 +324,7 @@ export const financeService = {
       const limit = Number(filters.limit || 50);
       const offset = (page - 1) * limit;
 
-      const budgetSubquery = db('budgets')
+      const budgetSubquery = scoped('budgets')
         .join('clients', 'budgets.client_id', 'clients.id')
         .whereNull('budgets.deleted_at')
         .select(
@@ -339,7 +339,7 @@ export const financeService = {
           db.raw("CAST(budgets.id AS TEXT) as id")
         );
 
-      const orderSubquery = db('work_orders')
+      const orderSubquery = scoped('work_orders')
         .join('budgets', 'work_orders.budget_id', 'budgets.id')
         .join('clients', 'budgets.client_id', 'clients.id')
         .whereNull('work_orders.deleted_at')
@@ -355,7 +355,7 @@ export const financeService = {
           db.raw("CAST(work_orders.id AS TEXT) as id")
         );
 
-      const paymentSubquery = db('payments')
+      const paymentSubquery = scoped('payments')
         .join('work_orders', 'payments.order_id', 'work_orders.id')
         .join('budgets', 'work_orders.budget_id', 'budgets.id')
         .join('clients', 'budgets.client_id', 'clients.id')
@@ -487,7 +487,7 @@ export const financeService = {
     const startCurrentMonth = new Date(today.getFullYear(), today.getMonth(), 1);
     const endCurrentMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0, 23, 59, 59);
 
-    const currentMonthPayments = await db('payments')
+    const currentMonthPayments = await scoped('payments')
       .whereNull('deleted_at')
       .where('paid_at', '>=', startCurrentMonth)
       .where('paid_at', '<=', endCurrentMonth)
@@ -496,7 +496,7 @@ export const financeService = {
 
     const monthlyIncome = Number(currentMonthPayments?.total || 0);
 
-    const topClients = await db('work_orders')
+    const topClients = await scoped('work_orders')
       .join('budgets', 'work_orders.budget_id', 'budgets.id')
       .join('clients', 'budgets.client_id', 'clients.id')
       .whereNull('work_orders.deleted_at')
@@ -514,7 +514,7 @@ export const financeService = {
       const endD = new Date(today.getFullYear(), today.getMonth() - i + 1, 0, 23, 59, 59);
       const monthLabel = d.toLocaleDateString('pt-BR', { month: 'short', year: '2-digit' });
 
-      const sumRes = await db('payments')
+      const sumRes = await scoped('payments')
         .whereNull('deleted_at')
         .where('paid_at', '>=', d)
         .where('paid_at', '<=', endD)

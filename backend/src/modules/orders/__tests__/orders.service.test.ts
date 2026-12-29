@@ -5,6 +5,7 @@ jest.mock('../../../config/database', () => {
 
 import db from '../../../config/database';
 import { ordersService } from '../orders.service';
+import { itNaEmpresa } from '../../../__tests__/helpers/empresaDeTeste';
 
 const UUID1 = '550e8400-e29b-41d4-a716-446655440000';
 const UUID2 = '550e8400-e29b-41d4-a716-446655440001';
@@ -39,7 +40,7 @@ describe('OrdersService Unit Tests', () => {
   });
 
   describe('listOrders', () => {
-    it('returns ordered list of work orders', async () => {
+    itNaEmpresa('returns ordered list of work orders', async () => {
       const mockOrders = [{ id: UUID1, status: 'AGUARDANDO_COMPRA' }];
       const chain = makeCallableChain(mockOrders);
       (db as any).mockReturnValue(chain);
@@ -50,7 +51,7 @@ describe('OrdersService Unit Tests', () => {
   });
 
   describe('getKanbanData', () => {
-    it('groups orders by status into kanban structure', async () => {
+    itNaEmpresa('groups orders by status into kanban structure', async () => {
       const mockOrders = [
         { id: UUID1, status: 'AGUARDANDO_COMPRA' },
         { id: UUID2, status: 'UNKNOWN_STATUS' },
@@ -65,14 +66,14 @@ describe('OrdersService Unit Tests', () => {
   });
 
   describe('createOrderFromBudget', () => {
-    it('throws when budget not found', async () => {
+    itNaEmpresa('throws when budget not found', async () => {
       const trxChain = makeCallableChain(null, { first: jest.fn().mockResolvedValue(null) });
       (db as any).transaction = jest.fn().mockImplementation(async (cb) => cb(trxChain));
 
       await expect(ordersService.createOrderFromBudget(UUID1)).rejects.toThrow('Orçamento não encontrado');
     });
 
-    it('throws when budget status is invalid', async () => {
+    itNaEmpresa('throws when budget status is invalid', async () => {
       const trxChain = makeCallableChain(null, {
         first: jest.fn().mockResolvedValue({ id: UUID1, status: 'EM_ELABORACAO' })
       });
@@ -81,7 +82,7 @@ describe('OrdersService Unit Tests', () => {
       await expect(ordersService.createOrderFromBudget(UUID1)).rejects.toThrow('Orçamento deve estar aprovado');
     });
 
-    it('throws when sequence returns NaN', async () => {
+    itNaEmpresa('throws when sequence returns NaN', async () => {
       const trxChain = makeCallableChain(null, {
         first: jest.fn().mockResolvedValue({ id: UUID1, status: 'APROVADO_OS_GERADA' }),
         raw: jest.fn().mockResolvedValue({ rows: [{ nextval: 'INVALID_NUMBER' }] })
@@ -91,7 +92,7 @@ describe('OrdersService Unit Tests', () => {
       await expect(ordersService.createOrderFromBudget(UUID1)).rejects.toThrow("Não foi possível obter o número da OS");
     });
 
-    it('creates work order and purchase list on success', async () => {
+    itNaEmpresa('creates work order and purchase list on success', async () => {
       const orderObj = { id: UUID2, number: 1001, status: 'AGUARDANDO_COMPRA' };
       const trxChain = makeCallableChain(null, {
         first: jest.fn().mockResolvedValue({ id: UUID1, status: 'ENVIADO_AGUARDANDO_APROVACAO' }),
@@ -108,14 +109,14 @@ describe('OrdersService Unit Tests', () => {
   });
 
   describe('updateOrderStatus', () => {
-    it('throws when order not found', async () => {
+    itNaEmpresa('throws when order not found', async () => {
       const trxChain = makeCallableChain(null, { first: jest.fn().mockResolvedValue(null) });
       (db as any).transaction = jest.fn().mockImplementation(async (cb) => cb(trxChain));
 
       await expect(ordersService.updateOrderStatus(UUID1, 'MATERIAIS_COMPRADOS')).rejects.toThrow('OS não encontrada');
     });
 
-    it('throws ANTI-008 when advancing to PRONTO_PARA_INSTALACAO without completed purchases', async () => {
+    itNaEmpresa('throws ANTI-008 when advancing to PRONTO_PARA_INSTALACAO without completed purchases', async () => {
       const order = { id: UUID1, status: 'AGUARDANDO_COMPRA' };
       const pList = { id: 'pl-1', purchased_at: null };
 
@@ -131,7 +132,7 @@ describe('OrdersService Unit Tests', () => {
       await expect(ordersService.updateOrderStatus(UUID1, 'PRONTO_PARA_INSTALACAO')).rejects.toThrow('ANTI-008');
     });
 
-    it('updates status and inserts audit event when valid', async () => {
+    itNaEmpresa('updates status and inserts audit event when valid', async () => {
       const order = { id: UUID1, status: 'AGUARDANDO_COMPRA' };
       const updatedOrder = { id: UUID1, status: 'MATERIAIS_COMPRADOS' };
 
@@ -149,14 +150,14 @@ describe('OrdersService Unit Tests', () => {
   });
 
   describe('getPurchaseList', () => {
-    it('throws when purchase list not found', async () => {
+    itNaEmpresa('throws when purchase list not found', async () => {
       const chain = makeCallableChain(null, { first: jest.fn().mockResolvedValue(null) });
       (db as any).mockReturnValue(chain);
 
       await expect(ordersService.getPurchaseList(UUID1)).rejects.toThrow('Lista de compras não encontrada');
     });
 
-    it('returns purchase list with items', async () => {
+    itNaEmpresa('returns purchase list with items', async () => {
       const pList = { id: 'pl-1', order_id: UUID1 };
       const items = [{ id: 'item-1', name: 'Item 1' }];
 
@@ -173,14 +174,14 @@ describe('OrdersService Unit Tests', () => {
   });
 
   describe('generatePurchaseListFromBudget', () => {
-    it('throws when order not found', async () => {
+    itNaEmpresa('throws when order not found', async () => {
       const trxChain = makeCallableChain(null, { first: jest.fn().mockResolvedValue(null) });
       (db as any).transaction = jest.fn().mockImplementation(async (cb) => cb(trxChain));
 
       await expect(ordersService.generatePurchaseListFromBudget(UUID1)).rejects.toThrow('OS não encontrada');
     });
 
-    it('generates purchase items for VIDRO and ACESSORIO items', async () => {
+    itNaEmpresa('generates purchase items for VIDRO and ACESSORIO items', async () => {
       const order = { id: UUID1, budget_id: 'b-1' };
       const pList = { id: 'pl-1', order_id: UUID1 };
       const budgetItems = [
@@ -203,7 +204,7 @@ describe('OrdersService Unit Tests', () => {
       expect(res).toBeDefined();
     });
 
-    it('keeps glass colors apart and rounds the 10% loss margin', async () => {
+    itNaEmpresa('keeps glass colors apart and rounds the 10% loss margin', async () => {
       const order = { id: UUID1, budget_id: 'b-1' };
       const pList = { id: 'pl-1', order_id: UUID1 };
       const budgetItems = [
@@ -253,14 +254,14 @@ describe('OrdersService Unit Tests', () => {
       unit_cost: 15
     };
 
-    it('throws when purchase list not found', async () => {
+    itNaEmpresa('throws when purchase list not found', async () => {
       const chain = makeCallableChain(null, { first: jest.fn().mockResolvedValue(null) });
       (db as any).mockReturnValue(chain);
 
       await expect(ordersService.addPurchaseItem(UUID1, validItemData)).rejects.toThrow('Lista não encontrada');
     });
 
-    it('adds valid purchase item', async () => {
+    itNaEmpresa('adds valid purchase item', async () => {
       const pList = { id: 'pl-1' };
       const newItem = { id: 'pi-1', ...validItemData };
 
@@ -277,7 +278,7 @@ describe('OrdersService Unit Tests', () => {
   });
 
   describe('removePurchaseItem', () => {
-    it('deletes item by ID', async () => {
+    itNaEmpresa('deletes item by ID', async () => {
       const chain = makeCallableChain(null, { del: jest.fn().mockResolvedValue(1) });
       (db as any).mockReturnValue(chain);
 
@@ -286,14 +287,14 @@ describe('OrdersService Unit Tests', () => {
   });
 
   describe('updatePurchaseListStatus', () => {
-    it('throws when list not found', async () => {
+    itNaEmpresa('throws when list not found', async () => {
       const chain = makeCallableChain(null, { first: jest.fn().mockResolvedValue(null) });
       (db as any).mockReturnValue(chain);
 
       await expect(ordersService.updatePurchaseListStatus(UUID1, 'sent')).rejects.toThrow('Lista não encontrada');
     });
 
-    it('updates sent_at timestamp when action is sent', async () => {
+    itNaEmpresa('updates sent_at timestamp when action is sent', async () => {
       const pList = { id: 'pl-1' };
       const updatedList = { id: 'pl-1', sent_at: new Date() };
 
@@ -308,7 +309,7 @@ describe('OrdersService Unit Tests', () => {
       expect(res).toEqual(updatedList);
     });
 
-    it('updates purchased_at timestamp when action is purchased', async () => {
+    itNaEmpresa('updates purchased_at timestamp when action is purchased', async () => {
       const pList = { id: 'pl-1' };
       const updatedList = { id: 'pl-1', purchased_at: new Date() };
 

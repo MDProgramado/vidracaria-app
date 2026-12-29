@@ -1,5 +1,6 @@
 import db from '../../../config/database';
 import { visitService } from '../visits.service';
+import { itNaEmpresa } from '../../../__tests__/helpers/empresaDeTeste';
 
 // NOTE: jest.mock() is hoisted above variable declarations, so we must NOT reference
 // outer const/let inside the factory. Use inline string literals instead.
@@ -22,6 +23,8 @@ jest.mock('../../../config/database', () => {
     returning: jest.fn().mockResolvedValue([{ id: MOCK_UUID }])
   });
   mDb.where = jest.fn().mockReturnThis();
+  // Conferência do orçamento/OS na empresa (etapa 2c1): o registro existe.
+  mDb.first = jest.fn().mockResolvedValue({ id: MOCK_UUID });
   mDb.orderBy = jest.fn().mockResolvedValue([{ id: MOCK_UUID }]);
   return {
     __esModule: true,
@@ -30,7 +33,7 @@ jest.mock('../../../config/database', () => {
 });
 
 describe('Visits Service', () => {
-  it('should schedule a visit', async () => {
+  itNaEmpresa('should schedule a visit', async () => {
     const res = await visitService.scheduleVisit({
       budget_id: validUuid1,
       event_type: 'VISITA_TECNICA',
@@ -43,12 +46,12 @@ describe('Visits Service', () => {
     expect(res.id).toBe(validUuid1);
   });
 
-  it('should get visits by budget', async () => {
+  itNaEmpresa('should get visits by budget', async () => {
     const res = await visitService.getVisitsByBudget(validUuid1);
     expect(res).toHaveLength(1);
   });
 
-  it('should register measurement without variance warning', async () => {
+  itNaEmpresa('should register measurement without variance warning', async () => {
     const res = await visitService.registerMeasurement(validUuid1, {
       measurer_id: validUuid2,
       original_width: 100,
@@ -60,7 +63,7 @@ describe('Visits Service', () => {
     expect(res.needsRecalculation).toBe(false);
   });
 
-  it('should flag recalculation if measurement variance > 5%', async () => {
+  itNaEmpresa('should flag recalculation if measurement variance > 5%', async () => {
     const res = await visitService.registerMeasurement(validUuid1, {
       measurer_id: validUuid2,
       original_width: 100,
@@ -73,7 +76,7 @@ describe('Visits Service', () => {
     expect(res.variancePct).toBeGreaterThan(5);
   });
 
-  it('should schedule an installation visit (INSTALACAO event_type)', async () => {
+  itNaEmpresa('should schedule an installation visit (INSTALACAO event_type)', async () => {
     const res = await visitService.scheduleVisit({
       order_id: validUuid1,
       event_type: 'INSTALACAO',
@@ -85,7 +88,7 @@ describe('Visits Service', () => {
     expect(res).toBeDefined();
   });
 
-  it('should register measurement without original dimensions (no variance calculated)', async () => {
+  itNaEmpresa('should register measurement without original dimensions (no variance calculated)', async () => {
     const res = await visitService.registerMeasurement(validUuid1, {
       measurer_id: validUuid2,
       real_width: 100,

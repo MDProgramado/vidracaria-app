@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { installsService } from './installs.service';
+import { installsService, conferirOSDaEmpresa } from './installs.service';
 import { processUpload } from '../../shared/imageProcessor';
 import fs from 'fs';
 import path from 'path';
@@ -7,7 +7,9 @@ import path from 'path';
 export const installsController = {
   async completeInstall(req: Request, res: Response) {
     try {
-      const orderId = req.params.orderId;
+      const orderId = req.params.orderId as string;
+      // Confere a OS antes de processar as fotos: de outra empresa é 404.
+      await conferirOSDaEmpresa(orderId);
       const data = req.body;
       const files = req.files as { [fieldname: string]: Express.Multer.File[] };
 
@@ -51,7 +53,8 @@ export const installsController = {
       if (error.name === 'ZodError') {
         res.status(400).json({ error: error.errors });
       } else {
-        res.status(400).json({ error: error.message });
+        const status = /^Ordem de serviço não encontrada/.test(error?.message || '') ? 404 : 400;
+        res.status(status).json({ error: error.message });
       }
     }
   }

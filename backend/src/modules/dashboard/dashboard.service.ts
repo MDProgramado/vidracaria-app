@@ -1,6 +1,8 @@
 import db from '../../config/database';
 import { financeService } from '../finance/finance.service';
 import { logger } from '../../shared/logger';
+import { scoped } from '../../shared/companyScope';
+import { currentCompanyId } from '../../shared/companyContext';
 
 export const dashboardService = {
   // Retorna resumo de faturamento, lucro projetado, ticket médio e total de orçamentos aprovados/OS
@@ -9,7 +11,7 @@ export const dashboardService = {
       const sDate = startDate ? startDate.toISOString() : new Date(Date.now() - 30 * 86400000).toISOString();
       const eDate = endDate ? endDate.toISOString() : new Date().toISOString();
 
-      const result = await db('budgets')
+      const result = await scoped('budgets')
         .whereIn('status', ['APROVADO_OS_GERADA'])
         .whereNull('deleted_at')
         .where('created_at', '>=', sDate)
@@ -63,7 +65,7 @@ export const dashboardService = {
 
       startDate.setHours(0, 0, 0, 0);
 
-      const budgets = await db('budgets')
+      const budgets = await scoped('budgets')
         .whereIn('status', ['APROVADO_OS_GERADA'])
         .whereNull('deleted_at')
         .where('created_at', '>=', startDate.toISOString())
@@ -82,7 +84,10 @@ export const dashboardService = {
       } else {
         const monthsBack = period === '90d' ? 3 : 12;
         for (let i = monthsBack - 1; i >= 0; i--) {
+          // Dia 1 antes de voltar os meses: em 29, 30 ou 31, "29 de fevereiro"
+          // viraria 1º de março e fevereiro sumiria do gráfico.
           const d = new Date();
+          d.setDate(1);
           d.setMonth(d.getMonth() - i);
           const monthLabel = d.toLocaleDateString('pt-BR', { month: 'short', year: '2-digit' });
           map.set(monthLabel, 0);
@@ -116,7 +121,7 @@ export const dashboardService = {
       const sDate = startDate ? startDate.toISOString() : new Date(Date.now() - 30 * 86400000).toISOString();
       const eDate = endDate ? endDate.toISOString() : new Date().toISOString();
 
-      const rows = await db('budget_items as bi')
+      const rows = await scoped('budget_items as bi')
         .join('budgets as b', 'bi.budget_id', 'b.id')
         .whereIn('b.status', ['APROVADO_OS_GERADA'])
         .whereNull('b.deleted_at')
@@ -143,6 +148,8 @@ export const dashboardService = {
 
   // Títulos pendentes, a vencer e vencidos
   async getPendingPayments() {
+    // Fora de uma requisição não há empresa: o erro sobe em vez de virar zeros.
+    currentCompanyId();
     try {
       const financeSummary = await financeService.getSummary();
       const receivables = await financeService.getReceivables({});
@@ -176,9 +183,11 @@ export const dashboardService = {
 
   // Retorna os 5 templates mais usados nos últimos 90 dias
   async getFrequentBudgets() {
+    // Fora de uma requisição não há empresa: o erro sobe em vez de virar lista vazia.
+    currentCompanyId();
     try {
       const ninetyDaysAgo = new Date(Date.now() - 90 * 86400000).toISOString();
-      const rows = await db('budget_items as bi')
+      const rows = await scoped('budget_items as bi')
         .join('budgets as b', 'bi.budget_id', 'b.id')
         .join('product_templates as pt', 'bi.product_id', 'pt.id')
         .leftJoin('glass_prices as gp', 'pt.default_glass_id', 'gp.id')

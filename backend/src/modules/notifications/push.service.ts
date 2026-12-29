@@ -1,5 +1,7 @@
 import webpush from 'web-push';
 import db from '../../config/database';
+import { scoped, withCompany } from '../../shared/companyScope';
+import { currentCompanyId } from '../../shared/companyContext';
 import { logger } from '../../shared/logger';
 
 // Chaves VAPID: vêm do .env (VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY).
@@ -77,7 +79,10 @@ export const pushService = {
 
     const existing = await db('push_subscriptions').where('endpoint', endpoint).first();
     if (existing) {
+      // O endpoint é único no sistema (é do navegador): quem entrou por último
+      // nesse navegador passa a ser o dono da inscrição.
       await db('push_subscriptions').where('endpoint', endpoint).update({
+        company_id: currentCompanyId(),
         user_id: userId || null,
         p256dh: keys.p256dh,
         auth: keys.auth,
@@ -87,26 +92,30 @@ export const pushService = {
       return existing;
     }
 
-    const [inserted] = await db('push_subscriptions').insert({
+    const [inserted] = await db('push_subscriptions').insert(withCompany({
       user_id: userId || null,
       endpoint,
       p256dh: keys.p256dh,
       auth: keys.auth,
       user_agent: userAgent || null,
-    }).returning('*');
+    })).returning('*');
 
     return inserted;
   },
 
   async unsubscribeDevice(endpoint: string) {
-    await db('push_subscriptions').where('endpoint', endpoint).delete();
+    await scoped('push_subscriptions').where('endpoint', endpoint).delete();
   },
 
-  async sendPushToAll(payload: { title: string; message: string; link?: string; icon?: string }) {
+  /**
+   * Envia o push só para os aparelhos inscritos na empresa. Recebe a empresa
+   * explícita porque também roda fora de requisição (alerta diário).
+   */
+  async sendPushToCompany(companyId: string, payload: { title: string; message: string; link?: string; icon?: string }) {
     // Sem chaves VAPID (produção sem .env), o push está desligado.
     if (!vapidKeys.publicKey) return;
     try {
-      const subscriptions = await db('push_subscriptions');
+      const subscriptions = await db('push_subscriptions').where('company_id', companyId);
       if (!subscriptions || subscriptions.length === 0) return;
 
       const pushPayload = JSON.stringify({

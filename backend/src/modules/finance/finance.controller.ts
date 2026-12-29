@@ -2,7 +2,12 @@ import { Request, Response } from 'express';
 import { financeService } from './finance.service';
 import { generateFinanceReportPdf } from './financeReportPdf';
 import { generateFinanceExcel } from './excelGenerator';
-import db from '../../config/database';
+import { scoped } from '../../shared/companyScope';
+
+/** "Não encontrado" vira 404; o resto usa o status padrão da rota. */
+function statusDoErro(error: any, padrao: number): number {
+  return /^Ordem de [Ss]erviço não encontrada/.test(error?.message || '') ? 404 : padrao;
+}
 
 export const financeController = {
   async getReceivables(req: Request, res: Response) {
@@ -64,7 +69,7 @@ export const financeController = {
       if (error.name === 'ZodError') {
         res.status(400).json({ error: error.errors });
       } else {
-        res.status(400).json({ error: error.message });
+        res.status(statusDoErro(error, 400)).json({ error: error.message });
       }
     }
   },
@@ -74,7 +79,7 @@ export const financeController = {
       const result = await financeService.sendBill(req.params.orderId as string);
       res.json(result);
     } catch (error: any) {
-      res.status(400).json({ error: error.message });
+      res.status(statusDoErro(error, 400)).json({ error: error.message });
     }
   },
 
@@ -140,7 +145,7 @@ export const financeController = {
       // Load company settings
       let company: any = {};
       try {
-        const companyQuery = db('company_settings') as any;
+        const companyQuery = scoped('company_settings') as any;
         company = await companyQuery.first().catch(() => null) || {};
       } catch { /* ignore */ }
 
