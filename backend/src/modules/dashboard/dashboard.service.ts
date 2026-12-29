@@ -84,7 +84,10 @@ export const dashboardService = {
       } else {
         const monthsBack = period === '90d' ? 3 : 12;
         for (let i = monthsBack - 1; i >= 0; i--) {
+          // Dia 1 antes de voltar os meses: em 29, 30 ou 31, "29 de fevereiro"
+          // viraria 1º de março e fevereiro sumiria do gráfico.
           const d = new Date();
+          d.setDate(1);
           d.setMonth(d.getMonth() - i);
           const monthLabel = d.toLocaleDateString('pt-BR', { month: 'short', year: '2-digit' });
           map.set(monthLabel, 0);
