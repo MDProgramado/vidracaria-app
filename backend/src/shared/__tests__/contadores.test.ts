@@ -3,19 +3,14 @@
  * do cliente (seção 7.4 do desenho), e o banco recusa número repetido na mesma
  * empresa (seção 7.3).
  */
-import path from 'node:path';
 import crypto from 'node:crypto';
 import db from '../../config/database';
 import { runAsCompany } from '../companyContext';
 import { proximoNumero } from '../contadores';
+import * as migration from '../../database/migrations/20261230_company_counters_e_numeros_por_empresa';
 import { criarEmpresaDeTeste, apagarEmpresaDeTeste } from '../../__tests__/helpers/empresaDeTeste';
 
 type Empresa = Awaited<ReturnType<typeof criarEmpresaDeTeste>>;
-
-const MIGRATIONS = {
-  directory: path.join(__dirname, '../../database/migrations'),
-  loadExtensions: ['.ts'],
-};
 
 const telefone = () => `71${crypto.randomInt(10_000_000, 99_999_999)}`;
 
@@ -24,15 +19,6 @@ async function novoCliente(companyId: string, extra: Record<string, unknown> = {
     .insert({ company_id: companyId, name: 'Cliente do contador', phone: telefone(), ...extra })
     .returning('id');
   return id as string;
-}
-
-async function existeRestricao(nome: string) {
-  const r = await db.raw('SELECT 1 FROM pg_constraint WHERE conname = ?', [nome]);
-  return r.rows.length > 0;
-}
-
-async function existeTabela(nome: string) {
-  return db.schema.hasTable(nome);
 }
 
 describe('contador por empresa', () => {
@@ -51,22 +37,29 @@ describe('contador por empresa', () => {
   });
 
   // Primeiro, antes de existirem clientes com o mesmo código em duas empresas.
+  // Chama o down e o up desta migration direto, numa transação que é desfeita
+  // no fim: não depende de qual migration é a última e não muda o banco.
   it('a migration volta e vai de novo', async () => {
-    // Só desfaz se a última migration aplicada for esta, para nunca desfazer outra.
-    const ultima = await db('knex_migrations').orderBy('id', 'desc').first('name');
-    expect(ultima.name).toBe('20261230_company_counters_e_numeros_por_empresa.ts');
+    const DESFAZER = new Error('desfaz o teste da migration');
+    await expect(
+      db.transaction(async (trx) => {
+        const existeRestricao = async (nome: string) =>
+          (await trx.raw('SELECT 1 FROM pg_constraint WHERE conname = ?', [nome])).rows.length > 0;
 
-    await db.migrate.down(MIGRATIONS);
-    expect(await existeTabela('company_counters')).toBe(false);
-    expect(await existeRestricao('clients_code_unique')).toBe(true);
-    expect(await existeRestricao('budgets_company_number_unique')).toBe(false);
+        await migration.down(trx);
+        expect(await trx.schema.hasTable('company_counters')).toBe(false);
+        expect(await existeRestricao('clients_code_unique')).toBe(true);
+        expect(await existeRestricao('budgets_company_number_unique')).toBe(false);
 
-    await db.migrate.latest(MIGRATIONS);
-    expect(await existeTabela('company_counters')).toBe(true);
-    expect(await existeRestricao('clients_code_unique')).toBe(false);
-    expect(await existeRestricao('clients_company_code_unique')).toBe(true);
-    expect(await existeRestricao('budgets_company_number_unique')).toBe(true);
-    expect(await existeRestricao('work_orders_company_number_unique')).toBe(true);
+        await migration.up(trx);
+        expect(await trx.schema.hasTable('company_counters')).toBe(true);
+        expect(await existeRestricao('clients_code_unique')).toBe(false);
+        expect(await existeRestricao('clients_company_code_unique')).toBe(true);
+        expect(await existeRestricao('budgets_company_number_unique')).toBe(true);
+        expect(await existeRestricao('work_orders_company_number_unique')).toBe(true);
+        throw DESFAZER;
+      }),
+    ).rejects.toBe(DESFAZER);
   });
 
   it('cada empresa conta do 1', async () => {
