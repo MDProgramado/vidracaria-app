@@ -207,7 +207,7 @@ export class ConfigService {
 
   // --- BUDGET EXAMPLES (EXEMPLOS DE SUCESSO) ---
   async getBudgetExamples() {
-    const examples = await db("budget_examples")
+    const examples = await scoped("budget_examples")
       .leftJoin("product_templates", "budget_examples.template_id", "product_templates.id")
       .leftJoin("glass_prices", "budget_examples.default_glass_id", "glass_prices.id")
       .whereNull("budget_examples.deleted_at")
@@ -224,7 +224,7 @@ export class ConfigService {
   }
 
   async getBudgetExampleById(id: string) {
-    const example = await db("budget_examples")
+    const example = await scoped("budget_examples")
       .leftJoin("product_templates", "budget_examples.template_id", "product_templates.id")
       .leftJoin("glass_prices", "budget_examples.default_glass_id", "glass_prices.id")
       .where("budget_examples.id", id)
@@ -243,7 +243,7 @@ export class ConfigService {
     // Also fetch items for the base template if template_id is set
     let templateItems: any[] = [];
     if (example.template_id) {
-      templateItems = await db("template_items")
+      templateItems = await scoped("template_items")
         .where({ template_id: example.template_id })
         .orderBy("sort_order", "asc");
     }
@@ -261,8 +261,15 @@ export class ConfigService {
     payment_condition?: string;
     estimated_price?: number;
   }) {
+    // Modelo e vidro vêm do corpo: têm de ser da empresa.
+    if (data.template_id && !(await scoped("product_templates").where({ id: data.template_id }).first())) {
+      throw new Error("Modelo não encontrado");
+    }
+    if (data.default_glass_id && !(await scoped("glass_prices").where({ id: data.default_glass_id }).first())) {
+      throw new Error("Vidro não encontrado");
+    }
     const [inserted] = await db("budget_examples")
-      .insert({
+      .insert(withCompany({
         name: data.name,
         description: data.description || null,
         template_id: data.template_id || null,
@@ -271,14 +278,14 @@ export class ConfigService {
         default_glass_id: data.default_glass_id || null,
         payment_condition: data.payment_condition || "50/50",
         estimated_price: data.estimated_price || 0
-      })
+      }))
       .returning("*");
 
     return inserted;
   }
 
   async deleteBudgetExample(id: string) {
-    const count = await db("budget_examples")
+    const count = await scoped("budget_examples")
       .where({ id })
       .update({ deleted_at: db.fn.now() });
 

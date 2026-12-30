@@ -12,7 +12,7 @@
  * - NUNCA lança erro: em caso de falha/timeout, retorna null (o fluxo segue com regex).
  * - Retorna apenas campos com "confidence" para o parser decidir o que aproveitar.
  */
-import db from "../config/database";
+import { scoped } from "./companyScope";
 
 const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
 const DEFAULT_MODEL = 'openai/gpt-4o-mini';
@@ -125,22 +125,23 @@ Regras importantes:
 - Use os tipos de produto e vidro do catálogo fornecido como referência.
 - Responda APENAS com JSON válido, sem texto extra. Preencha TODOS os campos do schema, usando null quando não souber.`;
 
-interface CatalogContext {
+export interface CatalogContext {
   templates: string[];
   glasses: string[];
 }
 
 /** Busca no banco o catálogo (templates e vidros) para dar contexto ao LLM. */
-async function buildCatalogContext(): Promise<CatalogContext> {
+/** Catálogo da empresa para o pedido à IA. Exportada só para o teste. */
+export async function buildCatalogContext(): Promise<CatalogContext> {
   const ctx: CatalogContext = { templates: [], glasses: [] };
   try {
-    const templates = await db('product_templates').select('id', 'name', 'category').where('is_active', true);
+    const templates = await scoped('product_templates').select('id', 'name', 'category').where('is_active', true);
     ctx.templates = templates.map((t: any) => `${t.name} (${t.category})`);
   } catch {
     /* falha silenciosa */
   }
   try {
-    const glasses = await db('glass_prices').select('name', 'category', 'thickness_mm');
+    const glasses = await scoped('glass_prices').select('name', 'category', 'thickness_mm');
     ctx.glasses = glasses.map((g: any) => `${g.name || g.category} ${g.thickness_mm || ''}mm`.trim());
   } catch {
     /* falha silenciosa */

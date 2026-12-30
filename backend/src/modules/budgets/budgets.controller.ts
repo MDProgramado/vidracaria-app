@@ -15,7 +15,7 @@ import { scoped } from '../../shared/companyScope';
  */
 function statusDoErro(error: any, padrao: number): number {
   const msg = typeof error?.message === 'string' ? error.message : '';
-  return /^(Cliente|Orçamento) não encontrado/.test(msg) ? 404 : padrao;
+  return /^(Cliente|Orçamento|Exemplo) não encontrado/.test(msg) ? 404 : padrao;
 }
 
 export class BudgetController {

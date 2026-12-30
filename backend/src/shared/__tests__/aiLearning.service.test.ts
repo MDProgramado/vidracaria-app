@@ -5,6 +5,7 @@ import {
   getErrorStats,
   errorToFactor,
 } from '../aiLearning.service';
+import { itNaEmpresa } from '../../__tests__/helpers/empresaDeTeste';
 
 jest.mock('../../config/database', () => {
   const dbMock = jest.fn();
@@ -58,7 +59,7 @@ describe('aiLearning.service', () => {
   });
 
   describe('recordInteraction', () => {
-    it('should insert the interaction and return its id', async () => {
+    itNaEmpresa('should insert the interaction and return its id', async () => {
       mockQueue.push([{ id: 'log-abc' }]);
 
       const result = await recordInteraction({
@@ -86,7 +87,7 @@ describe('aiLearning.service', () => {
       );
     });
 
-    it('should return null when the insert fails', async () => {
+    itNaEmpresa('should return null when the insert fails', async () => {
       // Faz o returning rejeitar (falha silenciosa do serviço).
       const failingChain = mockChain();
       failingChain.returning = () => Promise.reject(new Error('db down'));
@@ -98,7 +99,7 @@ describe('aiLearning.service', () => {
   });
 
   describe('recordFeedback', () => {
-    it('should compute error_delta and update the log', async () => {
+    itNaEmpresa('should compute error_delta and update the log', async () => {
       // 1º consulta: recupera o log com suggested_prices.
       mockQueue.push({
         id: 'log-abc',
@@ -130,7 +131,7 @@ describe('aiLearning.service', () => {
       );
     });
 
-    it('should not update when the log does not exist', async () => {
+    itNaEmpresa('should not update when the log does not exist', async () => {
       mockQueue.push(undefined);
 
       await recordFeedback(
@@ -145,7 +146,7 @@ describe('aiLearning.service', () => {
   });
 
   describe('getLearningContext', () => {
-    it('should aggregate examples and mean error by product', async () => {
+    itNaEmpresa('should aggregate examples and mean error by product', async () => {
       const now = Date.now();
       mockQueue.push([
         {
@@ -181,7 +182,7 @@ describe('aiLearning.service', () => {
       expect(context.porProduto[0].vezes).toBe(2);
     });
 
-    it('should return empty context when there are no rows', async () => {
+    itNaEmpresa('should return empty context when there are no rows', async () => {
       mockQueue.push([]);
 
       const context = await getLearningContext();
@@ -190,7 +191,7 @@ describe('aiLearning.service', () => {
   });
 
   describe('getErrorStats', () => {
-    it('should compute totals, acceptance rate and error by product', async () => {
+    itNaEmpresa('should compute totals, acceptance rate and error by product', async () => {
       // 1. total de interações
       mockQueue.push({ total: 4 });
       // 2. contagem por feedback_type
