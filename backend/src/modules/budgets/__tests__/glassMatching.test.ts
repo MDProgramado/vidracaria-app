@@ -6,6 +6,7 @@ import db from '../../../config/database';
 import { parseBudgetText } from '../parser';
 import { extractGlassFinish } from '../extractors/extractGlassInfo';
 import { itNaEmpresa } from '../../../__tests__/helpers/empresaDeTeste';
+import { TEMPLATE_COMPANY_ID } from '../../../shared/companies';
 
 const ids: string[] = [];
 
@@ -32,7 +33,7 @@ describe('parseBudgetText — escolha do vidro por cor', () => {
       ['Temperado Verde 7mm', 280],
     ] as const) {
       const [g] = await db('glass_prices')
-        .insert({ name, category: 'Temperado', thickness_mm: 7, cost_price: 100, sell_price: sell })
+        .insert({ company_id: TEMPLATE_COMPANY_ID, name, category: 'Temperado', thickness_mm: 7, cost_price: 100, sell_price: sell })
         .returning('id');
       ids.push(g.id ?? g);
     }

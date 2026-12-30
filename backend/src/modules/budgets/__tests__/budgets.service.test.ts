@@ -2,6 +2,7 @@ import db from '../../../config/database';
 import { budgetService } from '../budgets.service';
 import { ordersService } from '../../orders/orders.service';
 import { itNaEmpresa } from '../../../__tests__/helpers/empresaDeTeste';
+import { TEMPLATE_COMPANY_ID } from '../../../shared/companies';
 
 describe('Budgets Service', () => {
   let clientId: string;
@@ -18,10 +19,11 @@ describe('Budgets Service', () => {
     await db('budgets').del();
     await db('clients').del();
 
-    const [client] = await db('clients').insert({ name: 'Budget Service Client', phone, type: 'PF' }).returning('*');
+    const [client] = await db('clients').insert({ company_id: TEMPLATE_COMPANY_ID, name: 'Budget Service Client', phone, type: 'PF' }).returning('*');
     clientId = client.id;
 
     const [budget] = await db('budgets').insert({
+      company_id: TEMPLATE_COMPANY_ID,
       client_id: clientId,
       number: 101,
       status: 'EM_ELABORACAO',
@@ -32,6 +34,7 @@ describe('Budgets Service', () => {
     budgetId = budget.id;
 
     await db('budget_items').insert({
+      company_id: TEMPLATE_COMPANY_ID,
       budget_id: budgetId,
       item_type: 'VIDRO',
       description: 'Vidro Teste',
@@ -114,14 +117,15 @@ describe('Budgets Service', () => {
     itNaEmpresa('leva junto a OS, os pagamentos e a agenda (exclusão lógica)', async () => {
       await db('budgets').where('id', budgetId).update({ status: 'APROVADO_OS_GERADA' });
       const [order] = await db('work_orders')
-        .insert({ budget_id: budgetId, number: 9101, status: 'AGUARDANDO_COMPRA' })
+        .insert({ company_id: TEMPLATE_COMPANY_ID, budget_id: budgetId, number: 9101, status: 'AGUARDANDO_COMPRA' })
         .returning('*');
       await db('payments').insert([
-        { order_id: order.id, amount: 100, payment_type: 'ENTRADA', method: 'PIX' },
-        { budget_id: budgetId, amount: 50, payment_type: 'ENTRADA', method: 'DINHEIRO' },
+        { company_id: TEMPLATE_COMPANY_ID, order_id: order.id, amount: 100, payment_type: 'ENTRADA', method: 'PIX' },
+        { company_id: TEMPLATE_COMPANY_ID, budget_id: budgetId, amount: 50, payment_type: 'ENTRADA', method: 'DINHEIRO' },
       ]);
       const start = new Date(Date.now() + 86400000);
       await db('schedule_events').insert({
+        company_id: TEMPLATE_COMPANY_ID,
         order_id: order.id,
         event_type: 'INSTALL',
         start_time: start,

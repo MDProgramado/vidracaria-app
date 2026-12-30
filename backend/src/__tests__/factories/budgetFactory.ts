@@ -1,8 +1,10 @@
 import { faker } from '@faker-js/faker';
 import db from '../../config/database';
+import { TEMPLATE_COMPANY_ID } from '../../shared/companies';
 
 export const createClient = async () => {
   const [client] = await db('clients').insert({
+    company_id: TEMPLATE_COMPANY_ID,
     name: faker.person.fullName(),
     phone: faker.string.numeric(11),
     email: faker.internet.email(),
@@ -16,6 +18,7 @@ export const createClient = async () => {
 
 export const createTemplate = async () => {
   const [template] = await db('product_templates').insert({
+    company_id: TEMPLATE_COMPANY_ID,
     name: faker.commerce.productName(),
     category: 'JANELA',
     is_active: true
@@ -25,6 +28,7 @@ export const createTemplate = async () => {
 
 export const createGlass = async () => {
   const [glass] = await db('glass_prices').insert({
+    company_id: TEMPLATE_COMPANY_ID,
     name: `Vidro ${faker.color.human()}`,
     category: 'Temperado',
     thickness_mm: 8,
@@ -36,6 +40,7 @@ export const createGlass = async () => {
 
 export const createBudget = async (clientId: string, status: string = 'EM_ELABORACAO') => {
   const [budget] = await db('budgets').insert({
+    company_id: TEMPLATE_COMPANY_ID,
     client_id: clientId,
     status: status,
     number: faker.number.int({ min: 1000, max: 99999 }),

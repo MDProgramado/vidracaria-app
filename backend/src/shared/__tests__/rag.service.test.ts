@@ -2,6 +2,7 @@ import db from '../../config/database';
 import { itNaEmpresa } from '../../__tests__/helpers/empresaDeTeste';
 import { retrieveRelevantDocs, formatRagContext, sanitizeSearchText, RagDocument } from '../rag.service';
 import { suggestPrices } from '../ai.service';
+import { TEMPLATE_COMPANY_ID } from '../companies';
 
 describe('RAG Service', () => {
   let clientId: string;
@@ -30,6 +31,7 @@ describe('RAG Service', () => {
 
     // Cliente
     const [client] = await db('clients').insert({
+      company_id: TEMPLATE_COMPANY_ID,
       name: `Maria Teste ${unique}`,
       phone: `119${unique}`.slice(0, 11),
       type: 'PF',
@@ -38,6 +40,7 @@ describe('RAG Service', () => {
 
     // Vidro temperado
     const [glass] = await db('glass_prices').insert({
+      company_id: TEMPLATE_COMPANY_ID,
       name: 'Vidro Temperado Incolor',
       category: 'Temperado',
       thickness_mm: 8,
@@ -47,6 +50,7 @@ describe('RAG Service', () => {
     glassId = glass.id;
 
     const [accessory] = await db('accessories').insert({
+      company_id: TEMPLATE_COMPANY_ID,
       name: 'Kit Box 4 Folhas',
       category: 'KIT',
       unit: 'un',
@@ -57,6 +61,7 @@ describe('RAG Service', () => {
 
     // Template Box de Correr 4 Folhas
     const [template] = await db('product_templates').insert({
+      company_id: TEMPLATE_COMPANY_ID,
       name: `Box de Correr 4 Folhas ${unique}`,
       category: 'BOX',
       default_glass_id: glassId,
@@ -66,12 +71,13 @@ describe('RAG Service', () => {
     templateId = template.id;
 
     await db('template_items').insert([
-      { template_id: templateId, item_type: 'ACESSORIO', product_id: accessoryId, quantity_type: 'FIXO', quantity_value: 1, is_required: true, sort_order: 0 },
-      { template_id: templateId, item_type: 'MAO_DE_OBRA', product_id: null, quantity_type: 'METRO_QUADRADO', quantity_value: 1, is_required: true, sort_order: 1 },
+      { company_id: TEMPLATE_COMPANY_ID, template_id: templateId, item_type: 'ACESSORIO', product_id: accessoryId, quantity_type: 'FIXO', quantity_value: 1, is_required: true, sort_order: 0 },
+      { company_id: TEMPLATE_COMPANY_ID, template_id: templateId, item_type: 'MAO_DE_OBRA', product_id: null, quantity_type: 'METRO_QUADRADO', quantity_value: 1, is_required: true, sort_order: 1 },
     ]);
 
     // Orçamento 1 (Box Correr)
     const [budget] = await db('budgets').insert({
+      company_id: TEMPLATE_COMPANY_ID,
       client_id: clientId,
       number: budgetNumber,
       status: 'EM_ELABORACAO',
@@ -84,6 +90,7 @@ describe('RAG Service', () => {
 
     await db('budget_items').insert([
       {
+        company_id: TEMPLATE_COMPANY_ID,
         budget_id: budgetId,
         item_type: 'VIDRO',
         description: 'Box Correr 4F 200x200 temp 8mm',
@@ -96,6 +103,7 @@ describe('RAG Service', () => {
         search_text: 'VIDRO box correr 4f 200x200 temp 8mm',
       },
       {
+        company_id: TEMPLATE_COMPANY_ID,
         budget_id: budgetId,
         item_type: 'ACESSORIO',
         description: 'Kit Box 4 Folhas',
@@ -108,6 +116,7 @@ describe('RAG Service', () => {
         search_text: 'ACESSORIO kit box 4 folhas',
       },
       {
+        company_id: TEMPLATE_COMPANY_ID,
         budget_id: budgetId,
         item_type: 'MAO_DE_OBRA',
         description: 'Instalação Box 4 Folhas',
@@ -123,6 +132,7 @@ describe('RAG Service', () => {
 
     // Log de aprendizado da IA (feedback ajustado)
     const [log] = await db('ai_learning_logs').insert({
+      company_id: TEMPLATE_COMPANY_ID,
       budget_id: budgetId,
       interaction_text: 'Box temperado 8mm 200x200',
       ai_suggestion: JSON.stringify({ price: 400 }),

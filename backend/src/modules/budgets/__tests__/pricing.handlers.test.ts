@@ -8,12 +8,13 @@ import { AccessoryItemHandler } from '../handlers/AccessoryItemHandler';
 import { LaborItemHandler } from '../handlers/LaborItemHandler';
 import { HandlerContext } from '../handlers/types';
 import { itNaEmpresa } from '../../../__tests__/helpers/empresaDeTeste';
+import { TEMPLATE_COMPANY_ID } from '../../../shared/companies';
 
 const tag = `T${Date.now()}`;
 const created: { table: string; id: string }[] = [];
 
 async function insert(table: string, row: Record<string, unknown>) {
-  const [r] = await db(table).insert(row).returning('*');
+  const [r] = await db(table).insert({ company_id: TEMPLATE_COMPANY_ID, ...row }).returning('*');
   created.push({ table, id: r.id });
   return r;
 }

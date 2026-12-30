@@ -29,6 +29,7 @@ async function emTransacaoDesfeita(fn: (trx: Knex.Transaction) => Promise<void>)
 const FK = '23503';
 const CHECK = '23514';
 const REPETIDO = '23505';
+const NULO = '23502';
 
 /** Roda `fn` num savepoint e devolve o código do erro do Postgres, ou null se gravou. */
 async function recusa(trx: Knex.Transaction, fn: (t: Knex.Transaction) => Promise<unknown>): Promise<string | null> {
@@ -105,12 +106,11 @@ describe('empresas (etapa 1)', () => {
     }
   });
 
-  it('dado gravado sem company_id fica com a empresa modelo', async () => {
+  // Até a etapa 2d3, o DEFAULT punha na empresa modelo. Agora quem grava diz a empresa.
+  it('dado gravado sem company_id é recusado', async () => {
     await emTransacaoDesfeita(async (trx) => {
-      const [cliente] = await trx('clients')
-        .insert({ name: 'Cliente sem empresa', phone: '71999991111' })
-        .returning('company_id');
-      expect(cliente.company_id).toBe(TEMPLATE_COMPANY_ID);
+      const recusou = await recusa(trx, (t) => t('clients').insert({ name: 'Cliente sem empresa', phone: '71999991111' }));
+      expect(recusou).toBe(NULO);
     });
   });
 

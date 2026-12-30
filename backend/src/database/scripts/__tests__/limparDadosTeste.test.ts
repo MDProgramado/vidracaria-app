@@ -72,9 +72,10 @@ describe('limpar-dados-teste.sql', () => {
   it('apaga os dados de teste e mantém preços, modelos e parâmetros', async () => {
     await emTransacaoDesfeita(async (trx) => {
       // Cria os próprios dados: outros testes podem ter esvaziado essas tabelas antes deste.
-      await trx('clients').insert({ name: 'Cliente de teste da limpeza', phone: '71999990000' });
-      await trx('users').insert({ name: 'Usuário da limpeza', email: 'limpeza@teste.local', password_hash: 'x' });
+      await trx('clients').insert({ company_id: TEMPLATE_COMPANY_ID, name: 'Cliente de teste da limpeza', phone: '71999990000' });
+      await trx('users').insert({ company_id: TEMPLATE_COMPANY_ID, name: 'Usuário da limpeza', email: 'limpeza@teste.local', password_hash: 'x' });
       await trx('glass_prices').insert({
+        company_id: TEMPLATE_COMPANY_ID,
         name: 'Vidro da limpeza', category: 'teste', thickness_mm: 8, cost_price: 1, sell_price: 2,
       });
       const antes = await contagens(trx);

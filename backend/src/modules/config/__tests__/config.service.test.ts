@@ -1,6 +1,7 @@
 import db from '../../../config/database';
 import { configService } from '../config.service';
 import { itNaEmpresa } from '../../../__tests__/helpers/empresaDeTeste';
+import { TEMPLATE_COMPANY_ID } from '../../../shared/companies';
 
 describe('Config Service', () => {
   beforeEach(async () => {
@@ -171,10 +172,11 @@ describe('Config Service', () => {
 
       // Insert dummy client & budget with item locking original price
       const phone = `119${Math.floor(Math.random() * 100000000).toString().padStart(8, '0')}`;
-      const [client] = await db('clients').insert({ name: 'Cli Price Lock', phone, type: 'PF' }).returning('*');
-      const [budget] = await db('budgets').insert({ client_id: client.id, number: 999, status: 'EM_ELABORACAO', total: 200, subtotal: 200 }).returning('*');
+      const [client] = await db('clients').insert({ company_id: TEMPLATE_COMPANY_ID, name: 'Cli Price Lock', phone, type: 'PF' }).returning('*');
+      const [budget] = await db('budgets').insert({ company_id: TEMPLATE_COMPANY_ID, client_id: client.id, number: 999, status: 'EM_ELABORACAO', total: 200, subtotal: 200 }).returning('*');
       
       const [budgetItem] = await db('budget_items').insert({
+        company_id: TEMPLATE_COMPANY_ID,
         budget_id: budget.id,
         product_id: glass.id,
         item_type: 'VIDRO',

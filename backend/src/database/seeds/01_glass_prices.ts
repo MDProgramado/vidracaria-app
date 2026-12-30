@@ -1,5 +1,6 @@
 import type { Knex } from "knex";
 import { VIDROS } from "../data/tabelaPrecosSalvador";
+import { naEmpresaModelo } from "../data/empresaModelo";
 
 /**
  * Seed: vidros com preços de Salvador/BA (ver src/database/data/tabelaPrecosSalvador.ts).
@@ -8,7 +9,7 @@ import { VIDROS } from "../data/tabelaPrecosSalvador";
 export async function seed(knex: Knex): Promise<void> {
   await knex("glass_prices").del();
 
-  await knex("glass_prices").insert(
+  await knex("glass_prices").insert(naEmpresaModelo(
     VIDROS.map(({ name, category, thickness_mm, cost_price, sell_price }) => ({
       name,
       category,
@@ -16,5 +17,5 @@ export async function seed(knex: Knex): Promise<void> {
       cost_price,
       sell_price,
     }))
-  );
+  ));
 }

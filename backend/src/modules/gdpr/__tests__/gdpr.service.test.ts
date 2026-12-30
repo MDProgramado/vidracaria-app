@@ -1,6 +1,7 @@
 import { gdprService } from '../gdpr.service';
 import db from '../../../config/database';
 import { itNaEmpresa } from '../../../__tests__/helpers/empresaDeTeste';
+import { TEMPLATE_COMPANY_ID } from '../../../shared/companies';
 
 describe('GdprService Comprehensive Unit Tests', () => {
   let clientId: string;
@@ -11,6 +12,7 @@ describe('GdprService Comprehensive Unit Tests', () => {
     // Create test admin user
     const uniqueEmail = `admin_gdpr_${Date.now()}@example.com`;
     const [user] = await db('users').insert({
+      company_id: TEMPLATE_COMPANY_ID,
       name: 'Admin GDPR Test',
       email: uniqueEmail,
       password_hash: 'hashedpassword',
@@ -20,6 +22,7 @@ describe('GdprService Comprehensive Unit Tests', () => {
 
     // Create test client
     const [client] = await db('clients').insert({
+      company_id: TEMPLATE_COMPANY_ID,
       name: 'Cliente Para Deletar LGPD',
       phone: `1198${Math.floor(100000 + Math.random() * 900000)}`,
       type: 'PF',
@@ -76,6 +79,7 @@ describe('GdprService Comprehensive Unit Tests', () => {
 
     // Create budget, order, measurement, photos & signatures for client to exercise ALL deletion branches
     const [budget] = await db('budgets').insert({
+      company_id: TEMPLATE_COMPANY_ID,
       client_id: clientId,
       number: Math.floor(Math.random() * 90000) + 10000,
       subtotal: 500,
@@ -84,28 +88,33 @@ describe('GdprService Comprehensive Unit Tests', () => {
     }).returning('*');
 
     const [order] = await db('work_orders').insert({
+      company_id: TEMPLATE_COMPANY_ID,
       budget_id: budget.id,
       number: Math.floor(Math.random() * 90000) + 10000,
       status: 'EM_INSTALACAO'
     }).returning('*');
 
     const [measurement] = await db('measurements').insert({
+      company_id: TEMPLATE_COMPANY_ID,
       budget_id: budget.id
     }).returning('*');
 
     await db('install_photos').insert({
+      company_id: TEMPLATE_COMPANY_ID,
       order_id: order.id,
       photo_url: 'https://example.com/photo.jpg',
       photo_type: 'ANTES'
     }).catch(() => {});
 
     await db('install_signatures').insert({
+      company_id: TEMPLATE_COMPANY_ID,
       order_id: order.id,
       signature_image: 'base64data',
       signed_by_name: 'Cliente Nome'
     }).catch(() => {});
 
     await db('measurement_photos').insert({
+      company_id: TEMPLATE_COMPANY_ID,
       measurement_id: measurement.id,
       photo_url: 'https://example.com/mphoto.jpg'
     }).catch(() => {});
@@ -134,6 +143,7 @@ describe('GdprService Comprehensive Unit Tests', () => {
 
   itNaEmpresa('rejects a deletion request with justification', async () => {
     const [c] = await db('clients').insert({
+      company_id: TEMPLATE_COMPANY_ID,
       name: 'Client Reject Test',
       phone: `1197${Math.floor(100000 + Math.random() * 900000)}`,
       type: 'PF'

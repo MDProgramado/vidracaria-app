@@ -1,5 +1,6 @@
 import type { Knex } from "knex";
 import { ACESSORIOS } from "../data/tabelaPrecosSalvador";
+import { naEmpresaModelo } from "../data/empresaModelo";
 
 /**
  * Seed: acessórios com preços de Salvador/BA (ver src/database/data/tabelaPrecosSalvador.ts).
@@ -8,7 +9,7 @@ import { ACESSORIOS } from "../data/tabelaPrecosSalvador";
 export async function seed(knex: Knex): Promise<void> {
   await knex("accessories").del();
 
-  await knex("accessories").insert(
+  await knex("accessories").insert(naEmpresaModelo(
     ACESSORIOS.map(({ name, category, unit, cost_price, sell_price }) => ({
       name,
       category,
@@ -16,5 +17,5 @@ export async function seed(knex: Knex): Promise<void> {
       cost_price,
       sell_price,
     }))
-  );
+  ));
 }
