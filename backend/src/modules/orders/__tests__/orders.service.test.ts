@@ -26,7 +26,7 @@ function makeCallableChain(resolveValue: any, extraMethods: any = {}) {
     del: jest.fn().mockResolvedValue(1),
     returning: jest.fn().mockResolvedValue([{ id: 'res-1' }]),
     first: jest.fn().mockResolvedValue(resolveValue),
-    raw: jest.fn().mockResolvedValue({ rows: [{ nextval: '1001' }] }),
+    raw: jest.fn().mockResolvedValue({ rows: [{ value: '1001' }] }),
     then: p.then.bind(p),
     catch: p.catch.bind(p),
     ...extraMethods,
@@ -85,7 +85,7 @@ describe('OrdersService Unit Tests', () => {
     itNaEmpresa('throws when sequence returns NaN', async () => {
       const trxChain = makeCallableChain(null, {
         first: jest.fn().mockResolvedValue({ id: UUID1, status: 'APROVADO_OS_GERADA' }),
-        raw: jest.fn().mockResolvedValue({ rows: [{ nextval: 'INVALID_NUMBER' }] })
+        raw: jest.fn().mockResolvedValue({ rows: [{ value: 'INVALID_NUMBER' }] })
       });
       (db as any).transaction = jest.fn().mockImplementation(async (cb) => cb(trxChain));
 
@@ -96,7 +96,7 @@ describe('OrdersService Unit Tests', () => {
       const orderObj = { id: UUID2, number: 1001, status: 'AGUARDANDO_COMPRA' };
       const trxChain = makeCallableChain(null, {
         first: jest.fn().mockResolvedValue({ id: UUID1, status: 'ENVIADO_AGUARDANDO_APROVACAO' }),
-        raw: jest.fn().mockResolvedValue({ rows: [{ nextval: '1001' }] }),
+        raw: jest.fn().mockResolvedValue({ rows: [{ value: '1001' }] }),
         insert: jest.fn().mockReturnThis(),
         returning: jest.fn().mockResolvedValue([orderObj]),
         update: jest.fn().mockResolvedValue(1)

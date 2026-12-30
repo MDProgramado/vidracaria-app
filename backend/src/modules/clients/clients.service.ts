@@ -3,6 +3,7 @@ import { CreateClientDTO, UpdateClientDTO, CreateWorksiteDTO, CreateContactDTO }
 import { encrypt, decrypt } from "../../shared/encryption";
 import { storage } from "../../shared/storage";
 import { scoped, withCompany } from "../../shared/companyScope";
+import { proximoNumero } from "../../shared/contadores";
 
 function formatClientOutput(client: any): any {
   if (!client) return client;
@@ -118,27 +119,21 @@ export class ClientsService {
       clientData.cpf_cnpj = encrypt(clientData.cpf_cnpj);
     }
 
-    // Auto-generate sequential client code
-    const hasCodeCol = await db.schema.hasColumn("clients", "code");
-    let insertData: any = { ...clientData };
+    // O código do cliente, o cliente e o consentimento são gravados juntos:
+    // se algo falhar, o código volta (seção 7.4 do desenho).
+    const client = await db.transaction(async (trx) => {
+      const code = await proximoNumero("client_code", trx);
+      const [novo] = await trx("clients").insert(withCompany({ ...clientData, code })).returning("*");
 
-    if (hasCodeCol) {
-      // O código continua único no sistema todo até os contadores por empresa
-      // (etapa 2d, seção 7.4 do desenho). Por isso o MAX é global, de propósito.
-      const maxRow = await db('clients').max('code as max_code').first();
-      const code = (Number(maxRow?.max_code) || 0) + 1;
-      insertData.code = code;
-    }
-
-    const [client] = await db("clients").insert(withCompany(insertData)).returning("*");
-    
-    if (privacy_accepted) {
-      await db("consents").insert(withCompany({
-        client_id: client.id,
-        type: 'PRIVACY_POLICY',
-        ip_address: ipAddress
-      }));
-    }
+      if (privacy_accepted) {
+        await trx("consents").insert(withCompany({
+          client_id: novo.id,
+          type: 'PRIVACY_POLICY',
+          ip_address: ipAddress
+        }));
+      }
+      return novo;
+    });
 
     return formatClientOutput(client);
   }

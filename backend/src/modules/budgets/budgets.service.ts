@@ -12,6 +12,7 @@ import { suggestPrices, ExtractedParams } from "../../shared/ai.service";
 import { recordFeedback } from "../../shared/aiLearning.service";
 import { sanitizeSearchText } from "../../shared/rag.service";
 import { scoped, withCompany } from "../../shared/companyScope";
+import { proximoNumero } from "../../shared/contadores";
 
 export class BudgetService {
   private handlers: Record<string, ItemHandler> = {
@@ -194,12 +195,8 @@ private getProfile(parameters: Record<string, any>): string {
   }) {
     let savedBudget = null;
     await db.transaction(async (trx) => {
-      const seqRes = await trx.raw("SELECT nextval('budget_number_seq') AS nextval");
-      const rawVal = seqRes.rows[0]?.nextval || seqRes.rows[0]?.[Object.keys(seqRes.rows[0])[0]];
-      const budgetNumber = parseInt(rawVal);
-      if (isNaN(budgetNumber)) {
-        throw new Error("Não foi possível obter o número do orçamento da sequence 'budget_number_seq'");
-      }
+      // Cada empresa conta do 1 (seção 7.4 do desenho).
+      const budgetNumber = await proximoNumero('budget', trx);
 
       const client = await scoped('clients', trx).where('id', data.client_id).first();
 
