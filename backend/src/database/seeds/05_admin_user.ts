@@ -1,5 +1,6 @@
 import type { Knex } from "knex";
 import bcrypt from "bcrypt";
+import { naEmpresaModelo } from "../data/empresaModelo";
 
 /**
  * Seed: Usuário administrador padrão
@@ -19,10 +20,10 @@ export async function seed(knex: Knex): Promise<void> {
   const BCRYPT_ROUNDS = 12;
   const passwordHash = await bcrypt.hash("admin123", BCRYPT_ROUNDS);
 
-  await knex("users").insert({
+  await knex("users").insert(naEmpresaModelo({
     name: "Administrador",
     email: "admin@vidracaria.com",
     password_hash: passwordHash,
     role: "ADMIN",
-  });
+  }));
 }

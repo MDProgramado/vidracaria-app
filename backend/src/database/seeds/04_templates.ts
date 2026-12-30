@@ -1,4 +1,5 @@
 import type { Knex } from "knex";
+import { naEmpresaModelo } from "../data/empresaModelo";
 
 /**
  * Seed: 14 templates de produto com seus itens
@@ -54,13 +55,13 @@ export async function seed(knex: Knex): Promise<void> {
     const defaultGlass = await glassId(defaultGlassName);
 
     const [template] = await knex("product_templates")
-      .insert({
+      .insert(naEmpresaModelo({
         name,
         category,
         default_glass_id: defaultGlass,
         glass_editable: glassEditable,
         is_active: true,
-      })
+      }))
       .returning("id");
 
     const templateId = template.id;
@@ -76,7 +77,7 @@ export async function seed(knex: Knex): Promise<void> {
         productId = await laborId(item.product_name);
       }
 
-      await knex("template_items").insert({
+      await knex("template_items").insert(naEmpresaModelo({
         template_id: templateId,
         item_type: item.item_type,
         product_id: productId,
@@ -84,7 +85,7 @@ export async function seed(knex: Knex): Promise<void> {
         quantity_value: item.quantity_value,
         is_required: item.is_required,
         sort_order: item.sort_order,
-      });
+      }));
     }
   }
 

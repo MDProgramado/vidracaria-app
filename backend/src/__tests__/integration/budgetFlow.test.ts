@@ -2,6 +2,7 @@ import request from 'supertest';
 import app from '../../app';
 import db from '../../config/database';
 import { createClient, createTemplate, createGlass, createBudget } from '../factories/budgetFactory';
+import { TEMPLATE_COMPANY_ID } from '../../shared/companies';
 
 describe('Budget Integration Flow - Regression Tests', () => {
   let token: string;
@@ -109,6 +110,7 @@ describe('Budget Integration Flow - Regression Tests', () => {
   it('3.5 Should mark item with ai_suggested when database price is missing', async () => {
     // Vidro cadastrado sem preço de venda -> simula tabela de preços incompleta.
     const [noPriceGlass] = await db('glass_prices').insert({
+      company_id: TEMPLATE_COMPANY_ID,
       name: 'Vidro Temperado Sem Preço',
       category: 'Temperado',
       // 5 mm não existe nos seeds: o parser só encontra este vidro sem preço.
@@ -170,6 +172,7 @@ describe('Budget Integration Flow - Regression Tests', () => {
   it('6. Should NOT fabricate a price when AI is unavailable', async () => {
     // Vidro sem preço cadastrado e IA indisponível (sem chave) -> ANTI-001.
     const [noPriceGlass] = await db('glass_prices').insert({
+      company_id: TEMPLATE_COMPANY_ID,
       name: 'Vidro Temperado Sem IA',
       category: 'Temperado',
       // 5 mm não existe nos seeds: o parser só encontra este vidro sem preço.
@@ -213,6 +216,7 @@ describe('Budget Integration Flow - Regression Tests', () => {
     // Cria item com ai_suggested=true (preço advindo da IA).
     const budget = await createBudget(testClient.id, 'EM_ELABORACAO');
     const [aiItem] = await db('budget_items').insert({
+      company_id: TEMPLATE_COMPANY_ID,
       budget_id: budget.id,
       item_type: 'ACESSORIO',
       description: 'Puxador Cromado',

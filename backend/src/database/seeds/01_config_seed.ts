@@ -1,4 +1,5 @@
 import type { Knex } from "knex";
+import { naEmpresaModelo } from "../data/empresaModelo";
 
 export async function seed(knex: Knex): Promise<void> {
   // Clear existing entries in reverse order
@@ -20,7 +21,7 @@ export async function seed(knex: Knex): Promise<void> {
     { id: "g06", name: "Espelho Cristal 4mm", category: "Espelho", thickness_mm: 4, cost_price: 90.00, sell_price: 160.00 },
   ].map(g => ({ ...g, id: knex.raw(`gen_random_uuid()`) }));
 
-  const insertedGlasses = await knex("glass_prices").insert(glasses).returning(["id", "name"]);
+  const insertedGlasses = await knex("glass_prices").insert(naEmpresaModelo(glasses)).returning(["id", "name"]);
   const getId = (name: string) => insertedGlasses.find(g => g.name === name)?.id;
 
   // ============================================
@@ -76,7 +77,7 @@ export async function seed(knex: Knex): Promise<void> {
     { name: "Suporte Mesa (4un)", category: "Suporte", unit: "un", cost_price: 40.0, sell_price: 80.0 },
   ];
 
-  const insertedAces = await knex("accessories").insert(accessoriesData).returning(["id", "name"]);
+  const insertedAces = await knex("accessories").insert(naEmpresaModelo(accessoriesData)).returning(["id", "name"]);
   const getAcesId = (name: string) => insertedAces.find(a => a.name === name)?.id;
 
   // ============================================
@@ -96,7 +97,7 @@ export async function seed(knex: Knex): Promise<void> {
     { name: "Instalação Cobert.", charge_type: "POR_M2", base_price: 180.0 },
   ];
 
-  const insertedLabor = await knex("labor_prices").insert(laborData).returning(["id", "name"]);
+  const insertedLabor = await knex("labor_prices").insert(naEmpresaModelo(laborData)).returning(["id", "name"]);
   const getLaborId = (name: string) => insertedLabor.find(l => l.name === name)?.id;
 
   // ============================================
@@ -129,18 +130,18 @@ export async function seed(knex: Knex): Promise<void> {
     };
   });
 
-  const insertedTemplates = await knex("product_templates").insert(templatesToInsert).returning(["id", "name"]);
+  const insertedTemplates = await knex("product_templates").insert(naEmpresaModelo(templatesToInsert)).returning(["id", "name"]);
   const getTplId = (name: string) => insertedTemplates.find(t => t.name === name)?.id;
 
   // Insert items for TP-001
-  await knex("template_items").insert([
+  await knex("template_items").insert(naEmpresaModelo([
     { template_id: getTplId("Box de Correr 2 Folhas"), item_type: "ACESSORIO", product_id: getAcesId("Kit Box 2 Folhas"), quantity_type: "FIXO", quantity_value: 1 },
     { template_id: getTplId("Box de Correr 2 Folhas"), item_type: "ACESSORIO", product_id: getAcesId("Puxador Cromado"), quantity_type: "POR_FOLHA", quantity_value: 1 },
     { template_id: getTplId("Box de Correr 2 Folhas"), item_type: "MAO_DE_OBRA", product_id: getLaborId("Instalação de Box"), quantity_type: "METRO_QUADRADO", quantity_value: 1 }
-  ]);
+  ]));
 
   // Insert items for TP-002
-  await knex("template_items").insert([
+  await knex("template_items").insert(naEmpresaModelo([
     { template_id: getTplId("Box de Correr 4 Folhas"), item_type: "ACESSORIO", product_id: getAcesId("Kit Box 4 Folhas"), quantity_type: "FIXO", quantity_value: 1 },
     { template_id: getTplId("Box de Correr 4 Folhas"), item_type: "ACESSORIO", product_id: getAcesId("Puxador Cromado"), quantity_type: "POR_FOLHA", quantity_value: 1 },
     { template_id: getTplId("Box de Correr 4 Folhas"), item_type: "ACESSORIO", product_id: getAcesId("Perfil Inferior"), quantity_type: "FIXO", quantity_value: 1 },
@@ -150,7 +151,7 @@ export async function seed(knex: Knex): Promise<void> {
     { template_id: getTplId("Box de Correr 4 Folhas"), item_type: "ACESSORIO", product_id: getAcesId("Silicone Transp."), quantity_type: "FIXO", quantity_value: 1, is_required: false },
     { template_id: getTplId("Box de Correr 4 Folhas"), item_type: "ACESSORIO", product_id: getAcesId("Parafuso Fixação"), quantity_type: "FIXO", quantity_value: 16, is_required: false },
     { template_id: getTplId("Box de Correr 4 Folhas"), item_type: "MAO_DE_OBRA", product_id: getLaborId("Instalação de Box"), quantity_type: "METRO_QUADRADO", quantity_value: 1, is_required: false }
-  ]);
+  ]));
 
   // I will skip detailing every single item for the rest of 14 templates to keep the seed within reasonable limits,
   // but I've added enough items for TP-001 and TP-002 to demonstrate the formulas. 
@@ -160,8 +161,8 @@ export async function seed(knex: Knex): Promise<void> {
     const tId = getTplId(tplName);
     const kId = getAcesId(kitName);
     const mId = getLaborId(moName);
-    if(tId && kId) await knex("template_items").insert({ template_id: tId, item_type: "ACESSORIO", product_id: kId, quantity_type: "FIXO", quantity_value: 1 });
-    if(tId && mId) await knex("template_items").insert({ template_id: tId, item_type: "MAO_DE_OBRA", product_id: mId, quantity_type: qtdTypeMO, quantity_value: 1 });
+    if(tId && kId) await knex("template_items").insert(naEmpresaModelo({ template_id: tId, item_type: "ACESSORIO", product_id: kId, quantity_type: "FIXO", quantity_value: 1 }));
+    if(tId && mId) await knex("template_items").insert(naEmpresaModelo({ template_id: tId, item_type: "MAO_DE_OBRA", product_id: mId, quantity_type: qtdTypeMO, quantity_value: 1 }));
   }
 
   await simpleInsert("Box de Canto 2 Folhas", "Kit Box Canto", "Instalação Box Canto", "FIXO");

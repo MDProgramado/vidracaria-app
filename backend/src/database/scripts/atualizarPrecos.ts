@@ -13,12 +13,16 @@
  * - Itens com origem 'mantido' (que a planilha não cobre) são IGNORADOS: o
  *   script não sobrescreve preços que você já ajustou no sistema.
  * - Nada é apagado. Orçamentos já emitidos não mudam (REG-003).
+ * - Mexe só na empresa modelo: é a tabela inicial das vidraçarias novas
+ *   (seção 7.1 do desenho). As outras empresas cuidam dos próprios preços.
  */
+import type { Knex } from 'knex';
 import db from '../../config/database';
 import { cache } from '../../shared/cache';
+import { TEMPLATE_COMPANY_ID } from '../../shared/companies';
 import { VIDROS, ACESSORIOS, MAO_DE_OBRA, REFERENCIA } from '../data/tabelaPrecosSalvador';
 
-type Linha = { tabela: string; item: string; acao: 'criar' | 'atualizar' | 'igual'; antes: string; depois: string };
+export type Linha = { tabela: string; item: string; acao: 'criar' | 'atualizar' | 'igual'; antes: string; depois: string };
 
 const aplicar = process.argv.includes('--aplicar');
 
@@ -32,72 +36,79 @@ function fmt(v: unknown): string {
 
 async function findByName(trx: any, table: string, name: string) {
   const hasSoftDelete = await trx.schema.hasColumn(table, 'deleted_at');
-  const q = trx(table).whereRaw('LOWER(name) = LOWER(?)', [name]);
+  const q = trx(table).where('company_id', TEMPLATE_COMPANY_ID).whereRaw('LOWER(name) = LOWER(?)', [name]);
   if (hasSoftDelete) q.whereNull('deleted_at');
   return q.first();
 }
 
-async function run(): Promise<void> {
+/** Aplica a tabela dentro da transação dada e devolve o que mudou. */
+export async function aplicarTabela(trx: Knex.Transaction): Promise<Linha[]> {
   const linhas: Linha[] = [];
+  for (const v of VIDROS.filter((x) => x.origem !== 'mantido')) {
+    const row = await findByName(trx, 'glass_prices', v.name);
+    const depois = `${fmt(v.cost_price)} / ${fmt(v.sell_price)}`;
+    if (!row) {
+      linhas.push({ tabela: 'vidro', item: v.name, acao: 'criar', antes: '-', depois });
+      await trx('glass_prices').insert({
+        company_id: TEMPLATE_COMPANY_ID, name: v.name, category: v.category, thickness_mm: v.thickness_mm,
+        cost_price: v.cost_price, sell_price: v.sell_price,
+      });
+      continue;
+    }
+    const antes = `${fmt(row.cost_price)} / ${fmt(row.sell_price)}`;
+    const igual = antes === depois;
+    linhas.push({ tabela: 'vidro', item: v.name, acao: igual ? 'igual' : 'atualizar', antes, depois });
+    if (!igual) {
+      await trx('glass_prices').where('id', row.id)
+        .update({ cost_price: v.cost_price, sell_price: v.sell_price, updated_at: trx.fn.now() });
+    }
+  }
+
+  for (const a of ACESSORIOS.filter((x) => x.origem !== 'mantido')) {
+    const row = await findByName(trx, 'accessories', a.name);
+    const depois = `${fmt(a.cost_price)} / ${fmt(a.sell_price)}`;
+    if (!row) {
+      linhas.push({ tabela: 'acessório', item: a.name, acao: 'criar', antes: '-', depois });
+      await trx('accessories').insert({
+        company_id: TEMPLATE_COMPANY_ID, name: a.name, category: a.category, unit: a.unit,
+        cost_price: a.cost_price, sell_price: a.sell_price,
+      });
+      continue;
+    }
+    const antes = `${fmt(row.cost_price)} / ${fmt(row.sell_price)}`;
+    const igual = antes === depois;
+    linhas.push({ tabela: 'acessório', item: a.name, acao: igual ? 'igual' : 'atualizar', antes, depois });
+    if (!igual) {
+      await trx('accessories').where('id', row.id)
+        .update({ cost_price: a.cost_price, sell_price: a.sell_price, updated_at: trx.fn.now() });
+    }
+  }
+
+  for (const m of MAO_DE_OBRA.filter((x) => x.origem !== 'mantido')) {
+    const row = await findByName(trx, 'labor_prices', m.name);
+    const depois = `${fmt(m.base_price)} ${m.charge_type}`;
+    if (!row) {
+      linhas.push({ tabela: 'mão de obra', item: m.name, acao: 'criar', antes: '-', depois });
+      await trx('labor_prices').insert({ company_id: TEMPLATE_COMPANY_ID, name: m.name, charge_type: m.charge_type, base_price: m.base_price });
+      continue;
+    }
+    const antes = `${fmt(row.base_price)} ${row.charge_type}`;
+    const igual = antes === depois;
+    linhas.push({ tabela: 'mão de obra', item: m.name, acao: igual ? 'igual' : 'atualizar', antes, depois });
+    if (!igual) {
+      await trx('labor_prices').where('id', row.id)
+        .update({ base_price: m.base_price, charge_type: m.charge_type, updated_at: trx.fn.now() });
+    }
+  }
+
+  return linhas;
+}
+
+async function run(): Promise<void> {
+  let linhas: Linha[] = [];
 
   await db.transaction(async (trx) => {
-    for (const v of VIDROS.filter((x) => x.origem !== 'mantido')) {
-      const row = await findByName(trx, 'glass_prices', v.name);
-      const depois = `${fmt(v.cost_price)} / ${fmt(v.sell_price)}`;
-      if (!row) {
-        linhas.push({ tabela: 'vidro', item: v.name, acao: 'criar', antes: '-', depois });
-        await trx('glass_prices').insert({
-          name: v.name, category: v.category, thickness_mm: v.thickness_mm,
-          cost_price: v.cost_price, sell_price: v.sell_price,
-        });
-        continue;
-      }
-      const antes = `${fmt(row.cost_price)} / ${fmt(row.sell_price)}`;
-      const igual = antes === depois;
-      linhas.push({ tabela: 'vidro', item: v.name, acao: igual ? 'igual' : 'atualizar', antes, depois });
-      if (!igual) {
-        await trx('glass_prices').where('id', row.id)
-          .update({ cost_price: v.cost_price, sell_price: v.sell_price, updated_at: trx.fn.now() });
-      }
-    }
-
-    for (const a of ACESSORIOS.filter((x) => x.origem !== 'mantido')) {
-      const row = await findByName(trx, 'accessories', a.name);
-      const depois = `${fmt(a.cost_price)} / ${fmt(a.sell_price)}`;
-      if (!row) {
-        linhas.push({ tabela: 'acessório', item: a.name, acao: 'criar', antes: '-', depois });
-        await trx('accessories').insert({
-          name: a.name, category: a.category, unit: a.unit,
-          cost_price: a.cost_price, sell_price: a.sell_price,
-        });
-        continue;
-      }
-      const antes = `${fmt(row.cost_price)} / ${fmt(row.sell_price)}`;
-      const igual = antes === depois;
-      linhas.push({ tabela: 'acessório', item: a.name, acao: igual ? 'igual' : 'atualizar', antes, depois });
-      if (!igual) {
-        await trx('accessories').where('id', row.id)
-          .update({ cost_price: a.cost_price, sell_price: a.sell_price, updated_at: trx.fn.now() });
-      }
-    }
-
-    for (const m of MAO_DE_OBRA.filter((x) => x.origem !== 'mantido')) {
-      const row = await findByName(trx, 'labor_prices', m.name);
-      const depois = `${fmt(m.base_price)} ${m.charge_type}`;
-      if (!row) {
-        linhas.push({ tabela: 'mão de obra', item: m.name, acao: 'criar', antes: '-', depois });
-        await trx('labor_prices').insert({ name: m.name, charge_type: m.charge_type, base_price: m.base_price });
-        continue;
-      }
-      const antes = `${fmt(row.base_price)} ${row.charge_type}`;
-      const igual = antes === depois;
-      linhas.push({ tabela: 'mão de obra', item: m.name, acao: igual ? 'igual' : 'atualizar', antes, depois });
-      if (!igual) {
-        await trx('labor_prices').where('id', row.id)
-          .update({ base_price: m.base_price, charge_type: m.charge_type, updated_at: trx.fn.now() });
-      }
-    }
-
+    linhas = await aplicarTabela(trx);
     // Simulação: o erro abaixo desfaz a transação inteira.
     if (!aplicar) throw new Simulacao();
   }).catch((err) => {
@@ -118,7 +129,7 @@ async function run(): Promise<void> {
   }
 }
 
-run()
+if (require.main === module) run()
   .then(() => db.destroy())
   .then(() => process.exit(0))
   .catch(async (err) => {

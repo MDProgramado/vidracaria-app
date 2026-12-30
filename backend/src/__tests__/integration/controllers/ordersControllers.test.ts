@@ -2,6 +2,7 @@ import request from 'supertest';
 import app from '../../../app';
 import db from '../../../config/database';
 import { createClient, createBudget } from '../../factories/budgetFactory';
+import { TEMPLATE_COMPANY_ID } from '../../../shared/companies';
 
 describe('Orders Controller HTTP endpoints', () => {
   const authHeader = { Authorization: 'Bearer DUMMY_TOKEN_FOR_TESTS' };
@@ -42,6 +43,7 @@ describe('Orders Controller HTTP endpoints', () => {
       } else {
         // Fallback: insert directly in DB
         const [order] = await db('work_orders').insert({
+          company_id: TEMPLATE_COMPANY_ID,
           budget_id: directBudget.id,
           number: Math.floor(Math.random() * 90000) + 10000,
           status: 'AGUARDANDO_COMPRA'
@@ -50,6 +52,7 @@ describe('Orders Controller HTTP endpoints', () => {
 
         // Create a purchase list for this order
         const [pList] = await db('purchase_lists').insert({
+          company_id: TEMPLATE_COMPANY_ID,
           order_id: testOrderId
         }).returning('*');
         testPurchaseListId = pList.id;

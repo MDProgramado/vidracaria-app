@@ -30,7 +30,8 @@ END $$;
 
 -- Dados da empresa voltam ao padrão (os mesmos da migration 003).
 DELETE FROM company_settings;
-INSERT INTO company_settings (name, phone) VALUES ('Minha Vidraçaria', '(00) 00000-0000');
+INSERT INTO company_settings (company_id, name, phone)
+VALUES ('00000000-0000-4000-8000-000000000001', 'Minha Vidraçaria', '(00) 00000-0000');
 
 -- Numeração de orçamento, OS e código de cliente recomeça do 1.
 ALTER SEQUENCE IF EXISTS budget_number_seq RESTART WITH 1;

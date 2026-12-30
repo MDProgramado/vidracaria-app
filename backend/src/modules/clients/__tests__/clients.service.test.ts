@@ -1,6 +1,7 @@
 import db from '../../../config/database';
 import { clientsService } from '../clients.service';
 import { itNaEmpresa } from '../../../__tests__/helpers/empresaDeTeste';
+import { TEMPLATE_COMPANY_ID } from '../../../shared/companies';
 
 describe('Clients Service', () => {
   beforeEach(async () => {
@@ -189,6 +190,7 @@ describe('Clients Service', () => {
     }, '127.0.0.1');
 
     const [budget] = await db('budgets').insert({
+      company_id: TEMPLATE_COMPANY_ID,
       number: Math.floor(Math.random() * 90000) + 10000,
       client_id: client.id,
       total: 1000,
@@ -196,6 +198,7 @@ describe('Clients Service', () => {
     }).returning('*');
 
     await db('work_orders').insert({
+      company_id: TEMPLATE_COMPANY_ID,
       number: Math.floor(Math.random() * 90000) + 10000,
       budget_id: budget.id,
       status: 'PRONTO_PARA_INSTALACAO'
