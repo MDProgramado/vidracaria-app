@@ -213,7 +213,7 @@ O backup do banco é o serviço `db-backup` (roda com o superusuário):
 ```bash
 docker compose --profile backup run --rm db-backup
 ```
-O backup automático das 02:00 dentro do backend foi tirado na etapa 3b: ele usava o usuário do app, que agora não vê os dados sem empresa. O script `backend/scripts/backup.sh`, o botão e a rota de backup manual usam o `DATABASE_URL`. No backend, ele aponta para o usuário do app, e por isso eles falham até a etapa 4.
+O backup automático das 02:00 dentro do backend foi tirado na etapa 3b: ele usava o usuário do app, que agora não vê os dados sem empresa. O botão e a rota de backup manual rodam com o usuário do app. A imagem de produção não tem `pg_dump`, então eles gravam um JSON pelo Knex, e com a trava esse JSON só leva os dados da empresa de quem pediu. Não use como backup do banco; use o `db-backup`. Isso muda na etapa 4.
 
 ```bash
 # Via script shell
@@ -246,7 +246,7 @@ O projeto possui **4 níveis de testes automatizados**, cobrindo desde unidades 
 
 ### 1. Testes Unitários e de Integração no Backend (Jest)
 
-Localizados em `backend/src/modules/**/__tests__/`, `backend/src/shared/__tests__/` e `backend/src/__tests__/integration/` (**101 suítes e 811 testes** unitários e de integração, rodados no [CI](.github/workflows/ci.yml) com Postgres e Redis).
+Localizados em `backend/src/modules/**/__tests__/`, `backend/src/shared/__tests__/` e `backend/src/__tests__/integration/` (**101 suítes e 812 testes** unitários e de integração, rodados no [CI](.github/workflows/ci.yml) com Postgres e Redis).
 
 Os testes de integração precisam de um Postgres e um Redis. Exemplo de variáveis:
 `DATABASE_URL` e `TEST_DATABASE_URL` apontando para um banco de teste, `REDIS_URL` e `JWT_SECRET`

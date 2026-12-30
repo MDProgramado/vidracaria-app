@@ -26,6 +26,23 @@ describe('conferência da trava (etapa 3b)', () => {
     expect(falhas).toEqual([]);
   });
 
+  it('acusa uma tabela vazia sem a trava', async () => {
+    // Uma tabela sem linhas dá 0 = 0 nas contagens; a conferência precisa olhar a trava em si.
+    const vazia = await db.raw(
+      `select 'install_signatures' as tabela, (select count(*) from install_signatures)::int as n`,
+    );
+    expect(vazia.rows[0].n).toBe(0);
+    await db.raw('ALTER TABLE install_signatures DISABLE ROW LEVEL SECURITY');
+    try {
+      const resultados = (await db.raw(fs.readFileSync(ARQUIVO, 'utf8'))) as unknown as Resultado[];
+      const final = resultados.find((r) => r.command === 'SELECT' && r.fields?.some((f) => f.name === 'ok'));
+      const linha = final!.rows.find((r) => r.tabela === 'install_signatures');
+      expect(linha).toMatchObject({ ok: false });
+    } finally {
+      await db.raw('ALTER TABLE install_signatures ENABLE ROW LEVEL SECURITY');
+    }
+  });
+
   it('a conferência termina sem deixar nada', async () => {
     const { rows } = await db.raw(
       `select to_regclass('conferencia_trava') as tabela, current_user as usuario, 1 as um`,

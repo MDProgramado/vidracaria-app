@@ -35,7 +35,9 @@ echo "== Criando a cópia $COPIA"
 docker exec "$DB_CONTAINER" sh -c 'createdb -U "$POSTGRES_USER" vidracaria_copia_trava'
 apagar_copia() {
   echo "== Apagando a cópia $COPIA"
-  docker exec "$DB_CONTAINER" sh -c 'dropdb -U "$POSTGRES_USER" --if-exists vidracaria_copia_trava' || true
+  if ! docker exec "$DB_CONTAINER" sh -c 'dropdb -U "$POSTGRES_USER" --if-exists --force vidracaria_copia_trava'; then
+    echo "ATENÇÃO: não consegui apagar a cópia $COPIA. Apague à mão: docker exec $DB_CONTAINER sh -c 'dropdb -U \"\$POSTGRES_USER\" --force $COPIA'"
+  fi
 }
 trap apagar_copia EXIT
 

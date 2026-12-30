@@ -4,7 +4,9 @@
 --   total_da_modelo  linhas da empresa modelo, contadas pelo superusuário;
 --   app_com_empresa  as mesmas linhas, vistas pelo usuário do app com a empresa modelo;
 --   app_sem_empresa  o que o usuário do app vê sem empresa (tem de ser 0);
---   ok               t quando as duas primeiras batem e a terceira é 0.
+--   trava            t quando a tabela tem a RLS ligada e a política isolamento_empresa;
+--   ok               t quando há trava, as duas primeiras contagens batem e a terceira é 0.
+-- Sem a coluna trava, uma tabela vazia passaria (0 = 0) mesmo sem a política.
 -- Usado por scripts/db-testar-trava-na-copia.sh e pelo teste conferirTrava.test.ts.
 BEGIN;
 
@@ -15,7 +17,14 @@ SELECT c.table_name::text AS tabela,
                  c.table_name, '00000000-0000-4000-8000-000000000001'),
           false, true, '')))[1]::text::bigint AS total_da_modelo,
        NULL::bigint AS app_com_empresa,
-       NULL::bigint AS app_sem_empresa
+       NULL::bigint AS app_sem_empresa,
+       (SELECT k.relrowsecurity
+          FROM pg_class k
+         WHERE k.oid = format('public.%I', c.table_name)::regclass)
+       AND EXISTS (SELECT 1 FROM pg_policies p
+                    WHERE p.schemaname = 'public'
+                      AND p.tablename = c.table_name
+                      AND p.policyname = 'isolamento_empresa') AS trava
   FROM information_schema.columns c
   JOIN information_schema.tables t
     ON t.table_schema = c.table_schema AND t.table_name = c.table_name
@@ -39,8 +48,8 @@ UPDATE conferencia_trava
 
 RESET ROLE;
 
-SELECT tabela, total_da_modelo, app_com_empresa, app_sem_empresa,
-       (total_da_modelo = app_com_empresa AND app_sem_empresa = 0) AS ok
+SELECT tabela, total_da_modelo, app_com_empresa, app_sem_empresa, trava,
+       (trava AND total_da_modelo = app_com_empresa AND app_sem_empresa = 0) AS ok
   FROM conferencia_trava
  ORDER BY ok, tabela;
 
