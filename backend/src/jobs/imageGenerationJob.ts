@@ -4,6 +4,8 @@ import { storage } from '../shared/storage';
 import { generateItemPreview } from '../shared/imageGeneration.service';
 import { recoverStaleGenerating } from '../modules/budgetImages/itemImage.service';
 import db from '../config/database';
+import { scoped } from '../shared/companyScope';
+import { rodarJobNaEmpresa } from '../shared/jobsDaEmpresa';
 
 /**
  * Job assíncrono de geração de preview (Fonte 2).
@@ -28,17 +30,27 @@ export function startImageGenerationWorker(): void {
     return;
   }
 
-  imageQueue.process(async (job) => {
-    const { itemId } = job.data as { itemId: string };
-    logger.info(`[ImageGenJob] Processando item ${itemId} (Job ${job.id})`);
+  imageQueue.process((job) => processarGeracaoDeImagem(job.data));
+
+  logger.info('[ImageGenJob] Worker de geração de imagens inicializado');
+}
+
+/**
+ * Processa um pedido de geração de preview. Roda na empresa do job: o item
+ * de outra empresa não é achado, e o job sem empresa falha sem mexer em nada.
+ */
+export async function processarGeracaoDeImagem(data: { itemId: string; companyId?: string }) {
+  const { itemId } = data;
+  return rodarJobNaEmpresa(data, 'ImageGenJob', async () => {
+    logger.info(`[ImageGenJob] Processando item ${itemId}`);
 
     try {
-      const item = await db('budget_items').where('id', itemId).first();
+      const item = await scoped('budget_items').where('id', itemId).first();
       if (!item) throw new Error(`Item ${itemId} não encontrado`);
 
       // Nada a gerar (sem foto base) — mantém sem_geracao e não trava em "gerando".
       if (!item.base_photo_url) {
-        await db('budget_items')
+        await scoped('budget_items')
           .where('id', itemId)
           .update({ image_gen_status: 'sem_geracao', image_gen_error: null, image_gen_started_at: null });
         return { status: 'sem_geracao', itemId };
@@ -46,7 +58,7 @@ export function startImageGenerationWorker(): void {
 
       // Marca como gerando (persistido; se o worker cair a meio caminho,
       // o polling/fallback não fica preso — ver recuperação abaixo).
-      await db('budget_items')
+      await scoped('budget_items')
         .where('id', itemId)
         .update({ image_gen_status: 'gerando', image_gen_error: null, image_gen_started_at: db.fn.now() });
 
@@ -72,7 +84,7 @@ export function startImageGenerationWorker(): void {
       }
 
       // Sucesso: pronta para aprovação (liberada apenas após Aprovar).
-      await db('budget_items')
+      await scoped('budget_items')
         .where('id', itemId)
         .update({
           image_gen_status: 'pendente_aprovacao',
@@ -86,7 +98,7 @@ export function startImageGenerationWorker(): void {
       // Falha: nunca deixa o item preso em "gerando" — marca erro e o PDF
       // cai automaticamente para o fallback da Fonte 1 (sem bloquear nada).
       logger.error(`[ImageGenJob] Falha na geração do item ${itemId}: ${err.message}`);
-      await db('budget_items')
+      await scoped('budget_items')
         .where('id', itemId)
         .update({
           image_gen_status: 'erro_geracao',
@@ -95,8 +107,6 @@ export function startImageGenerationWorker(): void {
       throw err;
     }
   });
-
-  logger.info('[ImageGenJob] Worker de geração de imagens inicializado');
 }
 
 /** Monta o prompt de edição em português baseado na descrição do item. */

@@ -1,5 +1,6 @@
 import db from '../../../config/database';
 import { configService } from '../config.service';
+import { itNaEmpresa } from '../../../__tests__/helpers/empresaDeTeste';
 
 describe('Budget Examples (Exemplos de Sucesso) API', () => {
   let createdId: string;
@@ -24,7 +25,7 @@ describe('Budget Examples (Exemplos de Sucesso) API', () => {
     }
   });
 
-  it('should create a budget example', async () => {
+  itNaEmpresa('should create a budget example', async () => {
     const example = await configService.createBudgetExample({
       name: 'Box Banheiro Teste',
       description: 'Box Correr 4F 200x200',
@@ -39,19 +40,19 @@ describe('Budget Examples (Exemplos de Sucesso) API', () => {
     createdId = example.id;
   });
 
-  it('should list budget examples', async () => {
+  itNaEmpresa('should list budget examples', async () => {
     const examples = await configService.getBudgetExamples();
     expect(Array.isArray(examples)).toBe(true);
     expect(examples.some(e => e.id === createdId)).toBe(true);
   });
 
-  it('should get budget example by id', async () => {
+  itNaEmpresa('should get budget example by id', async () => {
     const example = await configService.getBudgetExampleById(createdId);
     expect(example).not.toBeNull();
     expect(example?.id).toBe(createdId);
   });
 
-  it('should delete budget example', async () => {
+  itNaEmpresa('should delete budget example', async () => {
     const res = await configService.deleteBudgetExample(createdId);
     expect(res.success).toBe(true);
 

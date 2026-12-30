@@ -1,5 +1,6 @@
 import db from '../../config/database';
 import { scoped } from '../../shared/companyScope';
+import { currentCompanyId } from '../../shared/companyContext';
 import { imageQueue } from '../../config/queue';
 import { logger } from '../../shared/logger';
 import { referencePhotoService, deriveItemCategory } from '../budgets/referencePhoto.service';
@@ -46,7 +47,7 @@ class ItemImageService {
 
     const updated = await scoped('budget_items').where('id', itemId).first();
     this.invalidatePdfCache(item.budget_id);
-    this.enqueue(itemId);
+    await this.enqueue(itemId);
 
     return updated;
   }
@@ -64,7 +65,7 @@ class ItemImageService {
   }
 
   /** Dispara o job de geração se houver fila disponível. */
-  private enqueue(itemId: string): void {
+  private async enqueue(itemId: string): Promise<void> {
     if (!imageQueue) {
       logger.warn('[ItemImage] Fila de imagem indisponível — geração não disparada (fallback Fonte 1)');
       // Não deixa o item preso em "gerando": sem fila, marca como sem geração.
@@ -78,15 +79,23 @@ class ItemImageService {
         .catch(() => {});
       return;
     }
-    imageQueue.add({ itemId }, {
-      jobId: `item-${itemId}`,
-      removeOnFail: false,
-    }).catch((err) => {
+    const jobId = `item-${itemId}`;
+    try {
+      // O id do job é fixo por item e a fila guarda os que falharam. Sem tirar
+      // o que falhou (por exemplo, um job antigo, sem empresa), o novo não entra.
+      const anterior = await imageQueue.getJob(jobId);
+      if (anterior && (await anterior.isFailed())) await anterior.remove();
+      // O job leva a empresa: o worker roda fora da requisição.
+      await imageQueue.add({ itemId, companyId: currentCompanyId() }, {
+        jobId,
+        removeOnFail: false,
+      });
+    } catch (err: any) {
       logger.error(`[ItemImage] Falha ao enfileirar geração do item ${itemId}: ${err.message}`);
       // Nunca deixar o item preso em "gerando": se o Redis/fila não aceitou o
       // job, cai para o fallback da Fonte 1 (sem_geracao) em vez de travar o
       // polling do frontend para sempre.
-      scoped('budget_items')
+      await scoped('budget_items')
         .where('id', itemId)
         .update({
           image_gen_status: IMAGE_STATUS.SEM_GERACAO,
@@ -94,7 +103,7 @@ class ItemImageService {
           image_gen_started_at: null,
         })
         .catch(() => {});
-    });
+    }
   }
 
   /** Aprova a imagem gerada — libera seu uso no PDF. */

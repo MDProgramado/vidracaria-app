@@ -9,10 +9,13 @@
  * pg_trgm (similaridade de trigramas) e índices GIN, sem dependência de
  * embeddings externos.
  *
- * IMPORTANTE: o RAG é por instância — nunca usa dados de outro cliente e o
- * vidraceiro SEMPRE revisa as sugestões da IA.
+ * IMPORTANTE: o RAG é por empresa — nunca usa dados de outra vidraçaria e o
+ * vidraceiro SEMPRE revisa as sugestões da IA. No SQL com similarity, o filtro
+ * de empresa vai no WHERE; no caminho com ilike, vem do `scoped`.
  */
 import db from '../config/database';
+import { scoped } from './companyScope';
+import { currentCompanyId } from './companyContext';
 
 export type RagSource = 'budget' | 'item' | 'learning_log' | 'template';
 
@@ -155,17 +158,18 @@ async function searchBudgets(
               similarity(b.search_text, ?) AS score
        FROM budgets b
        LEFT JOIN clients c ON c.id = b.client_id
-       WHERE b.search_text IS NOT NULL
+       WHERE b.company_id = ?
+         AND b.search_text IS NOT NULL
          AND b.deleted_at IS NULL
          AND similarity(b.search_text, ?) > ?
        ORDER BY score DESC
        LIMIT ?`,
-      [query, query, SIMILARITY_THRESHOLD, limit]
+      [query, currentCompanyId(), query, SIMILARITY_THRESHOLD, limit]
     );
     return res.rows.map((r: any) => toBudgetDoc(r));
   }
 
-  const rows = await db('budgets as b')
+  const rows = await scoped('budgets as b')
     .leftJoin('clients as c', 'c.id', 'b.client_id')
     .whereNull('b.deleted_at')
     .where((qb: any) => {
@@ -224,17 +228,18 @@ async function searchBudgetItems(
        FROM budget_items bi
        LEFT JOIN budgets b ON b.id = bi.budget_id
        LEFT JOIN clients c ON c.id = b.client_id
-       WHERE bi.search_text IS NOT NULL
+       WHERE bi.company_id = ?
+         AND bi.search_text IS NOT NULL
          AND b.deleted_at IS NULL
          AND similarity(bi.search_text, ?) > ?
        ORDER BY score DESC
        LIMIT ?`,
-      [query, query, SIMILARITY_THRESHOLD, limit]
+      [query, currentCompanyId(), query, SIMILARITY_THRESHOLD, limit]
     );
     return res.rows.map((r: any) => toItemDoc(r));
   }
 
-  const rows = await db('budget_items as bi')
+  const rows = await scoped('budget_items as bi')
     .leftJoin('budgets as b', 'b.id', 'bi.budget_id')
     .leftJoin('clients as c', 'c.id', 'b.client_id')
     .whereNull('b.deleted_at')
@@ -287,17 +292,18 @@ async function searchLearningLogs(
               rag_document_used, created_at,
               similarity(search_text, ?) AS score
        FROM ai_learning_logs
-       WHERE search_text IS NOT NULL
+       WHERE company_id = ?
+         AND search_text IS NOT NULL
          AND similarity(search_text, ?) > ?
          AND UPPER(feedback) IN (${feedbacks.map(() => '?').join(',')})
        ORDER BY score DESC
        LIMIT ?`,
-      [query, query, SIMILARITY_THRESHOLD, ...feedbacks, limit]
+      [query, currentCompanyId(), query, SIMILARITY_THRESHOLD, ...feedbacks, limit]
     );
     return res.rows.map((r: any) => toLearningLogDoc(r));
   }
 
-  const rows = await db('ai_learning_logs')
+  const rows = await scoped('ai_learning_logs')
     .where('search_text', 'ilike', `%${query}%`)
     .whereRaw(`UPPER(feedback) IN (${feedbacks.map(() => '?').join(',')})`, feedbacks)
     .select('*')
@@ -347,21 +353,21 @@ async function searchTemplates(queryText: string): Promise<RagDocument[]> {
   const mentionsKeyword = TEMPLATE_KEYWORDS.some((k) => lower.includes(k));
   if (!mentionsKeyword) return [];
 
-  const templates = await db('product_templates')
+  const templates = await scoped('product_templates')
     .whereNull('deleted_at')
     .where('is_active', true)
     .select('*');
 
   const docs: RagDocument[] = [];
   for (const t of templates) {
-    const items = await db('template_items')
+    const items = await scoped('template_items')
       .where('template_id', t.id)
       .orderBy('sort_order', 'asc')
       .select('*');
 
     let glassName = '';
     if (t.default_glass_id) {
-      const glass = await db('glass_prices').where('id', t.default_glass_id).first();
+      const glass = await scoped('glass_prices').where('id', t.default_glass_id).first();
       glassName = glass?.name || '';
     }
 
@@ -403,13 +409,13 @@ async function resolveTemplateItemNames(items: any[]): Promise<string[]> {
     let name = '';
     try {
       if (it.item_type === 'VIDRO') {
-        const g = await db('glass_prices').where('id', it.product_id).first();
+        const g = await scoped('glass_prices').where('id', it.product_id).first();
         name = g?.name || '';
       } else if (it.item_type === 'ACESSORIO') {
-        const a = await db('accessories').where('id', it.product_id).first();
+        const a = await scoped('accessories').where('id', it.product_id).first();
         name = a?.name || '';
       } else if (it.item_type === 'MAO_DE_OBRA') {
-        const l = await db('labor_prices').where('id', it.product_id).first();
+        const l = await scoped('labor_prices').where('id', it.product_id).first();
         name = l?.service_name || l?.name || '';
       }
     } catch {

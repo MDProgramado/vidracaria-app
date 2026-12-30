@@ -13,10 +13,12 @@
  *
  * Regras:
  * - A IA continua apenas SUGERINDO; o vidraceiro sempre revisa.
- * - Os dados de aprendizado são por instância (não compartilhados).
+ * - Os dados de aprendizado são por empresa: cada vidraçaria aprende só com
+ *   os próprios orçamentos.
  * - Falhas de gravação nunca quebram o fluxo principal.
  */
 import db from '../config/database';
+import { scoped, withCompany } from './companyScope';
 import type { ExtractedParams, PriceSuggestion } from './ai.service';
 
 export type FeedbackType = 'accepted' | 'adjusted' | 'rejected';
@@ -112,7 +114,7 @@ export async function recordInteraction(
 ): Promise<{ id: string } | null> {
   try {
     const rows = await db('ai_learning_logs')
-      .insert({
+      .insert(withCompany({
         interaction_text: params.interactionText,
         extracted_params: params.extractedParams
           ? JSON.stringify(params.extractedParams)
@@ -129,7 +131,7 @@ export async function recordInteraction(
           ? JSON.stringify(params.ragDocuments)
           : null,
         feedback: 'AJUSTADO',
-      })
+      }))
       .returning('id');
     return rows[0] ? { id: rows[0].id } : null;
   } catch {
@@ -139,15 +141,17 @@ export async function recordInteraction(
 
 /**
  * b. Registra o feedback do vidraceiro e calcula o erro (final - sugerido).
+ * Devolve `false` quando o registro não é da empresa (nada muda). As outras
+ * falhas continuam silenciosas.
  */
 export async function recordFeedback(
   logId: string,
   finalPrices: PriceSuggestion,
   feedbackType: FeedbackType
-): Promise<void> {
+): Promise<boolean> {
+  const log = await scoped('ai_learning_logs').where('id', logId).first();
+  if (!log) return false;
   try {
-    const log = await db('ai_learning_logs').where('id', logId).first();
-    if (!log) return;
 
     const suggested = safeParseJson(log.suggested_prices) || {};
     const final = finalPrices || {};
@@ -167,7 +171,7 @@ export async function recordFeedback(
       }
     }
 
-    await db('ai_learning_logs').where('id', logId).update({
+    await scoped('ai_learning_logs').where('id', logId).update({
       final_prices: JSON.stringify(finalPrices),
       feedback_type: feedbackType,
       error_delta: errorDelta != null ? db.raw('?', [errorDelta]) : null,
@@ -176,6 +180,7 @@ export async function recordFeedback(
   } catch {
     // falha silenciosa: feedback perdido nunca quebra o fluxo.
   }
+  return true;
 }
 
 /**
@@ -186,7 +191,7 @@ export async function getLearningContext(
   extractedParams?: ExtractedParams | null
 ): Promise<LearningContext> {
   try {
-    const rows = await db('ai_learning_logs')
+    const rows = await scoped('ai_learning_logs')
       .whereIn('feedback_type', ['accepted', 'adjusted'])
       .orderBy('created_at', 'desc')
       .limit(10)
@@ -255,12 +260,12 @@ export async function getLearningContext(
  */
 export async function getErrorStats(): Promise<ErrorStats> {
   try {
-    const totalRow = await db('ai_learning_logs')
+    const totalRow = await scoped('ai_learning_logs')
       .count('* as total')
       .first();
     const total = Number(totalRow?.total || 0);
 
-    const feedbackRows = await db('ai_learning_logs')
+    const feedbackRows = await scoped('ai_learning_logs')
       .select('feedback_type')
       .count('* as qtd')
       .whereNotNull('feedback_type')
@@ -275,7 +280,7 @@ export async function getErrorStats(): Promise<ErrorStats> {
     }
     const taxaAceitacao = total > 0 ? Math.round((accepted / total) * 100) : 0;
 
-    const erroRows = await db('ai_learning_logs')
+    const erroRows = await scoped('ai_learning_logs')
       .select('extracted_params', 'error_delta')
       .whereNotNull('error_delta')
       .whereNotNull('feedback_type');
@@ -307,7 +312,7 @@ export async function getErrorStats(): Promise<ErrorStats> {
       })
     );
 
-    const confRow = await db('ai_learning_logs')
+    const confRow = await scoped('ai_learning_logs')
       .select('confidence')
       .count('* as qtd')
       .whereNotNull('confidence')

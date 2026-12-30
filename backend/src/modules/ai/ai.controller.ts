@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import db from '../../config/database';
+import { scoped } from '../../shared/companyScope';
 import { recordFeedback, getErrorStats } from '../../shared/aiLearning.service';
 
 export class AIController {
@@ -25,8 +25,8 @@ export class AIController {
         return res.status(400).json({ error: 'feedback_type inválido.' });
       }
 
-      // Recupera o item para montar os preços finais (falha silenciosa se não existir).
-      const item = await db('budget_items').where('id', item_id).first();
+      // O item e o registro da IA têm de ser da empresa (404, nada muda).
+      const item = await scoped('budget_items').where('id', item_id).first();
       if (!item) {
         return res.status(404).json({ error: 'Item do orçamento não encontrado.' });
       }
@@ -39,13 +39,16 @@ export class AIController {
         confidence: (item.ai_confidence as any) || 'medium',
       };
 
-      await recordFeedback(log_id, finalPrices, feedback_type);
+      const registrado = await recordFeedback(log_id, finalPrices, feedback_type);
+      if (!registrado) {
+        return res.status(404).json({ error: 'Registro da IA não encontrado.' });
+      }
 
       // Se o vidraceiro aceitou ou ajustou, marca o item como revisado (não é
       // mais uma sugestão pendente). 'rejected' mantém o item para nova sugestão.
       const isReviewed = feedback_type === 'accepted' || feedback_type === 'adjusted';
       if (isReviewed && item.ai_suggested) {
-        await db('budget_items').where('id', item_id).update({ ai_suggested: false });
+        await scoped('budget_items').where('id', item_id).update({ ai_suggested: false });
       }
 
       return res.status(200).json({ success: true });

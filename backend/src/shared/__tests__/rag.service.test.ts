@@ -1,4 +1,5 @@
 import db from '../../config/database';
+import { itNaEmpresa } from '../../__tests__/helpers/empresaDeTeste';
 import { retrieveRelevantDocs, formatRagContext, sanitizeSearchText, RagDocument } from '../rag.service';
 import { suggestPrices } from '../ai.service';
 
@@ -137,7 +138,7 @@ describe('RAG Service', () => {
     expect(sanitizeSearchText('Fechamento de Sacada com Porta')).toBe('fechamento de sacada com porta');
   });
 
-  it('should retrieve the relevant box budget for query "box 4 folhas 200x200"', async () => {
+  itNaEmpresa('should retrieve the relevant box budget for query "box 4 folhas 200x200"', async () => {
     const docs = await retrieveRelevantDocs('box 4 folhas 200x200', 5);
     expect(docs.length).toBeGreaterThan(0);
 
@@ -148,7 +149,7 @@ describe('RAG Service', () => {
     expect(hasTemplate).toBe(true);
   });
 
-  it('should retrieve learning log and item docs for box temperado 8mm', async () => {
+  itNaEmpresa('should retrieve learning log and item docs for box temperado 8mm', async () => {
     const docs = await retrieveRelevantDocs('box temperado 8mm', 5);
     expect(docs.some((d) => d.source === 'learning_log' && d.metadata.id === createdLogId)).toBe(true);
     expect(docs.some((d) => d.source === 'item')).toBe(true);
@@ -158,12 +159,12 @@ describe('RAG Service', () => {
     }
   });
 
-  it('should return empty array for unrelated query', async () => {
+  itNaEmpresa('should return empty array for unrelated query', async () => {
     const docs = await retrieveRelevantDocs('xyz inexistente 12345 qqcoisa totalmente fora', 5);
     expect(docs.some((d) => d.metadata.id === budgetId)).toBe(false);
   });
 
-  it('should format the RAG context with the correct section headers and fields', async () => {
+  itNaEmpresa('should format the RAG context with the correct section headers and fields', async () => {
     const docs = await retrieveRelevantDocs('box 4 folhas 200x200', 5);
     const context = formatRagContext(docs);
 
@@ -196,7 +197,7 @@ describe('RAG integration with AiService', () => {
     process.env.AI_PROVIDER = originalProvider;
   });
 
-  it('should include the RAG context in the OpenRouter prompt', async () => {
+  itNaEmpresa('should include the RAG context in the OpenRouter prompt', async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
       json: async () => ({

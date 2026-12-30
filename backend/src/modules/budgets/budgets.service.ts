@@ -250,6 +250,10 @@ private getProfile(parameters: Record<string, any>): string {
     const client = await scoped('clients').where('id', client_id).first();
     if (!client) throw new Error('Cliente não encontrado');
 
+    // O exemplo também: um id que não é da empresa para aqui, sem gravar nada.
+    const example = exampleId ? await scoped('budget_examples').where('id', exampleId).first() : null;
+    if (exampleId && !example) throw new Error('Exemplo não encontrado');
+
     const parsed = await parseBudgetText(text);
     
     if (explicitTemplateId) {
@@ -262,22 +266,19 @@ private getProfile(parameters: Record<string, any>): string {
     let height = parsed.height_cm;
 
     // Se não encontrou medidas no texto, tentar usar as do exemplo
-    if ((!width || !height) && exampleId) {
-      const example = await db('budget_examples').where('id', exampleId).first();
-      if (example) {
-        if (example.template_id && !parsed.template_id) {
-          parsed.template_id = example.template_id;
-          parsed.template_matched = true;
-        }
-        if (example.default_width && example.default_height) {
-          width = example.default_width;
-          height = example.default_height;
-        }
-        if (example.default_glass_id && !parsed.glass_type_id) {
-          parsed.glass_type_id = example.default_glass_id;
-          const glassInfo = await scoped('glass_prices').where('id', example.default_glass_id).first();
-          if (glassInfo) parsed.glass_name = glassInfo.name;
-        }
+    if ((!width || !height) && example) {
+      if (example.template_id && !parsed.template_id) {
+        parsed.template_id = example.template_id;
+        parsed.template_matched = true;
+      }
+      if (example.default_width && example.default_height) {
+        width = example.default_width;
+        height = example.default_height;
+      }
+      if (example.default_glass_id && !parsed.glass_type_id) {
+        parsed.glass_type_id = example.default_glass_id;
+        const glassInfo = await scoped('glass_prices').where('id', example.default_glass_id).first();
+        if (glassInfo) parsed.glass_name = glassInfo.name;
       }
     }
 

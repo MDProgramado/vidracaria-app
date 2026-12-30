@@ -171,7 +171,10 @@ export class ConfigController {
     try {
       const result = await configService.createBudgetExample(req.body);
       res.status(201).json(result);
-    } catch (e: any) { res.status(400).json({ error: e.message }); }
+    } catch (e: any) {
+      const naoEncontrado = /^(Modelo|Vidro) não encontrado/.test(e?.message || "");
+      res.status(naoEncontrado ? 404 : 400).json({ error: e.message });
+    }
   }
   async deleteBudgetExample(req: Request, res: Response) {
     try {
