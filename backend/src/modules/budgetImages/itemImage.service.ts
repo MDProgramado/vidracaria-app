@@ -3,6 +3,7 @@ import { scoped } from '../../shared/companyScope';
 import { currentCompanyId } from '../../shared/companyContext';
 import { imageQueue } from '../../config/queue';
 import { logger } from '../../shared/logger';
+import { paraCadaEmpresa } from '../../shared/jobsDaEmpresa';
 import { referencePhotoService, deriveItemCategory } from '../budgets/referencePhoto.service';
 
 /**
@@ -170,8 +171,8 @@ export const itemImageService = new ItemImageService();
  * para erro_geracao → o PDF cai para o fallback da Fonte 1 e o polling do
  * frontend para sozinho.
  *
- * Fica com `db` direto, sem filtro de empresa: é manutenção e varre os itens
- * de todas as empresas (roda fora de uma requisição).
+ * Roda fora de uma requisição e varre todas as empresas, uma de cada vez: com a
+ * trava do banco, uma consulta sem empresa no contexto não vê nenhum item.
  */
 export async function recoverStaleGenerating(timeoutMinutes = 10): Promise<number> {
   const client: string = ((db.client.config as any)?.client || 'pg');
@@ -179,17 +180,20 @@ export async function recoverStaleGenerating(timeoutMinutes = 10): Promise<numbe
     ? db.raw(`datetime('now', '-${timeoutMinutes} minutes')`)
     : db.raw(`now() - interval '${timeoutMinutes} minutes'`);
 
-  const count = await db('budget_items')
-    .where('image_gen_status', IMAGE_STATUS.GERANDO)
-    .where((qb) => {
-      // Presas: nunca marcaram início (rows anteriores à coluna) ou além do timeout.
-      qb.whereNull('image_gen_started_at').orWhere('image_gen_started_at', '<', cutoff);
-    })
-    .update({
-      image_gen_status: IMAGE_STATUS.ERRO_GERACAO,
-      image_gen_error: 'Geração excedeu o tempo limite e foi cancelada (fallback Fonte 1)',
-      image_gen_started_at: null,
-    });
+  let count = 0;
+  await paraCadaEmpresa('ItemImage', async () => {
+    count += await scoped('budget_items')
+      .where('image_gen_status', IMAGE_STATUS.GERANDO)
+      .where((qb) => {
+        // Presas: nunca marcaram início (rows anteriores à coluna) ou além do timeout.
+        qb.whereNull('image_gen_started_at').orWhere('image_gen_started_at', '<', cutoff);
+      })
+      .update({
+        image_gen_status: IMAGE_STATUS.ERRO_GERACAO,
+        image_gen_error: 'Geração excedeu o tempo limite e foi cancelada (fallback Fonte 1)',
+        image_gen_started_at: null,
+      });
+  });
 
   if (count > 0) {
     logger.warn(`[ItemImage] Recuperados ${count} item(ns) preso(s) em "gerando" → erro_geracao`);

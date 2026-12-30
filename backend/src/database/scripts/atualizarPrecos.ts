@@ -7,6 +7,11 @@
  *   npm run precos:atualizar:dev -- --aplicar
  *   (produção, após o build) npm run precos:atualizar -- --aplicar
  *
+ * Em produção, rode com o superusuário, pelo container das migrations:
+ *   docker compose --profile tools run --rm migrate npm run precos:atualizar -- --aplicar
+ * Com a trava do banco (etapa 3b), o usuário do app sem empresa no contexto
+ * não vê os preços e não grava nada: a transação volta e nada muda.
+ *
  * Regras:
  * - Procura cada item pelo NOME (sem diferenciar maiúsculas) e atualiza custo,
  *   venda e, na mão de obra, o tipo de cobrança. Se o item não existir, cria.
