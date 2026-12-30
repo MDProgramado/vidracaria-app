@@ -32,8 +32,13 @@ export async function conexaoComoUsuarioDoApp(): Promise<Knex> {
     await db.raw(`GRANT EXECUTE ON FUNCTION ${assinatura} TO ${USUARIO}`);
   }
 
+  return knex({ ...config.test, connection: urlDoUsuarioDoApp(), pool: { min: 0, max: 2 } });
+}
+
+/** A URL do banco de teste, com o usuário do app no lugar do superusuário. */
+export function urlDoUsuarioDoApp(): string {
   const url = new URL(process.env.TEST_DATABASE_URL as string);
   url.username = USUARIO;
   url.password = SENHA;
-  return knex({ ...config.test, connection: url.toString(), pool: { min: 0, max: 2 } });
+  return url.toString();
 }
