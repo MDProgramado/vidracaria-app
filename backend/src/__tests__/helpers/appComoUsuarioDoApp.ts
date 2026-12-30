@@ -28,11 +28,9 @@ export async function carregarComoUsuarioDoApp<T>(
     jest.isolateModules(() => {
       antes?.();
       modulo = carregar();
-      /* eslint-disable @typescript-eslint/no-require-imports */
       dbIsolado = require('../../config/database').default;
       cacheIsolado = require('../../shared/cache').cache;
       filaIsolada = require('../../config/queue').pdfQueue;
-      /* eslint-enable @typescript-eslint/no-require-imports */
     });
   } finally {
     process.env.TEST_DATABASE_URL = urlOriginal;

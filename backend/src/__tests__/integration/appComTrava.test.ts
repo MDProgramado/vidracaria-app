@@ -41,7 +41,6 @@ function rotasGetSemParametro(): string[] {
   return [...rotas].sort();
 }
 
-/* eslint-disable @typescript-eslint/no-require-imports */
 function lerTextoDevagar() {
   jest.doMock('../../modules/budgets/parser', () => {
     const real = jest.requireActual('../../modules/budgets/parser');
@@ -54,7 +53,6 @@ function lerTextoDevagar() {
     };
   });
 }
-/* eslint-enable @typescript-eslint/no-require-imports */
 
 describe('o app com a trava ligada (etapa 3b)', () => {
   let app: Express;
@@ -89,7 +87,6 @@ describe('o app com a trava ligada (etapa 3b)', () => {
       { expiresIn: '15m' },
     );
 
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
     const carregado = await carregarComoUsuarioDoApp(() => require('../../app').default as Express, lerTextoDevagar);
     app = carregado.modulo;
     fechar = carregado.fechar;

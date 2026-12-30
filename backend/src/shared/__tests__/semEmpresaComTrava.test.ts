@@ -12,7 +12,6 @@ import { carregarComoUsuarioDoApp } from '../../__tests__/helpers/appComoUsuario
 
 type Empresa = Awaited<ReturnType<typeof criarEmpresaDeTeste>>;
 
-/* eslint-disable @typescript-eslint/no-require-imports, @typescript-eslint/no-explicit-any */
 function carregarModulos() {
   return {
     imagem: require('../../modules/budgetImages/itemImage.service'),
@@ -22,7 +21,6 @@ function carregarModulos() {
     gdpr: require('../../modules/gdpr/gdpr.service'),
   } as Record<string, any>;
 }
-/* eslint-enable @typescript-eslint/no-require-imports, @typescript-eslint/no-explicit-any */
 
 const NUMERO = { A: 996301, B: 996302 };
 

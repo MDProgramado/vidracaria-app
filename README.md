@@ -199,7 +199,22 @@ bash scripts/limpar-dados-teste.sh
 docker compose restart backend
 ```
 
+### Trava do banco por empresa
+Desde a etapa 3b, cada tabela com `company_id` tem uma política do Postgres (RLS). O usuário do app (`vidracaria_app`) só vê e só grava linhas da empresa que está no contexto; sem empresa, não vê nada. As migrations e os scripts de manutenção rodam com o superusuário, que passa por cima da trava.
+
+Para conferir a trava numa cópia do banco de produção, antes de uma migração:
+```bash
+bash scripts/db-testar-trava-na-copia.sh <arquivo.dump>
+```
+O script restaura o backup num banco separado, roda as migrations nele, compara o que o app vê com o total de cada tabela e apaga a cópia no fim.
+
 ### Executar Backup de Banco e Arquivos
+O backup do banco é o serviço `db-backup` (roda com o superusuário):
+```bash
+docker compose --profile backup run --rm db-backup
+```
+O backup automático das 02:00 dentro do backend foi tirado na etapa 3b: ele usava o usuário do app, que agora não vê os dados sem empresa. O script `backend/scripts/backup.sh`, o botão e a rota de backup manual usam o `DATABASE_URL`. No backend, ele aponta para o usuário do app, e por isso eles falham até a etapa 4.
+
 ```bash
 # Via script shell
 bash backend/scripts/backup.sh
@@ -231,7 +246,7 @@ O projeto possui **4 níveis de testes automatizados**, cobrindo desde unidades 
 
 ### 1. Testes Unitários e de Integração no Backend (Jest)
 
-Localizados em `backend/src/modules/**/__tests__/`, `backend/src/shared/__tests__/` e `backend/src/__tests__/integration/` (**97 suítes e 794 testes** unitários e de integração, rodados no [CI](.github/workflows/ci.yml) com Postgres e Redis).
+Localizados em `backend/src/modules/**/__tests__/`, `backend/src/shared/__tests__/` e `backend/src/__tests__/integration/` (**101 suítes e 811 testes** unitários e de integração, rodados no [CI](.github/workflows/ci.yml) com Postgres e Redis).
 
 Os testes de integração precisam de um Postgres e um Redis. Exemplo de variáveis:
 `DATABASE_URL` e `TEST_DATABASE_URL` apontando para um banco de teste, `REDIS_URL` e `JWT_SECRET`
