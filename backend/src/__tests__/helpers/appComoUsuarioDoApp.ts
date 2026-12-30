@@ -38,6 +38,13 @@ export async function carregarComoUsuarioDoApp<T>(
     process.env.TEST_DATABASE_URL = urlOriginal;
   }
 
+  // Sem isto, um teste com a trava passaria sem provar nada.
+  const { rows } = await dbIsolado.raw('select current_user as usuario');
+  if (rows[0].usuario !== 'vidracaria_app') {
+    await dbIsolado.destroy();
+    throw new Error(`A cópia isolada conectou como ${rows[0].usuario}, não como vidracaria_app`);
+  }
+
   // Fecha o mesmo que o src/__tests__/setup.ts fecha, só que na cópia isolada.
   async function fechar(): Promise<void> {
     await dbIsolado.destroy();
