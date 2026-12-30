@@ -5,6 +5,8 @@ import { env } from '../config/env';
 import { logger } from '../shared/logger';
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
 import db from '../config/database';
+import { scoped } from '../shared/companyScope';
+import { rodarJobNaEmpresa } from '../shared/jobsDaEmpresa';
 
 // Opcional: Configuração do S3 para salvar o PDF
 let s3Client: S3Client | null = null;
@@ -20,10 +22,14 @@ if (env.S3_ENDPOINT && env.S3_ACCESS_KEY && env.S3_SECRET_KEY) {
   });
 }
 
-if (pdfQueue) {
-  pdfQueue.process(async (job) => {
-    const { budgetId } = job.data;
-    logger.info(`[PDF Job] Processing PDF generation for budget ${budgetId} (Job ${job.id})`);
+/**
+ * Gera o PDF de um orçamento. Roda na empresa do job: o orçamento de outra
+ * empresa não é achado, e o job sem empresa falha sem mexer em nada.
+ */
+export async function processarPdf(data: { budgetId: string; companyId?: string }) {
+  const { budgetId } = data;
+  return rodarJobNaEmpresa(data, 'PDF Job', async () => {
+    logger.info(`[PDF Job] Processing PDF generation for budget ${budgetId}`);
 
     try {
       const budget = await budgetService.getBudget(budgetId);
@@ -57,7 +63,7 @@ if (pdfQueue) {
       }
 
       // Atualiza o orçamento com a URL do PDF gerado
-      await db('budgets').where('id', budgetId).update({
+      await scoped('budgets').where('id', budgetId).update({
         pdf_url: pdfUrl,
         updated_at: db.fn.now()
       });
@@ -68,4 +74,8 @@ if (pdfQueue) {
       throw err;
     }
   });
+}
+
+if (pdfQueue) {
+  pdfQueue.process((job) => processarPdf(job.data));
 }

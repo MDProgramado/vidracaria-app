@@ -262,12 +262,8 @@ export class ConfigService {
     estimated_price?: number;
   }) {
     // Modelo e vidro vêm do corpo: têm de ser da empresa.
-    if (data.template_id && !(await scoped("product_templates").where({ id: data.template_id }).first())) {
-      throw new Error("Modelo não encontrado");
-    }
-    if (data.default_glass_id && !(await scoped("glass_prices").where({ id: data.default_glass_id }).first())) {
-      throw new Error("Vidro não encontrado");
-    }
+    await conferirNaEmpresa("product_templates", data.template_id, "Modelo não encontrado");
+    await conferirNaEmpresa("glass_prices", data.default_glass_id, "Vidro não encontrado");
     const [inserted] = await db("budget_examples")
       .insert(withCompany({
         name: data.name,
@@ -292,6 +288,11 @@ export class ConfigService {
     if (count === 0) throw new Error("Budget example not found");
     return { success: true };
   }
+}
+
+/** Um id vindo do corpo, quando informado, tem de ser da empresa. */
+async function conferirNaEmpresa(tabela: string, id: string | undefined, erro: string): Promise<void> {
+  if (id && !(await scoped(tabela).where({ id }).first())) throw new Error(erro);
 }
 
 export const configService = new ConfigService();

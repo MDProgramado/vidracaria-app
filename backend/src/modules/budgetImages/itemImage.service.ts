@@ -1,5 +1,6 @@
 import db from '../../config/database';
 import { scoped } from '../../shared/companyScope';
+import { currentCompanyId } from '../../shared/companyContext';
 import { imageQueue } from '../../config/queue';
 import { logger } from '../../shared/logger';
 import { referencePhotoService, deriveItemCategory } from '../budgets/referencePhoto.service';
@@ -78,7 +79,8 @@ class ItemImageService {
         .catch(() => {});
       return;
     }
-    imageQueue.add({ itemId }, {
+    // O job leva a empresa: o worker roda fora da requisição.
+    imageQueue.add({ itemId, companyId: currentCompanyId() }, {
       jobId: `item-${itemId}`,
       removeOnFail: false,
     }).catch((err) => {

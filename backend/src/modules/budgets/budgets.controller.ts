@@ -8,6 +8,7 @@ import { pricingService } from '../dashboard/pricing.service';
 import { logger } from '../../shared/logger';
 import db from '../../config/database';
 import { scoped } from '../../shared/companyScope';
+import { currentCompanyId } from '../../shared/companyContext';
 
 /**
  * Orçamento ou cliente de outra empresa (ou inexistente): 404 (seção 9 do desenho).
@@ -223,7 +224,8 @@ export class BudgetController {
       }
 
       const job = await pdfQueue.getJob(jobId);
-      if (!job) {
+      // Job de outra empresa responde como job que não existe.
+      if (!job || job.data?.companyId !== currentCompanyId()) {
         return res.status(404).json({ error: 'Job não encontrado' });
       }
 
