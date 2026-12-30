@@ -13,7 +13,9 @@ export const AuthService = {
   async login(data: LoginInput) {
     const { email, password } = data;
 
-    const user = await db('users').where({ email }).first();
+    // Função do banco: o login roda antes de existir empresa no contexto.
+    const { rows } = await db.raw('SELECT * FROM app_usuario_para_login(?)', [email]);
+    const user = rows[0];
     if (!user) {
       throw new Error('E-mail ou senha inválidos');
     }
@@ -58,7 +60,9 @@ export const AuthService = {
     try {
       const decoded = jwt.verify(token, JWT_REFRESH_SECRET) as any;
       
-      const user = await db('users').where({ id: decoded.userId }).first();
+      // Função do banco: a renovação também roda sem empresa no contexto.
+      const { rows } = await db.raw('SELECT * FROM app_usuario_por_id(?)', [decoded.userId]);
+      const user = rows[0];
       if (!user) {
         throw new Error('Usuário não encontrado');
       }

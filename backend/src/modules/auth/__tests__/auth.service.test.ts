@@ -3,9 +3,12 @@ import db from '../../../config/database';
 
 jest.mock('../../../config/database', () => {
   const mDb = jest.fn(() => mDb) as any;
+  const usuario = { id: '1', name: 'Admin', role: 'ADMIN', company_id: 'empresa-1', password_hash: '$2b$10$abcdefghijklmnopqrstuv' };
   mDb.select = jest.fn().mockReturnThis();
   mDb.where = jest.fn().mockReturnThis();
-  mDb.first = jest.fn().mockResolvedValue({ id: '1', name: 'Admin', role: 'ADMIN', company_id: 'empresa-1', password_hash: '$2b$10$abcdefghijklmnopqrstuv' });
+  mDb.first = jest.fn().mockResolvedValue(usuario);
+  // O login usa a função do banco app_usuario_para_login, por db.raw.
+  mDb.raw = jest.fn().mockResolvedValue({ rows: [usuario] });
   mDb.insert = jest.fn().mockReturnThis();
   mDb.update = jest.fn().mockReturnThis();
   mDb.returning = jest.fn().mockResolvedValue([{ id: '1' }]);

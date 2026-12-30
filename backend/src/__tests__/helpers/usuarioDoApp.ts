@@ -1,0 +1,39 @@
+/**
+ * Um usuário do banco igual ao do app (scripts/db-criar-usuario-app.sh), para
+ * os testes chamarem as funções do banco sem superusuário.
+ * A senha vale só para o banco de teste local e da CI.
+ */
+import knex, { Knex } from 'knex';
+import config from '../../knexfile';
+import db from '../../config/database';
+import { FUNCOES_SEM_EMPRESA } from '../../database/migrations/20261230_funcoes_sem_empresa';
+
+const USUARIO = 'vidracaria_app';
+const SENHA = 'teste-local';
+
+export async function conexaoComoUsuarioDoApp(): Promise<Knex> {
+  await db.raw(`
+    DO $$
+    BEGIN
+      IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '${USUARIO}') THEN
+        CREATE ROLE ${USUARIO} LOGIN;
+      END IF;
+      EXECUTE format('GRANT CONNECT ON DATABASE %I TO %I', current_database(), '${USUARIO}');
+    END
+    $$;
+  `);
+  await db.raw(
+    `ALTER ROLE ${USUARIO} WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD '${SENHA}'`,
+  );
+  await db.raw(`GRANT USAGE ON SCHEMA public TO ${USUARIO}`);
+  await db.raw(`GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO ${USUARIO}`);
+  await db.raw(`GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA public TO ${USUARIO}`);
+  for (const assinatura of FUNCOES_SEM_EMPRESA) {
+    await db.raw(`GRANT EXECUTE ON FUNCTION ${assinatura} TO ${USUARIO}`);
+  }
+
+  const url = new URL(process.env.TEST_DATABASE_URL as string);
+  url.username = USUARIO;
+  url.password = SENHA;
+  return knex({ ...config.test, connection: url.toString(), pool: { min: 0, max: 2 } });
+}

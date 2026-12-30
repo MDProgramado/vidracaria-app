@@ -3,6 +3,15 @@ import bcrypt from 'bcrypt';
 import { scoped, withCompany } from '../../shared/companyScope';
 import { conferirMembros } from '../../shared/vinculosDaEmpresa';
 
+/**
+ * E-mail único no sistema todo, não só na empresa. Usa a função do banco
+ * app_email_em_uso, que enxerga os usuários de todas as empresas.
+ */
+async function emailEmUso(email: string, exceto: string | null): Promise<boolean> {
+  const { rows } = await db.raw('SELECT app_email_em_uso(?, ?::uuid) AS em_uso', [email, exceto]);
+  return rows[0].em_uso === true;
+}
+
 export const usersService = {
   async getAll() {
     return scoped('users').whereNull('deleted_at').select('id', 'name', 'email', 'role', 'team_member_id', 'created_at');
@@ -26,8 +35,7 @@ export const usersService = {
     
     // E-mail único no sistema todo, não só na empresa: é pelo e-mail que o
     // login descobre a empresa (seção 7.3 do desenho).
-    const existing = await db('users').where({ email }).whereNull('deleted_at').first();
-    if (existing) {
+    if (await emailEmUso(email, null)) {
       const err: any = new Error('E-mail já está em uso');
       err.statusCode = 409;
       throw err;
@@ -63,8 +71,7 @@ export const usersService = {
     if (data.name) updateData.name = data.name;
     if (data.email) {
       // E-mail único no sistema todo (seção 7.3).
-      const existing = await db('users').where({ email: data.email }).whereNot({ id }).whereNull('deleted_at').first();
-      if (existing) {
+      if (await emailEmUso(data.email, id)) {
         const err: any = new Error('E-mail já está em uso');
         err.statusCode = 409;
         throw err;
