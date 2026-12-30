@@ -60,6 +60,17 @@ GRANT USAGE ON SCHEMA public TO $APP_USER;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO $APP_USER;
 GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA public TO $APP_USER;
 
+-- Funções do banco para o login, a renovação e o e-mail único (etapa 3a).
+-- Só existem depois das migrations; numa instalação nova, rode o script de novo
+-- depois do migrate.
+DO \$\$
+BEGIN
+  IF to_regprocedure('app_usuario_para_login(text)') IS NOT NULL THEN
+    GRANT EXECUTE ON FUNCTION app_usuario_para_login(text), app_usuario_por_id(uuid), app_email_em_uso(text,uuid) TO $APP_USER;
+  END IF;
+END
+\$\$;
+
 -- Tabelas e sequências criadas depois pelas migrations (rodadas pelo
 -- superusuário) já nascem com as mesmas permissões.
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO $APP_USER;
