@@ -116,10 +116,12 @@ export function instalarEmpresaNoBanco(knex: Knex): Knex {
 
   const transacaoOriginal = client.transaction;
   client.transaction = function (this: ClienteKnex, ...args: unknown[]): TransacaoKnex {
-    const trx = transacaoOriginal.apply(this, args);
     const companyId = companyIdDoContexto();
+    // Confere antes de criar a transação: depois de criada, ela já pede a
+    // conexão e roda o BEGIN, e um erro aqui a deixaria aberta.
+    if (companyId) conferirUuid(companyId);
+    const trx = transacaoOriginal.apply(this, args);
     if (companyId) {
-      conferirUuid(companyId);
       const beginOriginal = trx.begin;
       trx.begin = async function (this: TransacaoKnex, conn: ConexaoPg) {
         const resultado = await beginOriginal.call(this, conn);
