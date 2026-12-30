@@ -1,6 +1,7 @@
 import Decimal from 'decimal.js';
 import db from '../../config/database';
 import { scoped, withCompany } from '../../shared/companyScope';
+import { proximoNumero } from '../../shared/contadores';
 import { CreateOrderSchema, UpdateOrderStatusSchema, AddPurchaseItemSchema } from './orders.schema';
 import { notificationsService } from '../notifications/notifications.service';
 
@@ -51,32 +52,8 @@ export const ordersService = {
         throw new Error('Já existe uma Ordem de Serviço para este orçamento');
       }
 
-      // Gerar número sequencial da OS
-      let orderNumber: number | undefined;
-      try {
-        const seqRes = await trx.raw("SELECT nextval('order_number_seq') AS nextval");
-        if (seqRes && seqRes.rows && seqRes.rows[0]) {
-          const rawVal = seqRes.rows[0]?.nextval ?? seqRes.rows[0]?.[Object.keys(seqRes.rows[0])[0]];
-          orderNumber = parseInt(rawVal);
-        }
-      } catch (e) {
-        // raw query failed or not supported
-      }
-
-      if (!orderNumber || isNaN(orderNumber)) {
-        // Número da OS continua global até os contadores por empresa (2d).
-        const query = trx('work_orders');
-        if (typeof (query as any).max === 'function') {
-          const [{ max }] = await (query as any).max('number as max');
-          if (max !== undefined && max !== null && !isNaN(Number(max))) {
-            orderNumber = Number(max) + 1;
-          }
-        }
-      }
-
-      if (!orderNumber || isNaN(orderNumber)) {
-        throw new Error("Não foi possível obter o número da OS da sequence 'order_number_seq'");
-      }
+      // Número da OS: cada empresa conta do 1 (seção 7.4 do desenho).
+      const orderNumber = await proximoNumero('order', trx);
 
       // Calcular due_date: usa override se fornecido, senão calcula pela condição de pagamento
       let dueDate: Date | null = null;
