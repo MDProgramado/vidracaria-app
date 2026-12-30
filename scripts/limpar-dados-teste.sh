@@ -84,7 +84,8 @@ echo "Backup feito: $BACKUP"
 {
   echo "SET client_min_messages TO warning;"
   cat "$SQL_FILE"
-  echo "INSERT INTO users (name, email, password_hash, role) VALUES ('Administrador', :'email', :'hash', 'ADMIN');"
+  # Sem DEFAULT de empresa desde a etapa 2d3: o administrador fica na empresa modelo.
+  echo "INSERT INTO users (company_id, name, email, password_hash, role) VALUES ('00000000-0000-4000-8000-000000000001', 'Administrador', :'email', :'hash', 'ADMIN');"
 } | psql_db -v ON_ERROR_STOP=1 -1 -q -v email="$EMAIL" -v hash="$HASH"
 
 # 8. Arquivos de teste (fotos, PDFs, anexos, certificado)
