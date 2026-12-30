@@ -4,7 +4,7 @@
  */
 jest.mock('../../config/queue', () => ({
   pdfQueue: { getJob: jest.fn() },
-  imageQueue: { add: jest.fn(() => Promise.resolve()) },
+  imageQueue: { add: jest.fn(() => Promise.resolve()), getJob: jest.fn(() => Promise.resolve(null)) },
 }));
 
 import request from 'supertest';
@@ -57,6 +57,20 @@ describe('fila de jobs por empresa', () => {
       { itemId: itemB, companyId: B.companyId },
       expect.anything(),
     );
+  });
+
+  it('um pedido que já falhou na fila não impede o novo pedido', async () => {
+    // O id do job é fixo por item e a fila guarda os que falharam (por exemplo,
+    // um job antigo, sem empresa): sem tirar o que falhou, o novo nunca entra.
+    const fila = imageQueue as unknown as { add: jest.Mock; getJob: jest.Mock };
+    const antigo = { isFailed: jest.fn(async () => true), remove: jest.fn(async () => undefined) };
+    fila.getJob.mockResolvedValueOnce(antigo);
+    fila.add.mockClear();
+    await runAsCompany(B.companyId, () => itemImageService.attachBasePhoto(itemB, 'foto-base-b-2.jpg'));
+    expect(fila.getJob).toHaveBeenCalledWith(`item-${itemB}`);
+    expect(antigo.remove).toHaveBeenCalled();
+    expect(fila.add).toHaveBeenCalledWith({ itemId: itemB, companyId: B.companyId }, expect.anything());
+    expect(antigo.remove.mock.invocationCallOrder[0]).toBeLessThan(fila.add.mock.invocationCallOrder[0]);
   });
 
   it('status do PDF de outra empresa dá 404', async () => {

@@ -71,8 +71,14 @@ describe('jobs por empresa', () => {
   });
 
   it('o PDF de uma empresa não sai com o orçamento da outra', async () => {
-    await expect(processarPdf({ budgetId: orcamentoA, companyId: B.companyId })).rejects.toThrow();
+    await expect(processarPdf({ budgetId: orcamentoA, companyId: B.companyId })).rejects.toThrow(/Budget not found/);
     await expect(processarPdf({ budgetId: orcamentoA })).rejects.toThrow('Job sem empresa');
     expect((await db('budgets').where('id', orcamentoA).first()).pdf_url).toBeNull();
+  });
+
+  it('o PDF da empresa sai com o orçamento dela', async () => {
+    await expect(processarPdf({ budgetId: orcamentoA, companyId: A.companyId }))
+      .resolves.toMatchObject({ budgetId: orcamentoA });
+    expect((await db('budgets').where('id', orcamentoA).first()).pdf_url).toContain(orcamentoA);
   });
 });
