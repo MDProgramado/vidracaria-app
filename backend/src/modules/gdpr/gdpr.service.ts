@@ -2,25 +2,28 @@ import db from '../../config/database';
 import crypto from 'crypto';
 import { env } from '../../config/env';
 import { scoped, withCompany } from '../../shared/companyScope';
+import { runAsCompany } from '../../shared/companyContext';
 
 export class GdprService {
   /**
    * Registra uma nova solicitação de exclusão de dados pelo cliente.
    */
   async requestDeletion(clientId: string) {
-    // Único ponto sem login: não há empresa no contexto. O cliente é buscado
-    // no sistema todo pelo id (um UUID, que ninguém adivinha), e o pedido nasce
-    // na empresa dele. O link público por empresa fica para a etapa 4.
-    const client = await db('clients').where({ id: clientId }).first();
-    if (!client) throw new Error('Cliente não encontrado');
+    // Único ponto sem login: não há empresa no contexto. A função do banco
+    // app_empresa_do_cliente acha a empresa pelo id do cliente (um UUID, que
+    // ninguém adivinha), e o pedido nasce nela. O link público por empresa fica
+    // para a etapa 4.
+    const { rows } = await db.raw('SELECT app_empresa_do_cliente(?::uuid) AS company_id', [clientId]);
+    const companyId: string | null = rows[0]?.company_id ?? null;
+    if (!companyId) throw new Error('Cliente não encontrado');
 
-    const [request] = await db('gdpr_requests').insert({
-      company_id: client.company_id,
-      client_id: clientId,
-      status: 'PENDING',
-    }).returning('*');
-
-    return request;
+    return runAsCompany(companyId, async () => {
+      const [request] = await db('gdpr_requests').insert(withCompany({
+        client_id: clientId,
+        status: 'PENDING',
+      })).returning('*');
+      return request;
+    });
   }
 
   /**

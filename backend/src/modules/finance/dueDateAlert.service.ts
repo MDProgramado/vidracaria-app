@@ -1,18 +1,19 @@
 import cron from 'node-cron';
-import db from '../../config/database';
 import { notificationsService } from '../notifications/notifications.service';
 import { logger } from '../../shared/logger';
 import { Decimal } from 'decimal.js';
+import { scoped } from '../../shared/companyScope';
+import { paraCadaEmpresa } from '../../shared/jobsDaEmpresa';
 
 /**
- * Roda fora de requisição (node-cron): varre todas as empresas com `db`
- * direto, e cada aviso nasce na empresa da própria OS (etapa 2c1). O
- * companyId nas tarefas agendadas é da etapa 2d.
+ * Roda fora de requisição (node-cron), empresa por empresa (etapa 3b): com a
+ * trava do banco, uma consulta sem empresa no contexto não vê nenhuma OS. Cada
+ * aviso nasce na empresa da própria OS.
  *
  * Helper: query OS with outstanding balance, filtered by a raw date condition.
  */
 async function fetchOverdueRows(dateCondition: string, dateParam: string) {
-  return db('work_orders')
+  return scoped('work_orders')
     .join('budgets', 'work_orders.budget_id', 'budgets.id')
     .join('clients', 'budgets.client_id', 'clients.id')
     .leftJoin('payments', 'work_orders.id', 'payments.order_id')
@@ -60,6 +61,19 @@ export async function runDueDateAlerts(): Promise<void> {
   let alertCount = 0;
 
   try {
+    await paraCadaEmpresa('DueDateAlert', async () => {
+      alertCount += await alertasDaEmpresa(todayStr, alertDateStr);
+    });
+    logger.info(`⏰ [DueDateAlert] ${alertCount} alerta(s) de vencimento criado(s).`);
+  } catch (err: any) {
+    logger.error(`⏰ [DueDateAlert] Erro ao verificar vencimentos: ${err?.message}`);
+  }
+}
+
+/** Os avisos de uma empresa (a do contexto). Devolve quantos foram criados. */
+async function alertasDaEmpresa(todayStr: string, alertDateStr: string): Promise<number> {
+  let alertCount = 0;
+  {
     // ────────────────────────────────────────────────────────────
     // 1. OSs ATRASADAS (due_date < hoje)
     // ────────────────────────────────────────────────────────────
@@ -76,8 +90,7 @@ export async function runDueDateAlerts(): Promise<void> {
       if (balance.lte(0)) continue;
 
       // Dedup: skip if already notified today for this OS
-      const alreadyNotified = await db('notifications')
-        .where('company_id', row.company_id)
+      const alreadyNotified = await scoped('notifications')
         .whereRaw(`link = ? AND DATE(created_at) = ?`, ['/finance', todayStr])
         .where('message', 'like', `%OS #${row.order_number || ''}%`)
         .where('title', 'like', `%Atrasada%`)
@@ -115,8 +128,7 @@ export async function runDueDateAlerts(): Promise<void> {
 
       if (balance.lte(0)) continue;
 
-      const alreadyNotified = await db('notifications')
-        .where('company_id', row.company_id)
+      const alreadyNotified = await scoped('notifications')
         .whereRaw(`link = ? AND DATE(created_at) = ?`, ['/finance', todayStr])
         .where('message', 'like', `%OS #${row.order_number || ''}%`)
         .where('title', 'like', `%3 Dias%`)
@@ -139,10 +151,8 @@ export async function runDueDateAlerts(): Promise<void> {
       alertCount++;
     }
 
-    logger.info(`⏰ [DueDateAlert] ${alertCount} alerta(s) de vencimento criado(s).`);
-  } catch (err: any) {
-    logger.error(`⏰ [DueDateAlert] Erro ao verificar vencimentos: ${err?.message}`);
   }
+  return alertCount;
 }
 
 export function startDueDateAlertJob(): void {
