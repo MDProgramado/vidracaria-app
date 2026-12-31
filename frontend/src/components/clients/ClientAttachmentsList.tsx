@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Attachment } from '../../services/clientService';
 import { Paperclip, Plus, Image as ImageIcon, FileText, Download, Trash2, X, UploadCloud } from 'lucide-react';
+import { abrirArquivo } from '../../services/arquivoService';
 
 interface ClientAttachmentsListProps {
   attachments: Attachment[];
@@ -181,16 +182,14 @@ export const ClientAttachmentsList: React.FC<ClientAttachmentsListProps> = ({ at
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
-                  <a
-                    href={a.file_url}
-                    target="_blank"
-                    rel="noreferrer"
-                    download
+                  <button
+                    type="button"
+                    onClick={() => { void abrirArquivo(a.file_url); }}
                     className="p-2 text-neutral-500 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors"
                     title="Baixar / Visualizar"
                   >
                     <Download size={18} />
-                  </a>
+                  </button>
                   {onRemove && (
                     <button
                       onClick={() => handleDelete(a.id, a.tag)}

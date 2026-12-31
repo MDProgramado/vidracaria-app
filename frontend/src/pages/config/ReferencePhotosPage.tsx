@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ImagePlus, Images, Trash2, Filter, Loader2 } from 'lucide-react';
 import { imageService, ReferencePhoto } from '../../services/imageService';
+import { ImagemComLogin } from '../../components/arquivos/ImagemComLogin';
 
 const REFERENCE_CATEGORIES = [
   'GERAL',
@@ -243,7 +244,7 @@ export const ReferencePhotosPage: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {photos.map((photo) => (
               <div key={photo.id} className="border border-neutral-200 rounded-xl overflow-hidden group">
-                <img
+                <ImagemComLogin
                   src={photo.photo_url}
                   alt={photo.description || `Foto de referência ${photo.category}`}
                   className="w-full h-40 object-cover bg-neutral-50"
