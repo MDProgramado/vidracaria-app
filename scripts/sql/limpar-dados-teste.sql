@@ -13,7 +13,9 @@ DECLARE
   manter text[] := array[
     'glass_prices', 'accessories', 'labor_prices', 'product_templates',
     'template_items', 'budget_examples', 'system_parameters', 'company_settings',
-    'companies', 'knex_migrations', 'knex_migrations_lock'
+    'companies', 'knex_migrations', 'knex_migrations_lock',
+    -- Etapa 5: os admins da plataforma nunca saem na limpeza.
+    'platform_admins'
   ];
   lista text;
 BEGIN

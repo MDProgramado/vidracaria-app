@@ -23,6 +23,8 @@ const MANTIDAS = [
   'companies',
   'knex_migrations',
   'knex_migrations_lock',
+  // Etapa 5: a limpeza não apaga os admins da plataforma.
+  'platform_admins',
 ];
 // client_code_seq só existe em bancos antigos; o código do cliente sai de MAX(code) + 1.
 const SEQUENCIAS_POSSIVEIS = ['budget_number_seq', 'order_number_seq', 'client_code_seq'];
@@ -74,6 +76,7 @@ describe('limpar-dados-teste.sql', () => {
       // Cria os próprios dados: outros testes podem ter esvaziado essas tabelas antes deste.
       await trx('clients').insert({ company_id: TEMPLATE_COMPANY_ID, name: 'Cliente de teste da limpeza', phone: '71999990000' });
       await trx('users').insert({ company_id: TEMPLATE_COMPANY_ID, name: 'Usuário da limpeza', email: 'limpeza@teste.local', password_hash: 'x' });
+      await trx('platform_admins').insert({ name: 'Admin da limpeza', email: 'limpeza-plataforma@teste.local', password_hash: 'x' });
       await trx('glass_prices').insert({
         company_id: TEMPLATE_COMPANY_ID,
         name: 'Vidro da limpeza', category: 'teste', thickness_mm: 8, cost_price: 1, sell_price: 2,
@@ -82,6 +85,7 @@ describe('limpar-dados-teste.sql', () => {
       expect(antes.clients).toBeGreaterThan(0);
       expect(antes.users).toBeGreaterThan(0);
       expect(antes.glass_prices).toBeGreaterThan(0);
+      expect(antes.platform_admins).toBeGreaterThan(0);
 
       await trx.raw(sql);
 
