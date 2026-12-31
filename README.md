@@ -225,14 +225,29 @@ O backup do banco é o serviço `db-backup` (roda com o superusuário):
 ```bash
 docker compose --profile backup run --rm db-backup
 ```
-O backup automático é só esse serviço. Na VPS ele roda todo dia às 02:00 pelo `crontab` do servidor. Cada execução grava `vidracaria_<data>.dump` no volume `backups` e apaga os dumps com mais de 14 dias. Se o `pg_dump` falhar, o serviço termina com erro e não apaga nada.
+O backup é só esse serviço: o app não faz mais backup (etapa 5). Com a trava do banco, o usuário do app não consegue ler tudo, então um backup feito por ele sairia incompleto. Na VPS o `db-backup` roda todo dia às 02:00 pelo `crontab` do servidor. Cada execução grava `vidracaria_<data>.dump` no volume `backups` e apaga os dumps com mais de 14 dias. Se o `pg_dump` falhar, o serviço termina com erro e não apaga nada.
 
-O backup do banco e a saúde detalhada (`/health/detailed` e `/health/metrics`) não são das empresas (etapa 4). As rotas `/api/maintenance/*` e essas duas respondem 404 para qualquer usuário de empresa, até para o ADMIN, e as telas saíram do menu. Elas voltam no painel da plataforma (etapa 5). O `GET /health` simples continua aberto, para o monitor e o balanceador.
-
+Para ver os dumps guardados (o nome do volume aparece em `docker volume ls`; com o projeto `vidracaria`, ele é `vidracaria_backups`):
 ```bash
-# Via script shell
-bash backend/scripts/backup.sh
+docker run --rm -v vidracaria_backups:/b alpine ls -la /b
 ```
+
+A saúde detalhada do sistema fica no painel da plataforma (abaixo). O `GET /health` simples continua aberto, para o monitor e o balanceador.
+
+### Painel da plataforma
+O painel é do dono do sistema, separado das vidraçarias. Fica em `<endereço do sistema>/plataforma/login`, com login e token próprios: o token do painel não abre as telas de uma vidraçaria, e o login de uma vidraçaria não abre o painel. O token dura 2 horas e fica só na aba: fechar a aba sai do painel.
+
+Não há tela para criar o admin do painel. Ele é criado por um script, na VPS:
+```bash
+docker compose --profile tools run --rm migrate node dist/database/scripts/criarAdminDaPlataforma.js --email <e-mail> --nome "<nome>"
+```
+O script mostra a senha uma vez só; guarde a senha nessa hora. Rodar de novo com o mesmo e-mail troca a senha.
+
+No painel:
+- **Vidraçarias:** nome, CNPJ, situação, número de usuários, orçamentos e OS, e o último acesso.
+- **Cadastrar vidraçaria:** nome, CNPJ (opcional), nome e e-mail do dono. O sistema cria a vidraçaria com uma cópia da tabela inicial de preços (vidros, acessórios, mão de obra, modelos de produto, exemplos de orçamento e parâmetros) e o usuário ADMIN do dono. A senha temporária do dono aparece uma vez só, na tela do cadastro. No primeiro login, o dono é obrigado a trocar essa senha antes de usar o sistema.
+- **Bloquear e desbloquear:** o bloqueio pede um motivo. A vidraçaria bloqueada não entra, e quem já está logado recebe "Acesso suspenso. Fale com o suporte." na próxima ação. Os dados continuam guardados. A empresa modelo da plataforma não aparece na lista e não pode ser bloqueada.
+- **Saúde do sistema:** banco, Redis, arquivos e cache, e as métricas dos últimos 5 minutos.
 
 ---
 
@@ -256,7 +271,7 @@ O projeto possui **4 níveis de testes automatizados**, cobrindo desde unidades 
 
 ### 1. Testes Unitários e de Integração no Backend (Jest)
 
-Localizados em `backend/src/modules/**/__tests__/`, `backend/src/shared/__tests__/` e `backend/src/__tests__/integration/` (**107 suítes e 849 testes** unitários e de integração, rodados no [CI](.github/workflows/ci.yml) com Postgres e Redis).
+Localizados em `backend/src/modules/**/__tests__/`, `backend/src/shared/__tests__/` e `backend/src/__tests__/integration/` (**111 suítes e 870 testes** unitários e de integração, rodados no [CI](.github/workflows/ci.yml) com Postgres e Redis).
 
 Os testes de integração precisam de um Postgres e um Redis. Exemplo de variáveis:
 `DATABASE_URL` e `TEST_DATABASE_URL` apontando para um banco de teste, `REDIS_URL` e `JWT_SECRET`
@@ -325,10 +340,10 @@ npm run test:setup
   npx jest src/modules/schedule/__tests__/schedule.service.test.ts
   ```
 
-- **Backup e Manutenção:**
+- **Painel da plataforma e troca da senha temporária:**
   ```bash
   cd backend
-  npx jest src/modules/maintenance/__tests__/backup.service.test.ts
+  npx jest --runInBand src/modules/plataforma src/modules/auth
   ```
 
 - **Health Check & Diagnósticos:**
@@ -354,7 +369,7 @@ npm run test:setup
 
 ### 2. Testes de Unidade no Frontend (Vitest)
 
-Localizados em `frontend/src/**/__tests__/`. Hoje há **8 arquivos com 52 testes**: `budgetStore`, a landing page (botão de demonstração, capítulos, versão sem 3D, vidro parado se o 3D falhar), a recarga da página depois de um deploy, a checagem de que o site público não tem mais a marca da KM, o reconhecimento da resposta de empresa bloqueada, a imagem e o anexo que abrem com login e a página pública do pedido de exclusão de dados.
+Localizados em `frontend/src/**/__tests__/`. Hoje há **11 arquivos com 61 testes**: `budgetStore`, a landing page (botão de demonstração, capítulos, versão sem 3D, vidro parado se o 3D falhar), a recarga da página depois de um deploy, a checagem de que o site público não tem mais a marca da KM, o reconhecimento da resposta de empresa bloqueada, a imagem e o anexo que abrem com login, a página pública do pedido de exclusão de dados, a troca da senha temporária e o painel da plataforma (login, lista, cadastro e bloqueio).
 A cobertura do front-end ainda é pequena.
 
 #### Rodar testes do frontend:
@@ -470,7 +485,6 @@ O projeto gerencia configurações por meio do `dotenv-flow` (`.env.development`
 | `AI_PROVIDER` | Provedor de IA para sugestão de preços | `openrouter` (vazio/outro desativa a sugestão via IA) |
 | `OPENROUTER_API_KEY` | Chave da API OpenRouter para sugestão de preços por IA | Opcional (sem chave, itens sem preço cadastrado ficam para preenchimento manual) |
 | `OPENROUTER_MODEL` | Modelo OpenRouter usado nas sugestões de preço | `openai/gpt-4o-mini` |
-| `BACKUP_DIR` | Diretório para salvamento dos backups | `./backups` |
 | `S3_ENDPOINT` / `S3_ACCESS_KEY` / `S3_SECRET_KEY` | Credenciais do Storage MinIO/S3 | Opcional (se usar cloud storage) |
 
 ---
@@ -525,7 +539,7 @@ vidracaria-app/
 │   │   ├── middleware/            # Auth, Rate Limit, Error Handler
 │   │   └── utils/                 # Helpers, Calculadoras, Loggers
 │   ├── tests/                     # Testes de integração Jest (Parser, Calculadora)
-│   └── scripts/                   # Scripts de backup e manutenção
+│   └── scripts/                   # Cópia das fontes no build
 ├── frontend/                      # Aplicação Web React + Vite + TypeScript
 │   ├── src/
 │   │   ├── components/            # UI Components (Kanban, Layout, Modais)
