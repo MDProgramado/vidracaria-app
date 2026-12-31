@@ -16,14 +16,12 @@ export class HealthController {
         HealthService.checkStorage(),
       ]);
 
-      const backupHealth = HealthService.checkBackup();
       const cacheHealth = HealthService.checkCache();
 
       const checks = {
         database: dbHealth,
         redis: redisHealth,
         storage: storageHealth,
-        last_backup: backupHealth,
         cache: cacheHealth,
       };
 
@@ -48,7 +46,6 @@ export class HealthController {
         database: { status: dbHealth.status, response_ms: dbHealth.response_ms },
         redis: { status: redisHealth.status, response_ms: redisHealth.response_ms },
         storage: { status: storageHealth.status, response_ms: storageHealth.response_ms },
-        last_backup: { status: backupHealth.status, last_run: backupHealth.last_run },
         cache: { status: cacheHealth.status, metrics: cacheHealth.metrics },
       };
 
@@ -65,8 +62,8 @@ export class HealthController {
   }
 
   /**
-   * GET /health/detailed
-   * Rota autenticada (Admin) com detalhes de erros
+   * GET /api/plataforma/saude
+   * Só o painel da plataforma, com os detalhes dos erros
    */
   public async getDetailedHealth(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
@@ -76,14 +73,12 @@ export class HealthController {
         HealthService.checkStorage(),
       ]);
 
-      const backupHealth = HealthService.checkBackup();
       const cacheHealth = HealthService.checkCache();
 
       const checks = {
         database: dbHealth,
         redis: redisHealth,
         storage: storageHealth,
-        last_backup: backupHealth,
         cache: cacheHealth,
       };
 
@@ -104,8 +99,8 @@ export class HealthController {
   }
 
   /**
-   * GET /health/metrics
-   * Rota autenticada (Admin) para métricas dos últimos 5 minutos
+   * GET /api/plataforma/saude/metricas
+   * Só o painel da plataforma: métricas dos últimos 5 minutos
    */
   public getMetrics(req: Request, res: Response): void {
     const metrics = healthMetrics.getMetrics();

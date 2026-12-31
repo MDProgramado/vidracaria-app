@@ -15,7 +15,6 @@ import teamRoutes from './modules/team/team.routes';
 import scheduleRoutes from './modules/schedule/schedule.routes';
 import installsRoutes from './modules/installs/installs.routes';
 import financeRoutes from './modules/finance/finance.routes';
-import maintenanceRoutes from './modules/maintenance/backup.routes';
 import plataformaRoutes from './modules/plataforma/plataforma.routes';
 import healthRoutes from './modules/health/health.routes';
 import auditRoutes from './modules/audit/audit.routes';
@@ -127,7 +126,6 @@ app.use('/api/schedule', scheduleRoutes);
 app.use('/api/installs', installsRoutes);
 app.use('/api/finance', financeRoutes);
 app.use('/api/notifications', notificationsRoutes);
-app.use('/api/maintenance', maintenanceRoutes);
 app.use('/api/fiscal', fiscalRoutes);
 app.use('/api/ai', aiRoutes);
 

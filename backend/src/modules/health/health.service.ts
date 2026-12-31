@@ -1,7 +1,6 @@
 import db from '../../config/database';
 import { S3Client, ListBucketsCommand } from '@aws-sdk/client-s3';
 import Redis from 'ioredis';
-import { BackupService } from '../maintenance/backup.service';
 import { logger } from '../../shared/logger';
 import { env } from '../../config/env';
 
@@ -87,19 +86,5 @@ export class HealthService {
       logger.error(`[HealthService] Storage check failed: ${error.message}`);
       return { status: 'error', response_ms: Date.now() - start, error: error.message };
     }
-  }
-
-  /**
-   * Verifica status do Backup
-   */
-  public static checkBackup(): HealthCheckResult {
-    const backupHealth = BackupService.checkHealth();
-    return {
-      status: backupHealth.healthy ? 'ok' : 'error',
-      last_run: backupHealth.hoursSinceLastBackup !== null 
-        ? new Date(Date.now() - backupHealth.hoursSinceLastBackup * 60 * 60 * 1000).toISOString()
-        : 'N/A',
-      error: backupHealth.alert || undefined
-    };
   }
 }

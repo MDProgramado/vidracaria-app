@@ -37,21 +37,21 @@ describe('Visits, Maintenance & Audit Controller HTTP endpoints', () => {
   });
 
   describe('Maintenance / Backup API', () => {
-    // Etapa 4: o backup é da plataforma; para usuário de empresa a rota não existe.
-    it('GET /api/maintenance/backup/status - 401 para usuário de empresa', async () => {
+    // Etapa 5: o backup do app saiu; o backup do banco é só o db-backup do compose.
+    it('GET /api/maintenance/backup/status - a rota saiu (404)', async () => {
       const res = await request(app)
         .get('/api/maintenance/backup/status')
         .set(authHeader);
 
-      expect(res.status).toBe(401);
+      expect(res.status).toBe(404);
     });
 
-    it('POST /api/maintenance/backup - 401 para usuário de empresa', async () => {
+    it('POST /api/maintenance/backup - a rota saiu (404)', async () => {
       const res = await request(app)
         .post('/api/maintenance/backup')
         .set(authHeader);
 
-      expect(res.status).toBe(401);
+      expect(res.status).toBe(404);
     });
   });
 

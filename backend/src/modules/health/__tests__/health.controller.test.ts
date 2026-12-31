@@ -26,7 +26,6 @@ describe('HealthController Unit Tests', () => {
     (HealthService.checkDatabase as jest.Mock).mockResolvedValue(mockHealthy);
     (HealthService.checkRedis as jest.Mock).mockResolvedValue(mockHealthy);
     (HealthService.checkStorage as jest.Mock).mockResolvedValue(mockHealthy);
-    (HealthService.checkBackup as jest.Mock).mockReturnValue({ status: 'ok', last_run: new Date().toISOString() });
     (HealthService.checkCache as jest.Mock).mockReturnValue({ status: 'ok', metrics: {} });
 
     await healthController.getHealth(req, res, next);
@@ -40,7 +39,6 @@ describe('HealthController Unit Tests', () => {
     (HealthService.checkDatabase as jest.Mock).mockResolvedValue(mockHealthy);
     (HealthService.checkRedis as jest.Mock).mockResolvedValue(mockError);
     (HealthService.checkStorage as jest.Mock).mockResolvedValue(mockHealthy);
-    (HealthService.checkBackup as jest.Mock).mockReturnValue({ status: 'ok', last_run: null });
     (HealthService.checkCache as jest.Mock).mockReturnValue({ status: 'ok', metrics: {} });
 
     await healthController.getHealth(req, res, next);
@@ -53,7 +51,6 @@ describe('HealthController Unit Tests', () => {
     (HealthService.checkDatabase as jest.Mock).mockResolvedValue(mockError);
     (HealthService.checkRedis as jest.Mock).mockResolvedValue(mockHealthy);
     (HealthService.checkStorage as jest.Mock).mockResolvedValue(mockHealthy);
-    (HealthService.checkBackup as jest.Mock).mockReturnValue({ status: 'ok', last_run: null });
     (HealthService.checkCache as jest.Mock).mockReturnValue({ status: 'ok', metrics: {} });
 
     await healthController.getHealth(req, res, next);
@@ -75,7 +72,6 @@ describe('HealthController Unit Tests', () => {
     (HealthService.checkDatabase as jest.Mock).mockResolvedValue(mockHealthy);
     (HealthService.checkRedis as jest.Mock).mockResolvedValue(mockHealthy);
     (HealthService.checkStorage as jest.Mock).mockResolvedValue(mockHealthy);
-    (HealthService.checkBackup as jest.Mock).mockReturnValue({ status: 'ok', last_run: null });
     (HealthService.checkCache as jest.Mock).mockReturnValue({ status: 'ok', metrics: {} });
 
     await healthController.getDetailedHealth(req, res, next);
@@ -89,7 +85,6 @@ describe('HealthController Unit Tests', () => {
     (HealthService.checkDatabase as jest.Mock).mockResolvedValue(mockHealthy);
     (HealthService.checkRedis as jest.Mock).mockResolvedValue(mockError);
     (HealthService.checkStorage as jest.Mock).mockResolvedValue(mockHealthy);
-    (HealthService.checkBackup as jest.Mock).mockReturnValue({ status: 'error', last_run: null });
     (HealthService.checkCache as jest.Mock).mockReturnValue({ status: 'ok', metrics: {} });
 
     await healthController.getDetailedHealth(req, res, next);
@@ -102,7 +97,6 @@ describe('HealthController Unit Tests', () => {
     (HealthService.checkDatabase as jest.Mock).mockResolvedValue(mockError);
     (HealthService.checkRedis as jest.Mock).mockResolvedValue(mockHealthy);
     (HealthService.checkStorage as jest.Mock).mockResolvedValue(mockHealthy);
-    (HealthService.checkBackup as jest.Mock).mockReturnValue({ status: 'ok', last_run: null });
     (HealthService.checkCache as jest.Mock).mockReturnValue({ status: 'ok', metrics: {} });
 
     await healthController.getDetailedHealth(req, res, next);

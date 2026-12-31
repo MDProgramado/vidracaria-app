@@ -21,7 +21,6 @@ const envSchema = z.object({
   WHITELIST_IPS: z.string().optional(),
   TRUST_PROXY: z.string().optional(),
   LOG_LEVEL: z.string().optional(),
-  BACKUP_DIR: z.string().optional(),
   S3_ENDPOINT: z.string().optional(),
   S3_REGION: z.string().optional(),
   S3_BUCKET: z.string().optional(),

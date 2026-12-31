@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { loginPlataformaRateLimiter } from '../../middleware/rateLimit';
+import { healthController } from '../health/health.controller';
 import { adminLogado, autenticarPlataforma, loginDaPlataforma } from './plataforma.auth';
 
 const router = Router();
@@ -10,5 +11,9 @@ router.post('/login', loginPlataformaRateLimiter, loginDaPlataforma);
 router.use(autenticarPlataforma);
 
 router.get('/eu', adminLogado);
+
+// Saúde do sistema (seção 7.5 do desenho).
+router.get('/saude', (req, res, next) => healthController.getDetailedHealth(req, res, next));
+router.get('/saude/metricas', (req, res) => healthController.getMetrics(req, res));
 
 export default router;
