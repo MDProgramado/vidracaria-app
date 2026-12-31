@@ -14,10 +14,22 @@ export interface AuthRequest extends Request {
     role: string;
     teamMemberId?: string;
     companyId: string;
+    /** Ainda com a senha temporária (etapa 5). */
+    trocarSenha?: boolean;
   };
 }
 
-type TokenPayload = { userId: string; role: string; teamMemberId?: string; companyId?: string; scope?: 'platform' };
+type TokenPayload = {
+  userId: string;
+  role: string;
+  teamMemberId?: string;
+  companyId?: string;
+  scope?: 'platform';
+  trocarSenha?: boolean;
+};
+
+/** Com a senha temporária, só estas rotas abrem (etapa 5). */
+const ROTAS_DA_TROCA_DE_SENHA = ['/api/auth/me', '/api/auth/logout', '/api/auth/trocar-senha'];
 
 type UsuarioDoToken = NonNullable<AuthRequest['user']>;
 
@@ -45,6 +57,7 @@ function lerTokenDeEmpresa(token: string): UsuarioDoToken | null {
     role: decoded.role,
     teamMemberId: decoded.teamMemberId,
     companyId: decoded.companyId,
+    ...(decoded.trocarSenha ? { trocarSenha: true } : {}),
   };
 }
 
@@ -61,6 +74,11 @@ export const authenticate = async (req: AuthRequest, res: Response, next: NextFu
   const user = lerTokenDeEmpresa(token);
   if (!user) {
     res.status(401).json({ error: 'Token inválido ou expirado' });
+    return;
+  }
+
+  if (user.trocarSenha && !ROTAS_DA_TROCA_DE_SENHA.includes(req.originalUrl.split('?')[0])) {
+    res.status(403).json({ error: 'Troque a senha para continuar.', code: 'TROCAR_SENHA' });
     return;
   }
 

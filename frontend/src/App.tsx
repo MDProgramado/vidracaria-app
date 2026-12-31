@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Suspense, lazy, useEffect } from 'react';
 import { LoginPage } from './pages/auth/LoginPage';
+import { TrocarSenhaPage } from './pages/auth/TrocarSenhaPage';
 import { AppShell } from './components/layout/AppShell';
 import { PrivateRoute } from './components/auth/PrivateRoute';
 import { useAuthStore } from './stores/authStore';
@@ -51,10 +52,11 @@ const PageLoading = () => (
 import { ResponsiveTester } from './components/dev/ResponsiveTester';
 
 function IndexRoute() {
-  const { isAuthenticated, isInitializing } = useAuthStore();
+  const { isAuthenticated, isInitializing, user } = useAuthStore();
 
   if (isInitializing) return <PageLoading />;
   if (!isAuthenticated) return <Suspense fallback={<PageLoading />}><LandingPage /></Suspense>;
+  if (user?.precisaTrocarSenha) return <Navigate to="/trocar-senha" replace />;
 
   return (
     <Suspense fallback={<PageLoading />}>
@@ -83,6 +85,7 @@ function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/trocar-senha" element={<TrocarSenhaPage />} />
 
       {/* Página pública: landing page para não autenticados, dashboard para autenticados */}
       <Route path="/servicos" element={<Navigate to="/" replace />} />

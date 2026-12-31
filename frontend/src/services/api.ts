@@ -97,6 +97,12 @@ api.interceptors.response.use(
       return Promise.reject(error);
     }
 
+    // Senha temporária: o backend só abre a troca de senha (etapa 5).
+    if (error.response?.status === 403 && error.response?.data?.code === 'TROCAR_SENHA') {
+      window.location.href = '/trocar-senha';
+      return Promise.reject(error);
+    }
+
     if (error.response?.status === 401 && !originalRequest._retry) {
       // Do not attempt to refresh if the original request was the refresh itself or login
       if (originalRequest.url === '/auth/refresh' || originalRequest.url === '/auth/login') {
