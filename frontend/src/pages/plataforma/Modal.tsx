@@ -5,17 +5,20 @@ interface ModalProps {
   titulo: string;
   aoFechar: () => void;
   children: ReactNode;
+  /** Falso numa tela que não pode sumir por engano (a da senha temporária). */
+  fecharComEsc?: boolean;
 }
 
 /** Janela simples do painel: fecha no "Fechar" e no Esc. */
-export function Modal({ titulo, aoFechar, children }: ModalProps) {
+export function Modal({ titulo, aoFechar, children, fecharComEsc = true }: ModalProps) {
   useEffect(() => {
+    if (!fecharComEsc) return;
     const aoTeclar = (e: KeyboardEvent) => {
       if (e.key === 'Escape') aoFechar();
     };
     document.addEventListener('keydown', aoTeclar);
     return () => document.removeEventListener('keydown', aoTeclar);
-  }, [aoFechar]);
+  }, [aoFechar, fecharComEsc]);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/40 p-4">

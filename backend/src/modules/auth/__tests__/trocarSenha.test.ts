@@ -98,18 +98,29 @@ describe('troca obrigatória da senha temporária', () => {
   it('a renovação depois da troca vem sem a marca', async () => {
     const { email, senha } = await novoUsuario('Troca de senha 4');
     const login = await entrar(app, email, senha);
-    // O cookie de antes da troca também renova sem a marca: a flag é lida do banco.
-    const cookieAntigo = login.headers['set-cookie'];
     const troca = await request(app)
       .post('/api/auth/trocar-senha')
       .set(comToken(login.body.accessToken))
       .send({ senhaAtual: senha, senhaNova: `nova-${crypto.randomBytes(6).toString('base64url')}` });
 
-    for (const cookie of [troca.headers['set-cookie'], cookieAntigo]) {
-      const renovacao = await request(app).post('/api/auth/refresh').set('Cookie', cookie);
-      expect(renovacao.status).toBe(200);
-      expect(jwt.decode(renovacao.body.accessToken)).not.toHaveProperty('trocarSenha');
-    }
+    const renovacao = await request(app).post('/api/auth/refresh').set('Cookie', troca.headers['set-cookie']);
+    expect(renovacao.status).toBe(200);
+    expect(jwt.decode(renovacao.body.accessToken)).not.toHaveProperty('trocarSenha');
+  });
+
+  it('a sessão aberta com a senha temporária cai depois da troca', async () => {
+    // Quem soube da senha temporária e entrou antes do dono não fica com o acesso.
+    const { email, senha } = await novoUsuario('Troca de senha 4b');
+    const sessaoDeOutro = await entrar(app, email, senha);
+    const login = await entrar(app, email, senha);
+    await request(app)
+      .post('/api/auth/trocar-senha')
+      .set(comToken(login.body.accessToken))
+      .send({ senhaAtual: senha, senhaNova: `nova-${crypto.randomBytes(6).toString('base64url')}` })
+      .expect(200);
+
+    const renovacao = await request(app).post('/api/auth/refresh').set('Cookie', sessaoDeOutro.headers['set-cookie']);
+    expect(renovacao.status).toBe(401);
   });
 
   it('a renovação antes da troca continua com a marca', async () => {

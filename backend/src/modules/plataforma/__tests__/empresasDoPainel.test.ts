@@ -36,7 +36,7 @@ describe('empresas no painel da plataforma', () => {
   }
 
   beforeAll(async () => {
-    const { senha } = await criarOuTrocarAdmin(EMAIL_ADMIN, 'Admin das empresas');
+    const { senha } = await criarOuTrocarAdmin(EMAIL_ADMIN, 'Admin das empresas', db);
     token = (await request(app).post('/api/plataforma/login').send({ email: EMAIL_ADMIN, password: senha })).body.token;
     A = await criarEmpresaDeTeste('Vidraçaria A do painel');
     B = await criarEmpresaDeTeste('Vidraçaria B do painel');

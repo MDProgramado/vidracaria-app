@@ -15,6 +15,7 @@ import { criarOuTrocarAdmin } from '../../../database/scripts/criarAdminDaPlataf
 import { apagarEmpresaDeTeste } from '../../../__tests__/helpers/empresaDeTeste';
 import { carregarComoUsuarioDoApp } from '../../../__tests__/helpers/appComoUsuarioDoApp';
 import { tabelaInicial } from '../cadastroDeEmpresa';
+import { logger } from '../../../shared/logger';
 
 const MODELO = TEMPLATE_COMPANY_ID;
 const TABELAS = ['glass_prices', 'accessories', 'labor_prices', 'product_templates', 'template_items', 'budget_examples', 'system_parameters'];
@@ -50,7 +51,7 @@ describe('cadastrar vidraçaria pelo painel', () => {
   }
 
   beforeAll(async () => {
-    const { senha } = await criarOuTrocarAdmin(EMAIL_ADMIN, 'Admin do cadastro');
+    const { senha } = await criarOuTrocarAdmin(EMAIL_ADMIN, 'Admin do cadastro', db);
     token = (await request(app).post('/api/plataforma/login').send({ email: EMAIL_ADMIN, password: senha })).body.token;
 
     const vidro = await naModelo('glass_prices', { name: 'Vidro 8mm do cadastro', category: 'temperado', thickness_mm: 8, cost_price: 100, sell_price: 180 });
@@ -183,13 +184,18 @@ describe('cadastrar vidraçaria pelo painel', () => {
   it('se a cópia falha no meio, nada fica', async () => {
     const empresasAntes = await db('companies').count({ n: '*' });
     const usuariosAntes = await db('users').count({ n: '*' });
-    const espiao = jest.spyOn(tabelaInicial, 'copiar').mockRejectedValueOnce(new Error('falha no meio'));
+    const falha = new Error('falha no meio');
+    const espiao = jest.spyOn(tabelaInicial, 'copiar').mockRejectedValueOnce(falha);
+    const log = jest.spyOn(logger, 'error');
     try {
       const res = await cadastrar({ nome: 'Vidraçaria que falha', dono: dono(`dono-${SUFIXO}-7@teste.local`) });
       expect(res.status).toBe(500);
-      expect(res.body.error).not.toContain('falha no meio');
+      expect(res.body).toEqual({ error: 'Erro interno. Tente de novo.' });
+      // A tela não mostra a causa, mas o log guarda o erro original.
+      expect(log).toHaveBeenCalledWith(expect.any(String), falha);
     } finally {
       espiao.mockRestore();
+      log.mockRestore();
     }
     expect(await db('companies').count({ n: '*' })).toEqual(empresasAntes);
     expect(await db('users').count({ n: '*' })).toEqual(usuariosAntes);

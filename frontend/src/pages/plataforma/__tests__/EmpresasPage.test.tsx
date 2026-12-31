@@ -71,8 +71,16 @@ describe('EmpresasPage', () => {
       dono: { nome: 'Ana', email: 'dono@nova.com' },
     });
 
+    // A senha some ao fechar: o Esc não fecha esta tela, e o "Fechar" pede confirmação.
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.getByText('Tmp-abc123XYZ')).toBeInTheDocument();
+    const confirmar = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar' }));
+    expect(confirmar).toHaveBeenCalledWith('Já copiou a senha? Ela não aparece de novo.');
+    expect(screen.getByText('Tmp-abc123XYZ')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Fechar' }));
     await waitFor(() => expect(screen.queryByText('Tmp-abc123XYZ')).not.toBeInTheDocument());
+    confirmar.mockRestore();
     fireEvent.click(screen.getByRole('button', { name: 'Cadastrar vidraçaria' }));
     expect(screen.getByLabelText('Nome da vidraçaria')).toHaveValue('');
     expect(screen.queryByText('Tmp-abc123XYZ')).not.toBeInTheDocument();

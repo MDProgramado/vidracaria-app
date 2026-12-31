@@ -54,9 +54,14 @@ export function CadastrarEmpresaModal({ aoFechar, aoCadastrar }: Props) {
     setCopiado(true);
   };
 
+  // A senha não aparece de novo: fechar esta tela pede confirmação.
+  const fecharResultado = () => {
+    if (window.confirm('Já copiou a senha? Ela não aparece de novo.')) aoFechar();
+  };
+
   if (resultado) {
     return (
-      <Modal titulo="Cadastrar vidraçaria" aoFechar={aoFechar}>
+      <Modal titulo="Cadastrar vidraçaria" aoFechar={fecharResultado} fecharComEsc={false}>
         <p className="text-sm text-neutral-700">Vidraçaria cadastrada. Passe estes dados ao dono. A senha aparece só agora.</p>
         <dl className="mt-4 space-y-3 bg-neutral-50 border border-neutral-200 rounded-lg p-4">
           <div>

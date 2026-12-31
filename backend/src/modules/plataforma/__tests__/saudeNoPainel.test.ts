@@ -16,7 +16,7 @@ describe('saúde do sistema no painel', () => {
   let empresa: Awaited<ReturnType<typeof criarEmpresaDeTeste>>;
 
   beforeAll(async () => {
-    const { senha } = await criarOuTrocarAdmin(EMAIL, 'Admin da saúde');
+    const { senha } = await criarOuTrocarAdmin(EMAIL, 'Admin da saúde', db);
     const res = await request(app).post('/api/plataforma/login').send({ email: EMAIL, password: senha });
     tokenDaPlataforma = res.body.token;
     empresa = await criarEmpresaDeTeste('Empresa da saúde');

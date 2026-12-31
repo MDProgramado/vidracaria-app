@@ -8,12 +8,21 @@
  *
  * A senha é gerada aqui e aparece uma vez só, na tela. Ela não fica salva em
  * lugar nenhum. Rodar de novo com o mesmo e-mail gera outra senha.
+ *
+ * O container `migrate` só tem NODE_ENV e DATABASE_URL. Por isso o script não
+ * importa config/env nem config/database (que exigem JWT_SECRET e outros): a
+ * conexão vem do knexfile, como no `npm run migrate`.
  */
 import crypto from 'node:crypto';
 import bcrypt from 'bcrypt';
-import db from '../../config/database';
+import knex, { Knex } from 'knex';
+import config from '../../knexfile';
 
-export async function criarOuTrocarAdmin(email: string, nome: string): Promise<{ criado: boolean; senha: string }> {
+export async function criarOuTrocarAdmin(
+  email: string,
+  nome: string,
+  db: Knex,
+): Promise<{ criado: boolean; senha: string }> {
   const emailLimpo = email.trim().toLowerCase();
   const nomeLimpo = nome.trim();
   if (!emailLimpo.includes('@') || !nomeLimpo) {
@@ -37,7 +46,9 @@ function argumento(nome: string): string {
 }
 
 if (require.main === module) {
-  criarOuTrocarAdmin(argumento('--email'), argumento('--nome'))
+  const ambiente = (process.env.NODE_ENV || 'development') as keyof typeof config;
+  const db = knex(config[ambiente] || config.development);
+  criarOuTrocarAdmin(argumento('--email'), argumento('--nome'), db)
     .then(({ criado, senha }) => {
       console.log(criado ? 'Admin da plataforma criado.' : 'Senha do admin da plataforma trocada.');
       console.log(`Senha: ${senha}`);

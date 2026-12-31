@@ -107,8 +107,14 @@ export const AuthService = {
       }
       await gravarUltimoAcesso(user.id, user.company_id);
 
-      // A marca vem do banco, não do token antigo: depois da troca, renova sem ela.
-      return emitirTokens(user, await precisaTrocarSenha(user.id, user.company_id));
+      // A marca vem do banco. Um cookie com a marca de uma senha temporária que
+      // já foi trocada é de uma sessão aberta antes da troca: não renova. A
+      // sessão de quem trocou recebeu um cookie novo, sem a marca.
+      const trocarSenha = await precisaTrocarSenha(user.id, user.company_id);
+      if (decoded.trocarSenha && !trocarSenha) {
+        throw new Error('Sessão aberta com a senha temporária');
+      }
+      return emitirTokens(user, trocarSenha);
     } catch (error) {
       if (error instanceof EmpresaBloqueadaError) throw error;
       throw new Error('Refresh token inválido ou expirado');

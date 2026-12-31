@@ -21,7 +21,7 @@ async function entrar(email: string, password: string) {
 describe('login da plataforma', () => {
   // Dentro do describe: o afterAll do setup.ts fecha o banco depois deste.
   beforeAll(async () => {
-    ({ senha } = await criarOuTrocarAdmin(EMAIL, 'Admin de teste'));
+    ({ senha } = await criarOuTrocarAdmin(EMAIL, 'Admin de teste', db));
     empresa = await criarEmpresaDeTeste('Empresa do login da plataforma');
   });
 
@@ -82,7 +82,7 @@ describe('login da plataforma', () => {
 
   it('token de um admin apagado não vale', async () => {
     const email = `apagado-${Date.now()}@teste.local`;
-    const criado = await criarOuTrocarAdmin(email, 'Vai sair');
+    const criado = await criarOuTrocarAdmin(email, 'Vai sair', db);
     const { body } = await entrar(email, criado.senha);
     const antes = await request(app).get('/api/plataforma/eu').set('Authorization', `Bearer ${body.token}`);
     expect(antes.status).toBe(200);
