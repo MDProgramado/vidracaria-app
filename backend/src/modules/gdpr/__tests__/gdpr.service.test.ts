@@ -3,6 +3,14 @@ import db from '../../../config/database';
 import { itNaEmpresa } from '../../../__tests__/helpers/empresaDeTeste';
 import { TEMPLATE_COMPANY_ID } from '../../../shared/companies';
 
+/** Etapa 4: o pedido nasce pelo link da empresa, sem cliente, e o ADMIN liga depois. */
+async function pedidoLigadoA(clienteId: string | null, nome: string): Promise<string> {
+  await gdprService.criarPedidoPublico(TEMPLATE_COMPANY_ID, { nome, telefone: '71999990000' });
+  const { id } = await db('gdpr_requests').where({ contact_name: nome }).orderBy('requested_at', 'desc').first();
+  if (clienteId) await gdprService.vincularCliente(id, clienteId);
+  return id;
+}
+
 describe('GdprService Comprehensive Unit Tests', () => {
   let clientId: string;
   let requestId: string;
@@ -67,8 +75,8 @@ describe('GdprService Comprehensive Unit Tests', () => {
   });
 
   itNaEmpresa('creates a new deletion request for client', async () => {
-    const req = await gdprService.requestDeletion(clientId);
-    expect(req).toHaveProperty('id');
+    const id = await pedidoLigadoA(clientId, `Pedido do serviço ${Date.now()}`);
+    const req = await db('gdpr_requests').where({ id }).first();
     expect(req.client_id).toBe(clientId);
     expect(req.status).toBe('PENDING');
     requestId = req.id;
@@ -136,9 +144,12 @@ describe('GdprService Comprehensive Unit Tests', () => {
   });
 
   itNaEmpresa('throws error for non-existent client request', async () => {
+    const nome = `Pedido sem cliente ${Date.now()}`;
+    const id = await pedidoLigadoA(null, nome);
     await expect(
-      gdprService.requestDeletion('00000000-0000-0000-0000-000000000000')
+      gdprService.vincularCliente(id, '00000000-0000-0000-0000-000000000000')
     ).rejects.toThrow('Cliente não encontrado');
+    await db('gdpr_requests').where({ id }).del();
   });
 
   itNaEmpresa('rejects a deletion request with justification', async () => {
@@ -149,7 +160,7 @@ describe('GdprService Comprehensive Unit Tests', () => {
       type: 'PF'
     }).returning('*');
 
-    const req = await gdprService.requestDeletion(c.id);
+    const req = { id: await pedidoLigadoA(c.id, `Pedido para recusar ${Date.now()}`) };
     const rejRes = await gdprService.rejectDeletion(req.id, adminUuid, 'Possui OS pendente');
     expect(rejRes.success).toBe(true);
 

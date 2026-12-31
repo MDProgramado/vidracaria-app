@@ -9,6 +9,8 @@ export interface User {
   email: string;
   role: string;
   teamMemberId?: string;
+  /** Vem do login e do /me (etapa 1). */
+  companyId?: string;
 }
 
 interface AuthState {

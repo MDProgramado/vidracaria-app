@@ -6,7 +6,6 @@
 import crypto from 'node:crypto';
 import bcrypt from 'bcrypt';
 import db from '../../config/database';
-import * as migracao from '../../database/migrations/20261230_funcao_empresa_do_cliente';
 import { criarEmpresaDeTeste, apagarEmpresaDeTeste } from '../../__tests__/helpers/empresaDeTeste';
 import { carregarComoUsuarioDoApp } from '../../__tests__/helpers/appComoUsuarioDoApp';
 
@@ -113,34 +112,13 @@ describe('o que roda sem empresa, com a trava ligada (etapa 3b)', () => {
     expect(vistas).not.toContain(A.companyId);
   });
 
-  it('o pedido público de exclusão acha a empresa do cliente', async () => {
-    const pedido = await m.gdpr.gdprService.requestDeletion(dadosB.clienteId);
-    expect(pedido.company_id).toBe(B.companyId);
-    await expect(m.gdpr.gdprService.requestDeletion(crypto.randomUUID())).rejects.toThrow('Cliente não encontrado');
-  });
-
-  it('a função da empresa do cliente é segura', async () => {
-    const { rows } = await db.raw(
-      `select p.prosecdef, p.proconfig,
-              has_function_privilege('public', p.oid, 'EXECUTE') as publico,
-              has_function_privilege('vidracaria_app', p.oid, 'EXECUTE') as app
-       from pg_proc p where p.oid = ?::regprocedure`,
-      [migracao.FUNCAO_EMPRESA_DO_CLIENTE],
-    );
-    expect(rows[0]).toEqual({ prosecdef: true, proconfig: ['search_path=public, pg_temp'], publico: false, app: true });
-
-    const existe = async (conn: typeof db) =>
-      (await conn.raw(`select to_regprocedure(?) is not null as existe`, [migracao.FUNCAO_EMPRESA_DO_CLIENTE])).rows[0].existe;
-    await db
-      .transaction(async (trx) => {
-        await migracao.down(trx);
-        expect(await existe(trx as unknown as typeof db)).toBe(false);
-        await migracao.up(trx);
-        expect(await existe(trx as unknown as typeof db)).toBe(true);
-        throw new Error('desfazer');
-      })
-      .catch((err) => {
-        if (err.message !== 'desfazer') throw err;
-      });
+  // Etapa 4: o pedido público é pelo link da empresa, e a função que achava a
+  // empresa do cliente saiu (o teste dela também: a regra não existe mais).
+  it('o pedido público pelo link grava na empresa do link', async () => {
+    const nome = `Pedido com trava ${crypto.randomUUID()}`;
+    await m.gdpr.gdprService.criarPedidoPublico(B.companyId, { nome, telefone: '71999990000' });
+    const linha = await db('gdpr_requests').where({ contact_name: nome }).first();
+    expect(linha.company_id).toBe(B.companyId);
+    expect(linha.client_id).toBeNull();
   });
 });

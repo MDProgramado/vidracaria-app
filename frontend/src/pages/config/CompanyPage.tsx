@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { useConfigStore } from '../../stores/configStore';
+import { LinkDePrivacidade } from '../../components/gdpr/LinkDePrivacidade';
 import { configService, CompanySettings, fiscalService, FiscalConfig, FiscalValidation } from '../../services/configService';
 import { formatPhone, formatCPF, formatCNPJ } from '../../utils/formatters';
 import { 
@@ -464,6 +465,8 @@ export const CompanyPage: React.FC = () => {
               />
             </div>
           </div>
+
+          <LinkDePrivacidade />
 
           {/* SEÇÃO 2: DADOS DA EMPRESA */}
           <div className="bg-white rounded-2xl shadow-sm border border-neutral-200 p-6 sm:p-8 space-y-6">

@@ -32,6 +32,7 @@ const FinancePage = lazy(() => import('./pages/finance/FinancePage').then(module
 const FiscalInvoicesPage = lazy(() => import('./pages/finance/FiscalInvoicesPage').then(module => ({ default: module.FiscalInvoicesPage })));
 const PrivacyPage = lazy(() => import('./pages/legal/PrivacyPage').then(module => ({ default: module.PrivacyPage })));
 const TermsPage = lazy(() => import('./pages/legal/TermsPage').then(module => ({ default: module.TermsPage })));
+const PedidoLgpdPage = lazy(() => import('./pages/legal/PedidoLgpdPage').then(module => ({ default: module.PedidoLgpdPage })));
 const GdprDashboard = lazy(() => import('./pages/admin/GdprDashboard').then(module => ({ default: module.GdprDashboard })));
 const DashboardPage = lazy(() => import('./pages/dashboard/DashboardPage').then(module => ({ default: module.DashboardPage })));
 const PricingInsightsPage = lazy(() => import('./pages/dashboard/PricingInsightsPage').then(module => ({ default: module.PricingInsightsPage })));
@@ -88,6 +89,7 @@ function App() {
       <Route path="/contato" element={<Navigate to="/" replace />} />
       <Route path="/privacy" element={<Suspense fallback={<PageLoading />}><PrivacyPage /></Suspense>} />
       <Route path="/terms" element={<Suspense fallback={<PageLoading />}><TermsPage /></Suspense>} />
+      <Route path="/privacidade/:companyId" element={<Suspense fallback={<PageLoading />}><PedidoLgpdPage /></Suspense>} />
 
       {/* Rotas Protegidas dentro do AppShell */}
       <Route path="/" element={<AppShell />}>

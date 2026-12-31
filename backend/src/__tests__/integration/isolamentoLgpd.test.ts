@@ -61,18 +61,20 @@ describe('isolamento da LGPD entre empresas', () => {
     expect(auditoria).toEqual([]);
   });
 
-  it('pedido público nasce na empresa do cliente', async () => {
-    const res = await request(app).post('/api/gdpr/request-deletion').send({ clientId: cA });
+  // Etapa 4: o pedido público é pelo link da empresa, não pelo id do cliente.
+  it('pedido público nasce na empresa do link', async () => {
+    const nome = `Pedido LGPD ${crypto.randomUUID()}`;
+    const res = await request(app).post(`/api/gdpr/empresas/${A.companyId}/pedidos`).send({ nome, telefone });
     expect(res.status).toBe(201);
 
-    const linha = await db('gdpr_requests').where('id', res.body.id).first();
+    const linha = await db('gdpr_requests').where('contact_name', nome).first();
     expect(linha.company_id).toBe(A.companyId);
     expect(linha.company_id).not.toBe(TEMPLATE_COMPANY_ID);
 
     const deA = await comoA(request(app).get('/api/gdpr/requests'));
-    expect(deA.body.map((p: { id: string }) => p.id)).toContain(res.body.id);
+    expect(deA.body.map((p: { id: string }) => p.id)).toContain(linha.id);
     const deB = await comoB(request(app).get('/api/gdpr/requests'));
-    expect(deB.body.map((p: { id: string }) => p.id)).not.toContain(res.body.id);
+    expect(deB.body.map((p: { id: string }) => p.id)).not.toContain(linha.id);
   });
 
   it('A resolve o próprio pedido e a auditoria fica em A', async () => {
