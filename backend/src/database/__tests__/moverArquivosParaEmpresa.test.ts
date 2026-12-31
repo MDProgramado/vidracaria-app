@@ -178,6 +178,34 @@ describe('mover os arquivos de hoje para a pasta da empresa (etapa 4)', () => {
     expect(fs.existsSync(path.join(PASTA_DOS_ARQUIVOS, nome))).toBe(false);
   });
 
+  it('arquivo que já está na pasta de uma empresa não é movido nem apagado', async () => {
+    // Um campo de texto livre de A apontando para um arquivo de B não pode
+    // copiar o arquivo de B para A nem apagar o original de B.
+    const B = await criarEmpresaDeTeste('Mover B');
+    try {
+      const relativo = `companies/${B.companyId}/anexos/${crypto.randomUUID()}.txt`;
+      const deB = path.join(PASTA_DOS_ARQUIVOS, relativo);
+      await fs.promises.mkdir(path.dirname(deB), { recursive: true });
+      await fs.promises.writeFile(deB, CONTEUDO);
+      const valor = `/uploads/${relativo}`;
+      const [linha] = await runAsCompany(A.companyId, () =>
+        scoped('reference_photos').insert(withCompany({ photo_url: valor })).returning('id'),
+      );
+      try {
+        const relatorio = await moverArquivos({ aplicar: true, empresas: [A.companyId] });
+        expect(relatorio['reference_photos.photo_url']).toEqual({ movidos: 0, semArquivo: 1, foraDoDisco: 0 });
+        expect(fs.existsSync(deB)).toBe(true);
+        const depois = await runAsCompany(A.companyId, () => scoped('reference_photos').where({ id: linha.id }).first());
+        expect(depois.photo_url).toBe(valor);
+      } finally {
+        await runAsCompany(A.companyId, () => scoped('reference_photos').where({ id: linha.id }).delete());
+      }
+    } finally {
+      await fs.promises.rm(path.join(PASTA_DOS_ARQUIVOS, 'companies', B.companyId), { recursive: true, force: true });
+      await apagarEmpresaDeTeste(B.companyId);
+    }
+  });
+
   it('a lista cobre toda coluna de arquivo', async () => {
     // Colunas com esses nomes que não guardam arquivo: nenhuma hoje. Se uma
     // aparecer, anote aqui com o motivo.

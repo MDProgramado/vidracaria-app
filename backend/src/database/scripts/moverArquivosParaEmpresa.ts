@@ -16,6 +16,8 @@
  *   com o valor `privado:...`. A origem só é apagada no fim, depois que todas
  *   as empresas deram certo, porque o mesmo arquivo pode estar em várias linhas.
  * - Arquivo que não existe é contado em `semArquivo`, e a linha fica como está.
+ *   O mesmo vale para um caminho que já está em `companies/...`: esse não é
+ *   arquivo de antes e não é copiado nem apagado.
  * - Valor `http...` (fora do disco) é contado em `foraDoDisco` e fica como está.
  * - Rodar de novo não move nada: as linhas já movidas não começam com `/uploads/`.
  * - Só para o disco. Se o S3 estiver configurado, o script para sem mexer em nada.
@@ -53,6 +55,10 @@ const PREFIXO_ANTIGO = '/uploads/';
 function extensao(nome: string): string {
   const ext = path.extname(nome).toLowerCase();
   return /^\.[a-z0-9]{1,8}$/.test(ext) ? ext : '';
+}
+
+function jaEstaNumaEmpresa(relativo: string): boolean {
+  return relativo.replace(/\\/g, '/').split('/').filter(Boolean)[0] === 'companies';
 }
 
 async function ehArquivo(caminho: string): Promise<boolean> {
@@ -119,7 +125,10 @@ export async function moverArquivos(opcoes: { aplicar: boolean; empresas?: strin
           .where(coluna, 'like', `${PREFIXO_ANTIGO}%`)
           .select('id', `${coluna} as valor`);
         for (const linha of linhas) {
-          const origem = caminhoNoDisco(PASTA_DOS_ARQUIVOS, linha.valor.slice(PREFIXO_ANTIGO.length));
+          const relativo = linha.valor.slice(PREFIXO_ANTIGO.length);
+          // Arquivo já na pasta de uma empresa não é "de hoje": um campo de
+          // texto livre de A apontando para B não copia nem apaga o arquivo de B.
+          const origem = jaEstaNumaEmpresa(relativo) ? null : caminhoNoDisco(PASTA_DOS_ARQUIVOS, relativo);
           if (!origem || !(await ehArquivo(origem))) {
             conta.semArquivo += 1;
             continue;

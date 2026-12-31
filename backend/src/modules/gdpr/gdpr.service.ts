@@ -149,10 +149,15 @@ export class GdprService {
       }
 
       // 7. Atualiza o status da requisição
+      // O contato que a pessoa deixou no link público também sai (etapa 4).
       await scoped('gdpr_requests', trx).where({ id: requestId }).update({
         status: 'PROCESSED',
         processed_at: new Date(),
         processed_by: adminId,
+        contact_name: null,
+        contact_phone: null,
+        contact_email: null,
+        message: null,
       });
 
       // 8. Log de Auditoria

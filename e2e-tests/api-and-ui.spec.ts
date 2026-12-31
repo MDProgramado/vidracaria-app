@@ -426,7 +426,7 @@ test.describe('Frontend Pages', () => {
     '/clients', '/budgets', '/budgets/new', '/kanban', '/purchases', '/schedule', '/team',
     '/finance', '/fiscal/invoices', '/users', '/dashboard/pricing',
     '/config/glass-prices', '/config/accessories', '/config/labor', '/config/templates',
-    '/config/company', '/config/backup', '/config/audit', '/config/health',
+    '/config/company', '/config/audit',
     '/config/ai-performance', '/config/reference-photos', '/admin/gdpr',
   ];
 

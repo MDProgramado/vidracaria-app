@@ -21,8 +21,12 @@ export async function abrirArquivo(url: string, nome?: string): Promise<void> {
     return;
   }
   const blobUrl = URL.createObjectURL(await buscarArquivo(url));
-  const aba = window.open(blobUrl, '_blank', 'noopener,noreferrer');
-  if (!aba) {
+  // Sem "noopener" nos recursos: com ele o window.open devolve sempre null, e
+  // não daria para saber se a aba abriu. O opener é cortado logo depois.
+  const aba = window.open(blobUrl, '_blank');
+  if (aba) {
+    aba.opener = null;
+  } else {
     const link = document.createElement('a');
     link.href = blobUrl;
     link.download = nome || url.split('/').pop() || 'arquivo';

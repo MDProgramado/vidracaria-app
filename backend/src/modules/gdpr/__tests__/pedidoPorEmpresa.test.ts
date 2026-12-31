@@ -122,7 +122,10 @@ describe('pedido de LGPD por empresa (etapa 4)', () => {
     const processou = await comoA(request(app).post(`/api/gdpr/process/${pedido}`));
     expect(processou.status).toBe(200);
     expect((await db('clients').where('id', clienteDeA).first()).name).toBe('Cliente Anonimizado');
-    expect((await db('gdpr_requests').where('id', pedido).first()).status).toBe('PROCESSED');
+    const processado = await db('gdpr_requests').where('id', pedido).first();
+    expect(processado.status).toBe('PROCESSED');
+    // Quem pediu a exclusão também sai do próprio pedido.
+    expect(processado).toMatchObject({ contact_name: null, contact_phone: null, contact_email: null, message: null });
   });
 
   it('recusar funciona sem cliente', async () => {

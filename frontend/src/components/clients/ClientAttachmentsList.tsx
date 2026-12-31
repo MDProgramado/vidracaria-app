@@ -184,7 +184,7 @@ export const ClientAttachmentsList: React.FC<ClientAttachmentsListProps> = ({ at
                 <div className="flex items-center gap-2 shrink-0">
                   <button
                     type="button"
-                    onClick={() => { void abrirArquivo(a.file_url); }}
+                    onClick={() => { abrirArquivo(a.file_url).catch(() => alert('Não foi possível abrir o anexo. Tente de novo.')); }}
                     className="p-2 text-neutral-500 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors"
                     title="Baixar / Visualizar"
                   >
