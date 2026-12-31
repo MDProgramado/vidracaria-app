@@ -5,9 +5,20 @@ import { LoginInput } from './auth.schema';
 import { env } from '../../config/env';
 import { companyIsActive } from '../../shared/companyStatus';
 import { EmpresaBloqueadaError } from '../../shared/errors';
+import { runAsCompany } from '../../shared/companyContext';
+import { scoped } from '../../shared/companyScope';
 
 const JWT_SECRET = env.JWT_SECRET || 'super-secret-key';
 const JWT_REFRESH_SECRET = env.JWT_REFRESH_SECRET || 'super-refresh-secret-key';
+
+/** O painel da plataforma mostra o último acesso de cada vidraçaria (etapa 5). */
+async function gravarUltimoAcesso(userId: string, companyId: string): Promise<void> {
+  // O await fica dentro: a consulta do Knex só roda quando é esperada, e precisa
+  // rodar dentro do contexto da empresa.
+  await runAsCompany(companyId, async () => {
+    await scoped('users').where({ id: userId }).update({ last_login_at: new Date() });
+  });
+}
 
 export const AuthService = {
   async login(data: LoginInput) {
@@ -29,6 +40,7 @@ export const AuthService = {
     if (!(await companyIsActive(user.company_id))) {
       throw new EmpresaBloqueadaError();
     }
+    await gravarUltimoAcesso(user.id, user.company_id);
 
     const accessToken = jwt.sign(
       { userId: user.id, role: user.role, teamMemberId: user.team_member_id, companyId: user.company_id },
@@ -70,6 +82,7 @@ export const AuthService = {
       if (!(await companyIsActive(user.company_id))) {
         throw new EmpresaBloqueadaError();
       }
+      await gravarUltimoAcesso(user.id, user.company_id);
 
       const newAccessToken = jwt.sign(
         { userId: user.id, role: user.role, teamMemberId: user.team_member_id, companyId: user.company_id },
