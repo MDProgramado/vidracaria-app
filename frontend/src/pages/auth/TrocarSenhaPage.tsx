@@ -61,8 +61,9 @@ export function TrocarSenhaPage() {
       const { data } = await api.post('/auth/trocar-senha', { senhaAtual, senhaNova });
       setAuth(data.user, data.accessToken);
       navigate('/', { replace: true });
-    } catch (err: any) {
-      setErro(err.response?.data?.error ?? 'Erro ao conectar com o servidor.');
+    } catch (err) {
+      const resposta = (err as { response?: { data?: { error?: string } } }).response;
+      setErro(resposta?.data?.error ?? 'Erro ao conectar com o servidor.');
     } finally {
       setEnviando(false);
     }

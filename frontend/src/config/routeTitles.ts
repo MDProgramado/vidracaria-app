@@ -23,8 +23,6 @@ export const ROUTE_TITLES: Array<{ pattern: RegExp; title: string }> = [
   { pattern: /^\/purchases/, title: 'Compras' },
   { pattern: /^\/visits/, title: 'Medição' },
   { pattern: /^\/gdpr/, title: 'LGPD' },
-  { pattern: /^\/backup/, title: 'Backup' },
-  { pattern: /^\/health/, title: 'Saúde do Sistema' },
   { pattern: /^\/profile/, title: 'Meu Perfil' },
 ];
 
