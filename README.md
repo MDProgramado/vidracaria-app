@@ -208,6 +208,18 @@ bash scripts/db-testar-trava-na-copia.sh <arquivo.dump>
 ```
 O script restaura o backup num banco separado, roda as migrations nele, compara o que o app vê com o total de cada tabela e apaga a cópia no fim.
 
+### Arquivos por empresa
+Desde a etapa 4, todo arquivo enviado fica em `uploads/companies/<id da empresa>/...` e só abre pela rota `/api/arquivos/...`, com login, para a empresa dona dele. Para qualquer outra pessoa a resposta é 404. O `/uploads` público saiu. O frontend busca imagens e anexos com o token. O certificado fiscal fica em `privado/companies/<id>/certificados/`, fora de qualquer rota.
+
+Os arquivos de antes da etapa 4 (`/uploads/<nome>`) vão para a pasta da empresa com um script. Sem `--aplicar` ele só conta. Com `--aplicar` ele copia, troca o endereço no banco e só depois apaga o original. Rodar de novo não move nada. Arquivo que não existe é contado e a linha fica como está.
+```bash
+docker compose exec backend node dist/database/scripts/moverArquivosParaEmpresa.js
+docker compose exec backend node dist/database/scripts/moverArquivosParaEmpresa.js --aplicar
+```
+
+### Pedido de exclusão de dados (LGPD)
+Cada vidraçaria tem um link público: `<endereço do sistema>/privacidade/<id da empresa>`. O link aparece em **Dados da Empresa & Pix**, com um botão para copiar. Quem abre vê o nome da vidraçaria e um formulário (nome, telefone ou e-mail, mensagem). O pedido entra só nessa empresa, sem cliente ligado. No **Painel LGPD**, o ADMIN liga o pedido a um cliente e depois processa a exclusão. O sistema não procura a pessoa em outras vidraçarias. O formulário aceita 5 pedidos por IP a cada hora.
+
 ### Executar Backup de Banco e Arquivos
 O backup do banco é o serviço `db-backup` (roda com o superusuário):
 ```bash
@@ -244,7 +256,7 @@ O projeto possui **4 níveis de testes automatizados**, cobrindo desde unidades 
 
 ### 1. Testes Unitários e de Integração no Backend (Jest)
 
-Localizados em `backend/src/modules/**/__tests__/`, `backend/src/shared/__tests__/` e `backend/src/__tests__/integration/` (**101 suítes e 812 testes** unitários e de integração, rodados no [CI](.github/workflows/ci.yml) com Postgres e Redis).
+Localizados em `backend/src/modules/**/__tests__/`, `backend/src/shared/__tests__/` e `backend/src/__tests__/integration/` (**107 suítes e 848 testes** unitários e de integração, rodados no [CI](.github/workflows/ci.yml) com Postgres e Redis).
 
 Os testes de integração precisam de um Postgres e um Redis. Exemplo de variáveis:
 `DATABASE_URL` e `TEST_DATABASE_URL` apontando para um banco de teste, `REDIS_URL` e `JWT_SECRET`
@@ -342,7 +354,7 @@ npm run test:setup
 
 ### 2. Testes de Unidade no Frontend (Vitest)
 
-Localizados em `frontend/src/**/__tests__/`. Hoje há **5 arquivos com 41 testes**: `budgetStore`, a landing page (botão de demonstração, capítulos, versão sem 3D, vidro parado se o 3D falhar), a recarga da página depois de um deploy, a checagem de que o site público não tem mais a marca da KM e o reconhecimento da resposta de empresa bloqueada.
+Localizados em `frontend/src/**/__tests__/`. Hoje há **7 arquivos com 50 testes**: `budgetStore`, a landing page (botão de demonstração, capítulos, versão sem 3D, vidro parado se o 3D falhar), a recarga da página depois de um deploy, a checagem de que o site público não tem mais a marca da KM, o reconhecimento da resposta de empresa bloqueada, a imagem que abre com login e a página pública do pedido de exclusão de dados.
 A cobertura do front-end ainda é pequena.
 
 #### Rodar testes do frontend:
