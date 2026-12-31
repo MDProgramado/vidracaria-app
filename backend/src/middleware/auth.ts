@@ -14,10 +14,12 @@ export interface AuthRequest extends Request {
     role: string;
     teamMemberId?: string;
     companyId: string;
+    /** Só o token do painel da plataforma (etapa 5) tem. */
+    scope?: 'platform';
   };
 }
 
-type TokenPayload = { userId: string; role: string; teamMemberId?: string; companyId?: string };
+type TokenPayload = { userId: string; role: string; teamMemberId?: string; companyId?: string; scope?: 'platform' };
 
 export const authenticate = async (req: AuthRequest, res: Response, next: NextFunction) => {
   const authHeader = req.headers.authorization;

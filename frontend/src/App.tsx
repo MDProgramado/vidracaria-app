@@ -15,9 +15,7 @@ const AccessoriesPage = lazy(() => import('./pages/config/AccessoriesPage').then
 const LaborPage = lazy(() => import('./pages/config/LaborPage').then(module => ({ default: module.LaborPage })));
 const TemplatesPage = lazy(() => import('./pages/config/TemplateCenterPage').then(module => ({ default: module.TemplateCenterPage })));
 const CompanyPage = lazy(() => import('./pages/config/CompanyPage').then(module => ({ default: module.CompanyPage })));
-const BackupPage = lazy(() => import('./pages/config/BackupPage').then(module => ({ default: module.BackupPage })));
 const AuditPage = lazy(() => import('./pages/config/AuditPage').then(module => ({ default: module.AuditPage })));
-const HealthPage = lazy(() => import('./pages/config/HealthPage').then(module => ({ default: module.HealthPage })));
 const AiPerformancePage = lazy(() => import('./pages/config/AiPerformancePage').then(module => ({ default: module.AiPerformancePage })));
 const ReferencePhotosPage = lazy(() => import('./pages/config/ReferencePhotosPage').then(module => ({ default: module.ReferencePhotosPage })));
 const BudgetListPage = lazy(() => import('./pages/budgets/BudgetListPage').then(module => ({ default: module.BudgetListPage })));
@@ -104,9 +102,7 @@ function App() {
         <Route path="config/labor" element={<PrivateRoute><Suspense fallback={<PageLoading />}><LaborPage /></Suspense></PrivateRoute>} />
         <Route path="config/templates" element={<PrivateRoute><Suspense fallback={<PageLoading />}><TemplatesPage /></Suspense></PrivateRoute>} />
         <Route path="config/company" element={<PrivateRoute><Suspense fallback={<PageLoading />}><CompanyPage /></Suspense></PrivateRoute>} />
-        <Route path="config/backup" element={<PrivateRoute><Suspense fallback={<PageLoading />}><BackupPage /></Suspense></PrivateRoute>} />
         <Route path="config/audit" element={<PrivateRoute><Suspense fallback={<PageLoading />}><AuditPage /></Suspense></PrivateRoute>} />
-        <Route path="config/health" element={<PrivateRoute><Suspense fallback={<PageLoading />}><HealthPage /></Suspense></PrivateRoute>} />
         <Route path="config/ai-performance" element={<PrivateRoute><Suspense fallback={<PageLoading />}><AiPerformancePage /></Suspense></PrivateRoute>} />
         <Route path="config/reference-photos" element={<PrivateRoute><Suspense fallback={<PageLoading />}><ReferencePhotosPage /></Suspense></PrivateRoute>} />
 

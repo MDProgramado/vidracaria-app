@@ -213,15 +213,13 @@ O backup do banco é o serviço `db-backup` (roda com o superusuário):
 ```bash
 docker compose --profile backup run --rm db-backup
 ```
-O backup automático das 02:00 dentro do backend foi tirado na etapa 3b: ele usava o usuário do app, que agora não vê os dados sem empresa. O botão e a rota de backup manual rodam com o usuário do app. A imagem de produção não tem `pg_dump`, então eles gravam um JSON pelo Knex, e com a trava esse JSON só leva os dados da empresa de quem pediu. Não use como backup do banco; use o `db-backup`. Isso muda na etapa 4.
+O backup automático é só esse serviço. Na VPS ele roda todo dia às 02:00 pelo `crontab` do servidor. Cada execução grava `vidracaria_<data>.dump` no volume `backups` e apaga os dumps com mais de 14 dias. Se o `pg_dump` falhar, o serviço termina com erro e não apaga nada.
+
+O backup do banco e a saúde detalhada (`/health/detailed` e `/health/metrics`) não são das empresas (etapa 4). As rotas `/api/maintenance/*` e essas duas respondem 404 para qualquer usuário de empresa, até para o ADMIN, e as telas saíram do menu. Elas voltam no painel da plataforma (etapa 5). O `GET /health` simples continua aberto, para o monitor e o balanceador.
 
 ```bash
 # Via script shell
 bash backend/scripts/backup.sh
-
-# Ou via requisição HTTP (Autenticado como Admin)
-curl -X POST http://localhost:3000/api/maintenance/backup \
-  -H "Authorization: Bearer <TOKEN_ADMIN>"
 ```
 
 ---

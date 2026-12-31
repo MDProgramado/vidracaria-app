@@ -29,22 +29,21 @@ describe('GDPR & Health Controller HTTP endpoints', () => {
       expect(res.body).toHaveProperty('status');
     });
 
-    it('GET /health/detailed - returns detailed status with auth', async () => {
+    // Etapa 4: a saúde detalhada é da plataforma; para usuário de empresa a rota não existe.
+    it('GET /health/detailed - 404 para usuário de empresa', async () => {
       const res = await request(app)
         .get('/health/detailed')
         .set(authHeader);
 
-      expect(res.status).toBe(200);
-      expect(res.body).toHaveProperty('checks');
+      expect(res.status).toBe(404);
     });
 
-    it('GET /health/metrics - returns system metrics with auth', async () => {
+    it('GET /health/metrics - 404 para usuário de empresa', async () => {
       const res = await request(app)
         .get('/health/metrics')
         .set(authHeader);
 
-      expect(res.status).toBe(200);
-      expect(res.body).toHaveProperty('rpm');
+      expect(res.status).toBe(404);
     });
   });
 });
