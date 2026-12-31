@@ -19,6 +19,7 @@ router.get('/saude/metricas', (req, res) => healthController.getMetrics(req, res
 
 // Vidraçarias.
 router.get('/empresas', empresasController.listar);
+router.post('/empresas', empresasController.cadastrar);
 router.post('/empresas/:id/bloquear', empresasController.bloquear);
 router.post('/empresas/:id/desbloquear', empresasController.desbloquear);
 
