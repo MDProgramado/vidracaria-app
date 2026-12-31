@@ -24,6 +24,7 @@ import dashboardRoutes from './modules/dashboard/dashboard.routes';
 import notificationsRoutes from './modules/notifications/notifications.routes';
 import fiscalRoutes from './modules/fiscal/fiscal.routes';
 import aiRoutes from './modules/ai/ai.routes';
+import arquivosRoutes from './modules/arquivos/arquivos.routes';
 import { healthMetrics } from './modules/health/health.metrics';
 import { requestLogger } from './middleware/requestLogger';
 import { apiRateLimiter } from './middleware/rateLimit';
@@ -71,17 +72,10 @@ app.use(cors({
   },
   credentials: true,
 }));
-import path from 'path';
-import fs from 'fs';
-
-const uploadsDir = path.join(process.cwd(), 'uploads');
-if (!fs.existsSync(uploadsDir)) {
-  fs.mkdirSync(uploadsDir, { recursive: true });
-}
-
+// Os arquivos não são mais servidos por express.static: só por /api/arquivos,
+// com login e só para a empresa dona (etapa 4).
 app.use(express.json());
 app.use(cookieParser());
-app.use('/uploads', express.static(uploadsDir));
 app.use(requestLogger);
 
 // Global Metrics Middleware
@@ -112,6 +106,7 @@ app.delete('/api/attachments/:attachmentId', authenticate, authorize(['ADMIN', '
 app.put('/api/budget-items/:id', authenticate, authorize(['ADMIN', 'GERENTE', 'VENDEDOR']), auditMiddleware('budget_items', 'budget_items'), budgetController.updateItem);
 
 // Routes
+app.use('/api/arquivos', arquivosRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/audit', auditRoutes);
 app.use('/api/gdpr', gdprRoutes);

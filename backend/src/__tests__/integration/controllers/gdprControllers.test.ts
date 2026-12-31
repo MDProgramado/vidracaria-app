@@ -5,12 +5,13 @@ describe('GDPR & Health Controller HTTP endpoints', () => {
   const authHeader = { Authorization: 'Bearer DUMMY_TOKEN_FOR_TESTS' };
 
   describe('GDPR Endpoints', () => {
-    it('POST /api/gdpr/request-deletion - requests data deletion', async () => {
+    // Etapa 4: o pedido público é por empresa (POST /api/gdpr/empresas/:id/pedidos).
+    it('POST /api/gdpr/empresas/:id/pedidos - empresa inexistente dá 404', async () => {
       const res = await request(app)
-        .post('/api/gdpr/request-deletion')
-        .send({ email: 'client@example.com', reason: 'LGPD request' });
+        .post('/api/gdpr/empresas/00000000-0000-4000-8000-00000000ffff/pedidos')
+        .send({ nome: 'Cliente', email: 'client@example.com' });
 
-      expect([200, 201, 400, 500]).toContain(res.status);
+      expect(res.status).toBe(404);
     });
 
     it('GET /api/gdpr/requests - lists deletion requests for admin', async () => {
@@ -29,22 +30,21 @@ describe('GDPR & Health Controller HTTP endpoints', () => {
       expect(res.body).toHaveProperty('status');
     });
 
-    it('GET /health/detailed - returns detailed status with auth', async () => {
+    // Etapa 4: a saúde detalhada é da plataforma; para usuário de empresa a rota não existe.
+    it('GET /health/detailed - 404 para usuário de empresa', async () => {
       const res = await request(app)
         .get('/health/detailed')
         .set(authHeader);
 
-      expect(res.status).toBe(200);
-      expect(res.body).toHaveProperty('checks');
+      expect(res.status).toBe(404);
     });
 
-    it('GET /health/metrics - returns system metrics with auth', async () => {
+    it('GET /health/metrics - 404 para usuário de empresa', async () => {
       const res = await request(app)
         .get('/health/metrics')
         .set(authHeader);
 
-      expect(res.status).toBe(200);
-      expect(res.body).toHaveProperty('rpm');
+      expect(res.status).toBe(404);
     });
   });
 });

@@ -3,35 +3,60 @@ import crypto from 'crypto';
 import { env } from '../../config/env';
 import { scoped, withCompany } from '../../shared/companyScope';
 import { runAsCompany } from '../../shared/companyContext';
+import { ehUuid, PedidoPublico } from './gdpr.schema';
 
 export class GdprService {
   /**
-   * Registra uma nova solicitação de exclusão de dados pelo cliente.
+   * Nome da vidraçaria do link público, ou null se o id não for de uma empresa.
+   * A tabela companies não tem trava, então a busca funciona sem login.
    */
-  async requestDeletion(clientId: string) {
-    // Único ponto sem login: não há empresa no contexto. A função do banco
-    // app_empresa_do_cliente acha a empresa pelo id do cliente (um UUID, que
-    // ninguém adivinha), e o pedido nasce nela. O link público por empresa fica
-    // para a etapa 4.
-    const { rows } = await db.raw('SELECT app_empresa_do_cliente(?::uuid) AS company_id', [clientId]);
-    const companyId: string | null = rows[0]?.company_id ?? null;
-    if (!companyId) throw new Error('Cliente não encontrado');
+  async nomeDaEmpresa(companyId: string): Promise<string | null> {
+    if (!ehUuid(companyId)) return null;
+    const empresa = await db('companies').where({ id: companyId }).first('name');
+    return empresa?.name ?? null;
+  }
 
-    return runAsCompany(companyId, async () => {
-      const [request] = await db('gdpr_requests').insert(withCompany({
-        client_id: clientId,
+  /**
+   * Pedido público de exclusão de dados, pelo link da vidraçaria (etapa 4).
+   * Nasce na empresa do link, sem cliente ligado: o sistema não procura a
+   * pessoa em várias empresas. O ADMIN liga o pedido a um cliente depois.
+   */
+  async criarPedidoPublico(companyId: string, dados: PedidoPublico): Promise<void> {
+    await runAsCompany(companyId, async () => {
+      await db('gdpr_requests').insert(withCompany({
+        client_id: null,
         status: 'PENDING',
-      })).returning('*');
-      return request;
+        contact_name: dados.nome,
+        contact_phone: dados.telefone ?? null,
+        contact_email: dados.email ?? null,
+        message: dados.mensagem ?? null,
+      }));
     });
+  }
+
+  /**
+   * Liga um pedido sem cliente a um cliente da mesma empresa.
+   */
+  async vincularCliente(requestId: string, clientId: string) {
+    const request = await scoped('gdpr_requests').where({ id: requestId }).first();
+    if (!request) throw new Error('Solicitação GDPR não encontrada');
+    if (request.client_id) throw new Error('O pedido já está ligado a um cliente');
+    const client = await scoped('clients').where({ id: clientId }).first('id');
+    if (!client) throw new Error('Cliente não encontrado');
+
+    // Só liga se ainda estiver sem cliente: dois cliques ao mesmo tempo não trocam o cliente.
+    const ligados = await scoped('gdpr_requests').where({ id: requestId }).whereNull('client_id').update({ client_id: clientId });
+    if (ligados === 0) throw new Error('O pedido já está ligado a um cliente');
+    return { success: true };
   }
 
   /**
    * Lista solicitações GDPR para o painel Admin
    */
   async getRequests() {
+    // leftJoin: pedido do link público chega sem cliente (etapa 4).
     return scoped('gdpr_requests')
-      .join('clients', 'gdpr_requests.client_id', 'clients.id')
+      .leftJoin('clients', 'gdpr_requests.client_id', 'clients.id')
       .select('gdpr_requests.*', 'clients.name as client_name', 'clients.phone as client_phone')
       .orderBy('requested_at', 'desc');
   }
@@ -46,6 +71,7 @@ export class GdprService {
     if (request.status === 'PROCESSED') throw new Error('Solicitação já processada');
 
     const clientId = request.client_id;
+    if (!clientId) throw new Error('Ligue o pedido a um cliente antes de processar.');
     const client = await scoped('clients').where({ id: clientId }).first();
     if (!client) throw new Error('Cliente não encontrado');
 
@@ -123,10 +149,15 @@ export class GdprService {
       }
 
       // 7. Atualiza o status da requisição
+      // O contato que a pessoa deixou no link público também sai (etapa 4).
       await scoped('gdpr_requests', trx).where({ id: requestId }).update({
         status: 'PROCESSED',
         processed_at: new Date(),
         processed_by: adminId,
+        contact_name: null,
+        contact_phone: null,
+        contact_email: null,
+        message: null,
       });
 
       // 8. Log de Auditoria

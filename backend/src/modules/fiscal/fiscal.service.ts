@@ -177,13 +177,9 @@ export const fiscalService = {
 
     const originalName: string = file.originalname || 'certificado.pfx';
     const ext = originalName.toLowerCase().endsWith('.p12') ? '.p12' : '.pfx';
-    const filename = `certificado_${Date.now()}${ext}`;
 
-    const certPath = await storage.saveFile({
-      buffer: file.buffer,
-      originalname: filename,
-      mimetype: file.mimetype || 'application/x-pkcs12',
-    });
+    // Pasta privada da empresa, fora de qualquer rota (etapa 4).
+    const certPath = await storage.salvarCertificado(file.buffer, ext);
 
     const existing = await scoped('fiscal_config').first();
     const payload: Partial<FiscalConfig> = {

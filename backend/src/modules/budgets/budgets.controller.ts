@@ -204,7 +204,7 @@ export class BudgetController {
         buffer: pdfBuffer,
         originalname: `orcamento_${budget.id.substring(0, 8)}.pdf`,
         mimetype: 'application/pdf',
-      });
+      }, 'pdfs');
       if (url) {
         await scoped('budgets').where('id', budget.id).update({
           pdf_url: url,

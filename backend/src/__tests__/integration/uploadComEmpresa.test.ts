@@ -19,10 +19,8 @@ const ARQUIVO_1MB = Buffer.concat([
   Buffer.alloc(1_000_000),
 ]);
 
-function apagarArquivo(url?: string | null) {
-  if (!url || !url.startsWith('/uploads/')) return;
-  const caminho = path.join(process.cwd(), 'uploads', path.basename(url));
-  if (fs.existsSync(caminho)) fs.unlinkSync(caminho);
+function apagarPastaDaEmpresa(companyId: string) {
+  fs.rmSync(path.join(process.cwd(), 'uploads', 'companies', companyId), { recursive: true, force: true });
 }
 
 describe('upload grande mantém a empresa do contexto', () => {
@@ -30,7 +28,6 @@ describe('upload grande mantém a empresa do contexto', () => {
   let B: Empresa;
   let clienteA: string;
   let itemA: string;
-  const arquivosGravados: string[] = [];
 
   const comoA = (r: request.Test) => r.set('Authorization', `Bearer ${A.token}`);
   const comoB = (r: request.Test) => r.set('Authorization', `Bearer ${B.token}`);
@@ -59,7 +56,8 @@ describe('upload grande mantém a empresa do contexto', () => {
   });
 
   afterAll(async () => {
-    arquivosGravados.forEach(apagarArquivo);
+    apagarPastaDaEmpresa(A.companyId);
+    apagarPastaDaEmpresa(B.companyId);
     await apagarEmpresaDeTeste(A.companyId);
     await apagarEmpresaDeTeste(B.companyId);
   });
@@ -70,9 +68,8 @@ describe('upload grande mantém a empresa do contexto', () => {
       ARQUIVO_1MB,
       { filename: 'ambiente.png', contentType: 'image/png' }
     );
-    if (res.body?.base_photo_url) arquivosGravados.push(res.body.base_photo_url);
     expect(res.status).toBe(200);
-    expect(res.body.base_photo_url).toMatch(/^\/uploads\//);
+    expect(res.body.base_photo_url.startsWith(`/api/arquivos/companies/${A.companyId}/imagens/`)).toBe(true);
   });
 
   it('anexo de 1 MB no próprio cliente é aceito', async () => {
@@ -81,8 +78,8 @@ describe('upload grande mantém a empresa do contexto', () => {
       ARQUIVO_1MB,
       { filename: 'planta.png', contentType: 'image/png' }
     );
-    if (res.body?.file_url) arquivosGravados.push(res.body.file_url);
     expect(res.status).toBe(201);
+    expect(res.body.file_url.startsWith(`/api/arquivos/companies/${A.companyId}/anexos/`)).toBe(true);
     expect(res.body.company_id).toBe(A.companyId);
   });
 

@@ -15,9 +15,7 @@ const AccessoriesPage = lazy(() => import('./pages/config/AccessoriesPage').then
 const LaborPage = lazy(() => import('./pages/config/LaborPage').then(module => ({ default: module.LaborPage })));
 const TemplatesPage = lazy(() => import('./pages/config/TemplateCenterPage').then(module => ({ default: module.TemplateCenterPage })));
 const CompanyPage = lazy(() => import('./pages/config/CompanyPage').then(module => ({ default: module.CompanyPage })));
-const BackupPage = lazy(() => import('./pages/config/BackupPage').then(module => ({ default: module.BackupPage })));
 const AuditPage = lazy(() => import('./pages/config/AuditPage').then(module => ({ default: module.AuditPage })));
-const HealthPage = lazy(() => import('./pages/config/HealthPage').then(module => ({ default: module.HealthPage })));
 const AiPerformancePage = lazy(() => import('./pages/config/AiPerformancePage').then(module => ({ default: module.AiPerformancePage })));
 const ReferencePhotosPage = lazy(() => import('./pages/config/ReferencePhotosPage').then(module => ({ default: module.ReferencePhotosPage })));
 const BudgetListPage = lazy(() => import('./pages/budgets/BudgetListPage').then(module => ({ default: module.BudgetListPage })));
@@ -34,6 +32,7 @@ const FinancePage = lazy(() => import('./pages/finance/FinancePage').then(module
 const FiscalInvoicesPage = lazy(() => import('./pages/finance/FiscalInvoicesPage').then(module => ({ default: module.FiscalInvoicesPage })));
 const PrivacyPage = lazy(() => import('./pages/legal/PrivacyPage').then(module => ({ default: module.PrivacyPage })));
 const TermsPage = lazy(() => import('./pages/legal/TermsPage').then(module => ({ default: module.TermsPage })));
+const PedidoLgpdPage = lazy(() => import('./pages/legal/PedidoLgpdPage').then(module => ({ default: module.PedidoLgpdPage })));
 const GdprDashboard = lazy(() => import('./pages/admin/GdprDashboard').then(module => ({ default: module.GdprDashboard })));
 const DashboardPage = lazy(() => import('./pages/dashboard/DashboardPage').then(module => ({ default: module.DashboardPage })));
 const PricingInsightsPage = lazy(() => import('./pages/dashboard/PricingInsightsPage').then(module => ({ default: module.PricingInsightsPage })));
@@ -90,6 +89,7 @@ function App() {
       <Route path="/contato" element={<Navigate to="/" replace />} />
       <Route path="/privacy" element={<Suspense fallback={<PageLoading />}><PrivacyPage /></Suspense>} />
       <Route path="/terms" element={<Suspense fallback={<PageLoading />}><TermsPage /></Suspense>} />
+      <Route path="/privacidade/:companyId" element={<Suspense fallback={<PageLoading />}><PedidoLgpdPage /></Suspense>} />
 
       {/* Rotas Protegidas dentro do AppShell */}
       <Route path="/" element={<AppShell />}>
@@ -104,9 +104,7 @@ function App() {
         <Route path="config/labor" element={<PrivateRoute><Suspense fallback={<PageLoading />}><LaborPage /></Suspense></PrivateRoute>} />
         <Route path="config/templates" element={<PrivateRoute><Suspense fallback={<PageLoading />}><TemplatesPage /></Suspense></PrivateRoute>} />
         <Route path="config/company" element={<PrivateRoute><Suspense fallback={<PageLoading />}><CompanyPage /></Suspense></PrivateRoute>} />
-        <Route path="config/backup" element={<PrivateRoute><Suspense fallback={<PageLoading />}><BackupPage /></Suspense></PrivateRoute>} />
         <Route path="config/audit" element={<PrivateRoute><Suspense fallback={<PageLoading />}><AuditPage /></Suspense></PrivateRoute>} />
-        <Route path="config/health" element={<PrivateRoute><Suspense fallback={<PageLoading />}><HealthPage /></Suspense></PrivateRoute>} />
         <Route path="config/ai-performance" element={<PrivateRoute><Suspense fallback={<PageLoading />}><AiPerformancePage /></Suspense></PrivateRoute>} />
         <Route path="config/reference-photos" element={<PrivateRoute><Suspense fallback={<PageLoading />}><ReferencePhotosPage /></Suspense></PrivateRoute>} />
 

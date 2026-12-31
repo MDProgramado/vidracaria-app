@@ -34,7 +34,8 @@ jest.mock('../../../shared/logger', () => ({
 jest.mock('../../../shared/storage', () => ({
   __esModule: true,
   storage: {
-    saveFile: jest.fn().mockResolvedValue('/uploads/certificado_1.pfx'),
+    saveFile: jest.fn(),
+    salvarCertificado: jest.fn().mockResolvedValue('privado:companies/x/certificados/certificado_1.pfx'),
     deleteFile: jest.fn().mockResolvedValue(undefined),
   },
 }));
@@ -215,7 +216,7 @@ describe('fiscalService', () => {
       // 2nd first(): re-fetch after update -> config with path
       mockDb.first.mockResolvedValueOnce({
         id: 'cfg-1',
-        certificado_digital_path: '/uploads/certificado_1.pfx',
+        certificado_digital_path: 'privado:companies/x/certificados/certificado_1.pfx',
       });
 
       const file = {
@@ -225,7 +226,10 @@ describe('fiscalService', () => {
       };
 
       const result = await fiscalService.saveCertificate(file);
-      expect(result?.certificado_digital_path).toContain('/uploads/');
+      const { storage } = require('../../../shared/storage');
+      expect(storage.salvarCertificado).toHaveBeenCalledWith(file.buffer, '.pfx');
+      expect(storage.saveFile).not.toHaveBeenCalled();
+      expect(result?.certificado_digital_path).toMatch(/^privado:/);
     });
   });
 });

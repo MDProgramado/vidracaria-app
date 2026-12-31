@@ -13,31 +13,16 @@ describe('GdprController Unit Tests', () => {
     jest.clearAllMocks();
   });
 
-  it('requests deletion for client', async () => {
-    (gdprService.requestDeletion as jest.Mock).mockResolvedValue({ id: 'req-1' });
-    req.body = { clientId: 'client-1' };
+  // Etapa 4: o pedido público por id de cliente (requestDeletion) saiu. O
+  // pedido pelo link da empresa é testado em pedidoPorEmpresa.test.ts.
+  it('ligar um pedido que já tem cliente dá 409', async () => {
+    (gdprService.vincularCliente as jest.Mock).mockRejectedValue(new Error('O pedido já está ligado a um cliente'));
+    req.params = { id: '00000000-0000-4000-8000-0000000000aa' };
+    req.body = { client_id: '00000000-0000-4000-8000-0000000000bb' };
 
-    await gdprController.requestDeletion(req, res);
+    await gdprController.vincularCliente(req, res);
 
-    expect(res.status).toHaveBeenCalledWith(201);
-    expect(res.json).toHaveBeenCalledWith({ id: 'req-1' });
-  });
-
-  it('handles validation error when clientId is missing in requestDeletion', async () => {
-    req.body = {};
-
-    await gdprController.requestDeletion(req, res);
-
-    expect(res.status).toHaveBeenCalledWith(400);
-  });
-
-  it('handles service error in requestDeletion', async () => {
-    (gdprService.requestDeletion as jest.Mock).mockRejectedValue(new Error('Client not found'));
-    req.body = { clientId: 'client-1' };
-
-    await gdprController.requestDeletion(req, res);
-
-    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.status).toHaveBeenCalledWith(409);
   });
 
   it('gets all GDPR requests for admin', async () => {

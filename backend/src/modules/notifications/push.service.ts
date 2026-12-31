@@ -77,10 +77,14 @@ export const pushService = {
       throw new Error('Assinatura Push inválida');
     }
 
+    // O endpoint é único no sistema (é do navegador). Com a trava, a empresa
+    // do contexto não enxerga a inscrição que o mesmo navegador fez em outra
+    // vidraçaria. A função do banco libera esse endpoint antes (etapa 4).
+    await db.raw('SELECT app_liberar_endpoint_push(?)', [endpoint]);
+
     const existing = await db('push_subscriptions').where('endpoint', endpoint).first();
     if (existing) {
-      // O endpoint é único no sistema (é do navegador): quem entrou por último
-      // nesse navegador passa a ser o dono da inscrição.
+      // Quem entrou por último nesse navegador passa a ser o dono da inscrição.
       await db('push_subscriptions').where('endpoint', endpoint).update({
         company_id: currentCompanyId(),
         user_id: userId || null,

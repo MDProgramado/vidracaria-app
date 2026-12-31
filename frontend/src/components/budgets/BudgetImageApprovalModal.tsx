@@ -1,5 +1,6 @@
 import React from 'react';
 import { Check, X, Image as ImageIcon } from 'lucide-react';
+import { ImagemComLogin } from '../arquivos/ImagemComLogin';
 
 export interface ImagePending {
   item_id: string;
@@ -53,7 +54,7 @@ export const BudgetImageApprovalModal: React.FC<BudgetImageApprovalModalProps> =
 
           {pendings.map((pending) => (
             <div key={pending.item_id} className="border border-neutral-200 rounded-xl overflow-hidden">
-              <img
+              <ImagemComLogin
                 src={pending.generated_image_url}
                 alt={pending.description}
                 className="w-full h-48 object-cover bg-neutral-50"

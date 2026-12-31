@@ -68,9 +68,9 @@ BEGIN
   IF to_regprocedure('app_usuario_para_login(text)') IS NOT NULL THEN
     GRANT EXECUTE ON FUNCTION app_usuario_para_login(text), app_usuario_por_id(uuid), app_email_em_uso(text,uuid) TO $APP_USER;
   END IF;
-  -- Pedido público de exclusão de dados (etapa 3b).
-  IF to_regprocedure('app_empresa_do_cliente(uuid)') IS NOT NULL THEN
-    GRANT EXECUTE ON FUNCTION app_empresa_do_cliente(uuid) TO $APP_USER;
+  -- Libera o endpoint de push que o navegador usou em outra empresa (etapa 4).
+  IF to_regprocedure('app_liberar_endpoint_push(text)') IS NOT NULL THEN
+    GRANT EXECUTE ON FUNCTION app_liberar_endpoint_push(text) TO $APP_USER;
   END IF;
 END
 \$\$;

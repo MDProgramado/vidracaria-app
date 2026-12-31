@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { useConfigStore } from '../../stores/configStore';
+import { LinkDePrivacidade } from '../../components/gdpr/LinkDePrivacidade';
 import { configService, CompanySettings, fiscalService, FiscalConfig, FiscalValidation } from '../../services/configService';
 import { formatPhone, formatCPF, formatCNPJ } from '../../utils/formatters';
 import { 
@@ -465,6 +466,8 @@ export const CompanyPage: React.FC = () => {
             </div>
           </div>
 
+          <LinkDePrivacidade />
+
           {/* SEÇÃO 2: DADOS DA EMPRESA */}
           <div className="bg-white rounded-2xl shadow-sm border border-neutral-200 p-6 sm:p-8 space-y-6">
             <div className="flex items-center gap-2.5 text-neutral-900 font-bold text-lg border-b border-neutral-100 pb-4">
@@ -820,11 +823,12 @@ export const CompanyPage: React.FC = () => {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-3">
                   <div>
                     <label className="block text-sm font-semibold text-neutral-700 mb-1">Caminho do Certificado (.pfx)</label>
+                    {/* Preenchido pelo envio do arquivo: o certificado fica numa pasta privada da empresa. */}
                     <input 
-                      type="text" placeholder="/uploads/certs/certificado.pfx"
+                      type="text" placeholder="Preenchido ao enviar o certificado"
                       value={fiscalForm.certificado_digital_path || ''}
-                      onChange={e => setFiscalForm({...fiscalForm, certificado_digital_path: e.target.value})}
-                      className="w-full px-3 py-2 border border-neutral-200 rounded-lg text-sm" 
+                      readOnly
+                      className="w-full px-3 py-2 border border-neutral-200 rounded-lg text-sm bg-neutral-50 text-neutral-500" 
                     />
                   </div>
                   <div>

@@ -1,6 +1,11 @@
 import { useState, useEffect } from 'react';
 import { api } from '../../services/api';
-import { ShieldAlert, Trash2, XCircle, CheckCircle, Clock, X, AlertTriangle } from 'lucide-react';
+import { ShieldAlert, Trash2, XCircle, CheckCircle, Clock, X, AlertTriangle, Link2 } from 'lucide-react';
+import { LigarClienteModal } from '../../components/gdpr/LigarClienteModal';
+
+/** Pedido do link público chega sem cliente: mostra o contato que a pessoa deixou (etapa 4). */
+const nomeDoPedido = (req: any) => req.client_name || req.contact_name || '—';
+const contatoDoPedido = (req: any) => req.client_phone || req.contact_phone || req.contact_email || '—';
 
 export function GdprDashboard() {
   const [requests, setRequests] = useState<any[]>([]);
@@ -10,6 +15,7 @@ export function GdprDashboard() {
   // Modal States
   const [processModalId, setProcessModalId] = useState<string | null>(null);
   const [rejectModalId, setRejectModalId] = useState<string | null>(null);
+  const [pedidoParaLigar, setPedidoParaLigar] = useState<any | null>(null);
   const [rejectionReason, setRejectionReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -153,8 +159,12 @@ export function GdprDashboard() {
                 <tbody className="divide-y divide-neutral-100">
                   {filteredRequests.map(req => (
                     <tr key={req.id} className="hover:bg-neutral-50/50 transition-colors">
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-neutral-900">{req.client_name}</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-600">{req.client_phone}</td>
+                      <td className="px-6 py-4 text-sm font-medium text-neutral-900">
+                        {nomeDoPedido(req)}
+                        {!req.client_id && <span className="block text-xs font-normal text-amber-700">Sem cliente ligado</span>}
+                        {req.message && <span className="block text-xs font-normal text-neutral-500 max-w-xs whitespace-normal">{req.message}</span>}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-600">{contatoDoPedido(req)}</td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         {getStatusBadge(req.status)}
                       </td>
@@ -164,6 +174,15 @@ export function GdprDashboard() {
                       <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                         {req.status === 'PENDING' && (
                           <div className="flex justify-end gap-2">
+                            {!req.client_id ? (
+                              <button
+                                onClick={() => setPedidoParaLigar(req)}
+                                className="text-primary-700 hover:text-primary-800 bg-primary-50 hover:bg-primary-100 px-3 py-1.5 rounded-lg border border-primary-200 transition-colors inline-flex items-center gap-1.5 font-medium text-xs shadow-sm min-h-[38px]"
+                              >
+                                <Link2 size={14} />
+                                Ligar a um cliente
+                              </button>
+                            ) : (
                             <button
                               onClick={() => setProcessModalId(req.id)}
                               className="text-red-600 hover:text-red-700 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-lg border border-red-200 transition-colors inline-flex items-center gap-1.5 font-medium text-xs shadow-sm min-h-[38px]"
@@ -171,6 +190,7 @@ export function GdprDashboard() {
                               <Trash2 size={14} />
                               Processar Exclusão
                             </button>
+                            )}
                             <button
                               onClick={() => setRejectModalId(req.id)}
                               className="text-neutral-700 hover:text-neutral-900 bg-neutral-100 hover:bg-neutral-200 px-3 py-1.5 rounded-lg border border-neutral-300 transition-colors inline-flex items-center gap-1.5 font-medium text-xs min-h-[38px]"
@@ -202,8 +222,10 @@ export function GdprDashboard() {
                 <div key={req.id} className="p-4 space-y-3 bg-white">
                   <div className="flex justify-between items-start">
                     <div>
-                      <h4 className="font-bold text-neutral-900 text-sm">{req.client_name}</h4>
-                      <p className="text-xs text-neutral-500">{req.client_phone}</p>
+                      <h4 className="font-bold text-neutral-900 text-sm">{nomeDoPedido(req)}</h4>
+                      <p className="text-xs text-neutral-500">{contatoDoPedido(req)}</p>
+                      {!req.client_id && <p className="text-xs text-amber-700">Sem cliente ligado</p>}
+                      {req.message && <p className="text-xs text-neutral-500 mt-1">{req.message}</p>}
                     </div>
                     {getStatusBadge(req.status)}
                   </div>
@@ -214,12 +236,21 @@ export function GdprDashboard() {
 
                   {req.status === 'PENDING' && (
                     <div className="pt-2 flex justify-end gap-2">
+                      {!req.client_id ? (
+                        <button
+                          onClick={() => setPedidoParaLigar(req)}
+                          className="px-3 py-2 bg-primary-50 text-primary-700 border border-primary-200 rounded-lg text-xs font-bold flex items-center gap-1.5 min-h-[44px]"
+                        >
+                          <Link2 size={14} /> Ligar a um cliente
+                        </button>
+                      ) : (
                       <button
                         onClick={() => setProcessModalId(req.id)}
                         className="px-3 py-2 bg-red-50 text-red-700 border border-red-200 rounded-lg text-xs font-bold flex items-center gap-1.5 min-h-[44px]"
                       >
                         <Trash2 size={14} /> Processar Exclusão
                       </button>
+                      )}
                       <button
                         onClick={() => setRejectModalId(req.id)}
                         className="px-3 py-2 bg-neutral-100 text-neutral-700 border border-neutral-200 rounded-lg text-xs font-bold flex items-center gap-1.5 min-h-[44px]"
@@ -239,6 +270,17 @@ export function GdprDashboard() {
           </>
         )}
       </div>
+
+      {pedidoParaLigar && (
+        <LigarClienteModal
+          pedido={pedidoParaLigar}
+          onFechar={() => setPedidoParaLigar(null)}
+          onLigado={() => {
+            setPedidoParaLigar(null);
+            loadRequests();
+          }}
+        />
+      )}
 
       {/* Modal de Confirmação de Exclusão (Processar) */}
       {processModalId && (

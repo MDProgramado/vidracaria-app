@@ -21,7 +21,7 @@ COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/package*.json ./
 
-RUN mkdir -p /app/uploads /app/backups && chown -R appuser:appgroup /app/uploads /app/backups
+RUN mkdir -p /app/uploads /app/backups /app/privado && chown -R appuser:appgroup /app/uploads /app/backups /app/privado
 
 # Instala curl para o healthcheck (necessita de permissões de root antes do USER appuser)
 RUN apk add --no-cache curl

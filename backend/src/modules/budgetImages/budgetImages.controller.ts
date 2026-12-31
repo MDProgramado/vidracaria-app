@@ -93,7 +93,7 @@ export class BudgetImagesController {
         buffer: req.file.buffer,
         originalname: req.file.originalname || 'ambiente.png',
         mimetype: req.file.mimetype,
-      });
+      }, 'imagens');
       if (!url) {
         return res.status(500).json({ error: 'Falha ao salvar a foto do ambiente' });
       }

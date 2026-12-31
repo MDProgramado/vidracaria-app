@@ -217,7 +217,7 @@ export class ClientsService {
   async uploadAttachment(clientId: string, file: any, tag?: string) {
     await this.ensureClient(clientId);
 
-    const fileUrl = await storage.saveFile(file);
+    const fileUrl = await storage.saveFile(file, 'anexos');
 
     const [attachment] = await db("attachments")
       .insert(withCompany({

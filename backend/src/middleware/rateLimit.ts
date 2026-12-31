@@ -113,3 +113,22 @@ export const parseRateLimiter = withTestBypass(rateLimit({
   handler: createHandler(1),
   store: createStore('rl:parse:')
 }));
+
+/**
+ * Limite do pedido público de LGPD (etapa 4): 5 pedidos por IP a cada 60
+ * minutos. O formulário não tem login, então é o que segura o abuso.
+ * `pular` troca a regra de quem não conta; o padrão é a mesma dos outros.
+ */
+export function criarLimiteDoPedidoLgpd(opcoes: { pular?: (req: Request) => boolean } = {}) {
+  return rateLimit({
+    windowMs: 60 * 60 * 1000,
+    max: 5,
+    standardHeaders: true,
+    legacyHeaders: false,
+    skip: opcoes.pular ?? skipHandler,
+    handler: createHandler(60),
+    store: createStore('rl:lgpd:'),
+  });
+}
+
+export const pedidoLgpdRateLimiter = withTestBypass(criarLimiteDoPedidoLgpd());

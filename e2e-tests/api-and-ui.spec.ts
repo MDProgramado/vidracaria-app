@@ -381,11 +381,11 @@ test.describe('Security Tests', () => {
     expect(res.headers()['x-frame-options']).toBe('SAMEORIGIN');
   });
 
-  test('Unauthenticated GDPR deletion endpoint is accessible', async ({ request }) => {
-    const res = await request.post(`${API_BASE}/api/gdpr/request-deletion`, {
-      data: { email: 'test@test.com', reason: 'test' },
-    });
-    expect([200, 201, 400]).toContain(res.status());
+  // Etapa 4: o pedido público de LGPD é pelo link da empresa.
+  test('Unauthenticated GDPR request link answers without login', async ({ request }) => {
+    const res = await request.get(`${API_BASE}/api/gdpr/empresas/nao-e-uuid`);
+    expect(res.status()).toBe(404);
+    expect(await res.json()).toEqual({ error: 'Vidraçaria não encontrada' });
   });
 });
 
@@ -426,7 +426,7 @@ test.describe('Frontend Pages', () => {
     '/clients', '/budgets', '/budgets/new', '/kanban', '/purchases', '/schedule', '/team',
     '/finance', '/fiscal/invoices', '/users', '/dashboard/pricing',
     '/config/glass-prices', '/config/accessories', '/config/labor', '/config/templates',
-    '/config/company', '/config/backup', '/config/audit', '/config/health',
+    '/config/company', '/config/audit',
     '/config/ai-performance', '/config/reference-photos', '/admin/gdpr',
   ];
 

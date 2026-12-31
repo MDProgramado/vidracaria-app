@@ -3,24 +3,13 @@ import { budgetService } from '../modules/budgets/budgets.service';
 import { generateBudgetPdf } from '../modules/budgets/pdfGenerator';
 import { env } from '../config/env';
 import { logger } from '../shared/logger';
-import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
+import { storage } from '../shared/storage';
 import db from '../config/database';
 import { scoped } from '../shared/companyScope';
 import { rodarJobNaEmpresa } from '../shared/jobsDaEmpresa';
 
-// Opcional: Configuração do S3 para salvar o PDF
-let s3Client: S3Client | null = null;
-if (env.S3_ENDPOINT && env.S3_ACCESS_KEY && env.S3_SECRET_KEY) {
-  s3Client = new S3Client({
-    endpoint: env.S3_ENDPOINT,
-    region: env.S3_REGION || 'us-east-1',
-    credentials: {
-      accessKeyId: env.S3_ACCESS_KEY,
-      secretAccessKey: env.S3_SECRET_KEY
-    },
-    forcePathStyle: true,
-  });
-}
+// Com S3 configurado, o PDF fica guardado na pasta da empresa (storage).
+const temS3 = Boolean(env.S3_ENDPOINT && env.S3_ACCESS_KEY && env.S3_SECRET_KEY && env.S3_BUCKET);
 
 /**
  * Gera o PDF de um orçamento. Roda na empresa do job: o orçamento de outra
@@ -42,17 +31,12 @@ export async function processarPdf(data: { budgetId: string; companyId?: string 
 
       let pdfUrl = '';
 
-      if (s3Client && env.S3_BUCKET) {
-        // Salva no S3
-        const objectKey = `budgets/${budgetId}/orcamento_${budgetId}.pdf`;
-        await s3Client.send(new PutObjectCommand({
-          Bucket: env.S3_BUCKET,
-          Key: objectKey,
-          Body: pdfBuffer,
-          ContentType: 'application/pdf',
-        }));
-        
-        pdfUrl = `${env.S3_ENDPOINT}/${env.S3_BUCKET}/${objectKey}`;
+      if (temS3) {
+        // Salva no S3, na pasta da empresa
+        pdfUrl = await storage.saveFile(
+          { buffer: pdfBuffer, originalname: `orcamento_${budgetId}.pdf`, mimetype: 'application/pdf' },
+          'pdfs',
+        );
         logger.info(`[PDF Job] PDF saved to S3: ${pdfUrl}`);
       } else {
         // Se não tiver S3, podemos salvar no banco ou no disco local.

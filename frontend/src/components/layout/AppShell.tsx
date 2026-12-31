@@ -84,7 +84,6 @@ const NAV_GROUPS: NavGroup[] = [
       { to: '/config/company', icon: Settings2, label: 'Dados da Empresa & Pix', roles: ['ADMIN', 'GERENTE'] },
       { to: '/users', icon: Users, label: 'Usuários do Sistema', roles: ['ADMIN'] },
       { to: '/config/ai-performance', icon: Bot, label: '🤖 Desempenho da IA', roles: ['ADMIN', 'GERENTE'] },
-      { to: '/config/backup', icon: Database, label: 'Configurações & Backup', roles: ['ADMIN'] },
       { to: '/admin/gdpr', icon: Database, label: 'Painel LGPD', roles: ['ADMIN'] }
     ]
   }

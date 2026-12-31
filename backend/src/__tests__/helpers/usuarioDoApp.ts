@@ -7,7 +7,7 @@ import knex, { Knex } from 'knex';
 import config from '../../knexfile';
 import db from '../../config/database';
 import { FUNCOES_SEM_EMPRESA } from '../../database/migrations/20261230_funcoes_sem_empresa';
-import { FUNCAO_EMPRESA_DO_CLIENTE } from '../../database/migrations/20261230_funcao_empresa_do_cliente';
+import { FUNCAO_LIBERAR_ENDPOINT_PUSH } from '../../database/migrations/20261231_funcao_liberar_endpoint_push';
 
 const USUARIO = 'vidracaria_app';
 const SENHA = 'teste-local';
@@ -29,7 +29,7 @@ export async function conexaoComoUsuarioDoApp(): Promise<Knex> {
   await db.raw(`GRANT USAGE ON SCHEMA public TO ${USUARIO}`);
   await db.raw(`GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO ${USUARIO}`);
   await db.raw(`GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA public TO ${USUARIO}`);
-  for (const assinatura of [...FUNCOES_SEM_EMPRESA, FUNCAO_EMPRESA_DO_CLIENTE]) {
+  for (const assinatura of [...FUNCOES_SEM_EMPRESA, FUNCAO_LIBERAR_ENDPOINT_PUSH]) {
     await db.raw(`GRANT EXECUTE ON FUNCTION ${assinatura} TO ${USUARIO}`);
   }
 
