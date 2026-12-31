@@ -87,6 +87,21 @@ export const loginRateLimiter = withTestBypass(rateLimit({
 }));
 
 /**
+ * Limiter do login da plataforma (etapa 5)
+ * 10 tentativas erradas por 30 minutos por IP (login certo não conta)
+ */
+export const loginPlataformaRateLimiter = withTestBypass(rateLimit({
+  windowMs: 30 * 60 * 1000,
+  max: 10,
+  skipSuccessfulRequests: true,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: skipHandler,
+  handler: createHandler(30),
+  store: createStore('rl:plataforma:')
+}));
+
+/**
  * Limiter Refresh Token
  * 20 tentativas por minuto
  */

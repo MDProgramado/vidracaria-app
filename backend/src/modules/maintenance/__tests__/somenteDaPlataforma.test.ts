@@ -1,7 +1,7 @@
 /**
  * Etapa 4: o backup do banco e a saúde detalhada saem da área das empresas
- * (seções 7.5 e 9 do desenho). Até o painel da plataforma (etapa 5), essas
- * rotas respondem 404 para qualquer usuário de empresa.
+ * (seções 7.5 e 9 do desenho). Na etapa 5, só o token do painel da plataforma
+ * passa: para qualquer usuário de empresa, 401.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -17,20 +17,19 @@ describe('backup e saúde só para a plataforma (etapa 4)', () => {
   it('ADMIN de empresa não dispara backup', async () => {
     const backup = jest.spyOn(BackupService, 'runBackup').mockResolvedValue({} as Awaited<ReturnType<typeof BackupService.runBackup>>);
     const res = await request(app).post('/api/maintenance/backup').set(ADMIN);
-    expect(res.status).toBe(404);
-    expect(res.body).toEqual({ error: 'Não encontrado' });
+    expect(res.status).toBe(401);
     expect(backup).not.toHaveBeenCalled();
   });
 
   it('ADMIN de empresa não vê o status do backup', async () => {
     const res = await request(app).get('/api/maintenance/backup/status').set(ADMIN);
-    expect(res.status).toBe(404);
+    expect(res.status).toBe(401);
   });
 
   it('ADMIN de empresa não vê a saúde detalhada', async () => {
     for (const rota of ['/health/detailed', '/health/metrics']) {
       const res = await request(app).get(rota).set(ADMIN);
-      expect([rota, res.status]).toEqual([rota, 404]);
+      expect([rota, res.status]).toEqual([rota, 401]);
     }
   });
 

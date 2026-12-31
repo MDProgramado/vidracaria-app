@@ -59,6 +59,15 @@ ALTER ROLE $APP_USER WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATIO
 GRANT USAGE ON SCHEMA public TO $APP_USER;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO $APP_USER;
 GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA public TO $APP_USER;
+-- Os admins da plataforma (etapa 5): o app só lê; quem grava é o superusuário.
+-- A tabela só existe depois das migrations.
+DO \$\$
+BEGIN
+  IF to_regclass('platform_admins') IS NOT NULL THEN
+    REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON platform_admins FROM $APP_USER;
+  END IF;
+END
+\$\$;
 
 -- Funções do banco para o login, a renovação e o e-mail único (etapa 3a).
 -- Só existem depois das migrations; numa instalação nova, rode o script de novo

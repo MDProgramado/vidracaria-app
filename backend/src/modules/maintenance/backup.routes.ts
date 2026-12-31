@@ -1,13 +1,11 @@
 import { Router } from 'express';
 import { backupController } from './backup.controller';
-import { authenticate } from '../../middleware/auth';
-import { somentePlataforma } from '../../middleware/somentePlataforma';
+import { autenticarPlataforma } from '../plataforma/plataforma.auth';
 
 const router = Router();
 
 // Backup do banco: rota da plataforma, não das empresas (etapa 4).
-router.use(authenticate);
-router.use(somentePlataforma);
+router.use(autenticarPlataforma);
 
 // Disparar backup manualmente
 router.post('/backup', (req, res, next) => backupController.triggerBackup(req, res, next));

@@ -14,12 +14,39 @@ export interface AuthRequest extends Request {
     role: string;
     teamMemberId?: string;
     companyId: string;
-    /** Só o token do painel da plataforma (etapa 5) tem. */
-    scope?: 'platform';
   };
 }
 
 type TokenPayload = { userId: string; role: string; teamMemberId?: string; companyId?: string; scope?: 'platform' };
+
+type UsuarioDoToken = NonNullable<AuthRequest['user']>;
+
+/** O usuário de empresa do token, ou `null` se o token não serve aqui. */
+function lerTokenDeEmpresa(token: string): UsuarioDoToken | null {
+  // Token fixo dos testes automatizados. SÓ vale com NODE_ENV=test: em
+  // qualquer outro ambiente ele daria acesso de ADMIN a quem lesse o código.
+  if (env.NODE_ENV === 'test' && token.trim() === 'DUMMY_TOKEN_FOR_TESTS') {
+    return { userId: 'test-user-id', role: 'ADMIN', companyId: TEMPLATE_COMPANY_ID };
+  }
+  let decoded: TokenPayload;
+  try {
+    decoded = jwt.verify(token, JWT_SECRET) as TokenPayload;
+  } catch {
+    return null;
+  }
+  // Token emitido antes de existir empresa no token: 401 faz o frontend
+  // renovar, e a renovação emite um token novo com a empresa.
+  // O token do painel da plataforma (etapa 5) também não serve aqui.
+  if (!decoded.companyId || decoded.scope === 'platform') {
+    return null;
+  }
+  return {
+    userId: decoded.userId,
+    role: decoded.role,
+    teamMemberId: decoded.teamMemberId,
+    companyId: decoded.companyId,
+  };
+}
 
 export const authenticate = async (req: AuthRequest, res: Response, next: NextFunction) => {
   const authHeader = req.headers.authorization;
@@ -31,23 +58,8 @@ export const authenticate = async (req: AuthRequest, res: Response, next: NextFu
 
   const token = authHeader.split(' ')[1];
 
-  let user: NonNullable<AuthRequest['user']>;
-  try {
-    // Token fixo dos testes automatizados. SÓ vale com NODE_ENV=test: em
-    // qualquer outro ambiente ele daria acesso de ADMIN a quem lesse o código.
-    if (env.NODE_ENV === 'test' && token.trim() === 'DUMMY_TOKEN_FOR_TESTS') {
-      user = { userId: 'test-user-id', role: 'ADMIN', companyId: TEMPLATE_COMPANY_ID };
-    } else {
-      const decoded = jwt.verify(token, JWT_SECRET) as TokenPayload;
-      // Token emitido antes de existir empresa no token: 401 faz o frontend
-      // renovar, e a renovação emite um token novo com a empresa.
-      if (!decoded.companyId) {
-        res.status(401).json({ error: 'Token inválido ou expirado' });
-        return;
-      }
-      user = { ...decoded, companyId: decoded.companyId };
-    }
-  } catch (error) {
+  const user = lerTokenDeEmpresa(token);
+  if (!user) {
     res.status(401).json({ error: 'Token inválido ou expirado' });
     return;
   }
