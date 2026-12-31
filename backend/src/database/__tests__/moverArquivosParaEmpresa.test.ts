@@ -12,6 +12,7 @@ import { scoped, withCompany } from '../../shared/companyScope';
 import { runAsCompany } from '../../shared/companyContext';
 import { PASTA_DOS_ARQUIVOS, PASTA_PRIVADA } from '../../shared/storage';
 import { criarEmpresaDeTeste, apagarEmpresaDeTeste } from '../../__tests__/helpers/empresaDeTeste';
+import { carregarComoUsuarioDoApp } from '../../__tests__/helpers/appComoUsuarioDoApp';
 import { COLUNAS_DE_ARQUIVO, moverArquivos } from '../scripts/moverArquivosParaEmpresa';
 
 type Empresa = { companyId: string; userId: string; token: string };
@@ -153,6 +154,27 @@ describe('mover os arquivos de hoje para a pasta da empresa (etapa 4)', () => {
     expect(valor).toMatch(new RegExp(`^privado:companies/${A.companyId}/certificados/certificado_[0-9a-f-]{36}\\.pfx$`));
     const destino = path.join(PASTA_PRIVADA, valor.slice('privado:'.length));
     expect(await fs.promises.readFile(destino)).toEqual(CONTEUDO);
+    expect(fs.existsSync(path.join(PASTA_DOS_ARQUIVOS, nome))).toBe(false);
+  });
+
+  it('com a trava ligada, como o usuário do app, também move', async () => {
+    const nome = nomeNovo('.txt');
+    await fs.promises.writeFile(path.join(PASTA_DOS_ARQUIVOS, nome), CONTEUDO);
+    criados.push(nome);
+    const [linha] = await runAsCompany(A.companyId, () =>
+      scoped('attachments').insert(withCompany({ file_url: `/uploads/${nome}`, file_type: 'text/plain' })).returning('id'),
+    );
+    const carregado = await carregarComoUsuarioDoApp(
+      () => require('../scripts/moverArquivosParaEmpresa') as typeof import('../scripts/moverArquivosParaEmpresa'),
+    );
+    try {
+      const relatorio = await carregado.modulo.moverArquivos({ aplicar: true, empresas: [A.companyId] });
+      expect(relatorio['attachments.file_url'].movidos).toBe(1);
+    } finally {
+      await carregado.fechar();
+    }
+    const depois = await db('attachments').where({ id: linha.id }).first();
+    expect(depois.file_url).toMatch(new RegExp(`^/api/arquivos/companies/${A.companyId}/legado/`));
     expect(fs.existsSync(path.join(PASTA_DOS_ARQUIVOS, nome))).toBe(false);
   });
 

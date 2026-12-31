@@ -2,9 +2,12 @@
  * Move os arquivos de antes da etapa 4 (`/uploads/<nome>`) para a pasta da
  * empresa de cada linha e troca o valor no banco (seção 7.5 do desenho).
  *
- * Uso (produção, depois do build), pelo container das migrations:
- *   docker compose --profile tools run --rm migrate node dist/database/scripts/moverArquivosParaEmpresa.js
- *   docker compose --profile tools run --rm migrate node dist/database/scripts/moverArquivosParaEmpresa.js --aplicar
+ * Uso (produção, depois do build), no container do backend, que é o único com
+ * os volumes `uploads` e `privado`:
+ *   docker compose exec backend node dist/database/scripts/moverArquivosParaEmpresa.js
+ *   docker compose exec backend node dist/database/scripts/moverArquivosParaEmpresa.js --aplicar
+ * Ele roda com o usuário do app: cada empresa é lida e gravada com a empresa
+ * no contexto, então a trava não atrapalha.
  *
  * Regras:
  * - Sem `--aplicar`, só conta. Nada muda.
