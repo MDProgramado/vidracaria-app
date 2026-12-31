@@ -105,9 +105,6 @@ services:
       - uploads:/app/uploads
       # Certificados fiscais, por empresa, fora de qualquer rota (etapa 4).
       - privado:/app/privado
-      # Backups manuais do app (a tela volta no painel da plataforma, etapa 5).
-      # Sem volume, somem a cada recriação do container.
-      - app_backups:/app/backups
     ports:
       # Atrás de um proxy (nginx), use BACKEND_PORT=127.0.0.1:3333 no .env.
       - "${BACKEND_PORT:-3333}:3333"
@@ -168,8 +165,6 @@ services:
 
 volumes:
   pgdata:
-  app_backups:
-    driver: local
   uploads:
     driver: local
   privado:

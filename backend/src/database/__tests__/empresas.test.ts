@@ -10,7 +10,8 @@ import type { Knex } from 'knex';
 import db from '../../config/database';
 import { TEMPLATE_COMPANY_ID } from '../../shared/companies';
 
-const GLOBAIS = ['knex_migrations', 'knex_migrations_lock', 'companies'];
+// platform_admins (etapa 5): os admins da plataforma não são de nenhuma empresa.
+const GLOBAIS = ['knex_migrations', 'knex_migrations_lock', 'companies', 'platform_admins'];
 const ACEITA_NULO = ['audit_logs'];
 const GRANDES = ['budgets', 'budget_items', 'work_orders', 'clients', 'payments', 'schedule_events', 'audit_logs'];
 

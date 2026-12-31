@@ -11,6 +11,8 @@ export interface User {
   teamMemberId?: string;
   /** Vem do login e do /me (etapa 1). */
   companyId?: string;
+  /** Ainda com a senha temporária: precisa trocar antes de usar o sistema (etapa 5). */
+  precisaTrocarSenha?: boolean;
 }
 
 interface AuthState {

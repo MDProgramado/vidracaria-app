@@ -29,6 +29,8 @@ export async function conexaoComoUsuarioDoApp(): Promise<Knex> {
   await db.raw(`GRANT USAGE ON SCHEMA public TO ${USUARIO}`);
   await db.raw(`GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO ${USUARIO}`);
   await db.raw(`GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA public TO ${USUARIO}`);
+  // Como no script: os admins da plataforma o app só lê.
+  await db.raw(`REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON platform_admins FROM ${USUARIO}`);
   for (const assinatura of [...FUNCOES_SEM_EMPRESA, FUNCAO_LIBERAR_ENDPOINT_PUSH]) {
     await db.raw(`GRANT EXECUTE ON FUNCTION ${assinatura} TO ${USUARIO}`);
   }

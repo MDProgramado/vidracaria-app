@@ -141,10 +141,5 @@ describe('Health Service', () => {
       expect(res.metrics.ratio).toBe('50.00%');
     });
 
-    it('should return valid health check response format for backup', () => {
-      const res = HealthService.checkBackup();
-      expect(res).toHaveProperty('status');
-      expect(['ok', 'error']).toContain(res.status);
-    });
   });
 });

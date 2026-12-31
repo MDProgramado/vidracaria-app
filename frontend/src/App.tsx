@@ -1,6 +1,9 @@
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Suspense, lazy, useEffect } from 'react';
 import { LoginPage } from './pages/auth/LoginPage';
+import { TrocarSenhaPage } from './pages/auth/TrocarSenhaPage';
+import { LoginPlataformaPage } from './pages/plataforma/LoginPlataformaPage';
+import { PlataformaLayout } from './pages/plataforma/PlataformaLayout';
 import { AppShell } from './components/layout/AppShell';
 import { PrivateRoute } from './components/auth/PrivateRoute';
 import { useAuthStore } from './stores/authStore';
@@ -37,6 +40,8 @@ const GdprDashboard = lazy(() => import('./pages/admin/GdprDashboard').then(modu
 const DashboardPage = lazy(() => import('./pages/dashboard/DashboardPage').then(module => ({ default: module.DashboardPage })));
 const PricingInsightsPage = lazy(() => import('./pages/dashboard/PricingInsightsPage').then(module => ({ default: module.PricingInsightsPage })));
 const UsersPage = lazy(() => import('./pages/admin/UsersPage').then(module => ({ default: module.UsersPage })));
+const EmpresasPage = lazy(() => import('./pages/plataforma/EmpresasPage').then(module => ({ default: module.EmpresasPage })));
+const SaudePage = lazy(() => import('./pages/plataforma/SaudePage').then(module => ({ default: module.SaudePage })));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then(module => ({ default: module.NotFoundPage })));
 // A landing page carrega GSAP e Three.js: só quem não está logado baixa.
 const LandingPage = lazy(() => import('./pages/landing/LandingPage'));
@@ -51,10 +56,11 @@ const PageLoading = () => (
 import { ResponsiveTester } from './components/dev/ResponsiveTester';
 
 function IndexRoute() {
-  const { isAuthenticated, isInitializing } = useAuthStore();
+  const { isAuthenticated, isInitializing, user } = useAuthStore();
 
   if (isInitializing) return <PageLoading />;
   if (!isAuthenticated) return <Suspense fallback={<PageLoading />}><LandingPage /></Suspense>;
+  if (user?.precisaTrocarSenha) return <Navigate to="/trocar-senha" replace />;
 
   return (
     <Suspense fallback={<PageLoading />}>
@@ -83,6 +89,14 @@ function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/trocar-senha" element={<TrocarSenhaPage />} />
+
+      {/* Painel da plataforma (etapa 5): sessão própria, fora do AppShell */}
+      <Route path="/plataforma/login" element={<LoginPlataformaPage />} />
+      <Route path="/plataforma" element={<PlataformaLayout />}>
+        <Route index element={<Suspense fallback={<PageLoading />}><EmpresasPage /></Suspense>} />
+        <Route path="saude" element={<Suspense fallback={<PageLoading />}><SaudePage /></Suspense>} />
+      </Route>
 
       {/* Página pública: landing page para não autenticados, dashboard para autenticados */}
       <Route path="/servicos" element={<Navigate to="/" replace />} />

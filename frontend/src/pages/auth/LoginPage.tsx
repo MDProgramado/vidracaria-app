@@ -27,7 +27,7 @@ export function LoginPage() {
       const { user, accessToken } = response.data;
       
       setAuth(user, accessToken);
-      navigate('/');
+      navigate(user.precisaTrocarSenha ? '/trocar-senha' : '/');
     } catch (err: any) {
       if (err.response?.data?.error) {
         setError(err.response.data.error);

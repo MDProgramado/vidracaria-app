@@ -1,8 +1,17 @@
 import { Request, Response, NextFunction } from 'express';
 import { AuthService } from './auth.service';
 import { env } from '../../config/env';
-import { loginSchema } from './auth.schema';
+import { loginSchema, trocarSenhaSchema } from './auth.schema';
 import { EmpresaBloqueadaError } from '../../shared/errors';
+
+function gravarCookieDeRenovacao(res: Response, refreshToken: string): void {
+  res.cookie('refreshToken', refreshToken, {
+    httpOnly: true,
+    secure: env.NODE_ENV === 'production',
+    sameSite: 'strict',
+    maxAge: 7 * 24 * 60 * 60 * 1000, // 7 dias
+  });
+}
 
 export const AuthController = {
   async login(req: Request, res: Response, next: NextFunction) {
@@ -10,13 +19,7 @@ export const AuthController = {
       const validatedData = loginSchema.parse(req.body);
       const { user, accessToken, refreshToken } = await AuthService.login(validatedData);
 
-      // Set httpOnly cookie for refresh token (7 days)
-      res.cookie('refreshToken', refreshToken, {
-        httpOnly: true,
-        secure: env.NODE_ENV === 'production',
-        sameSite: 'strict',
-        maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
-      });
+      gravarCookieDeRenovacao(res, refreshToken);
 
       res.status(200).json({ user, accessToken });
     } catch (error) {
@@ -35,12 +38,7 @@ export const AuthController = {
 
       const { accessToken, refreshToken: newRefreshToken } = await AuthService.refreshToken(refreshToken);
 
-      res.cookie('refreshToken', newRefreshToken, {
-        httpOnly: true,
-        secure: env.NODE_ENV === 'production',
-        sameSite: 'strict',
-        maxAge: 7 * 24 * 60 * 60 * 1000
-      });
+      gravarCookieDeRenovacao(res, newRefreshToken);
 
       res.status(200).json({ accessToken });
     } catch (error) {
@@ -65,6 +63,27 @@ export const AuthController = {
 
       const user = await AuthService.getMe(userId);
       res.status(200).json({ user });
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  /** Troca a senha de quem está logado; responde como o login, com tokens novos. */
+  async trocarSenha(req: Request, res: Response, next: NextFunction) {
+    const userId = (req as any).user?.userId;
+    if (!userId) {
+      res.status(401).json({ error: 'Não autorizado' });
+      return;
+    }
+    const dados = trocarSenhaSchema.safeParse(req.body ?? {});
+    if (!dados.success) {
+      res.status(400).json({ error: dados.error.issues[0]?.message ?? 'Dados inválidos' });
+      return;
+    }
+    try {
+      const { user, accessToken, refreshToken } = await AuthService.trocarSenha(userId, dados.data);
+      gravarCookieDeRenovacao(res, refreshToken);
+      res.status(200).json({ user, accessToken });
     } catch (error) {
       next(error);
     }

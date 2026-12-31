@@ -15,7 +15,7 @@ import teamRoutes from './modules/team/team.routes';
 import scheduleRoutes from './modules/schedule/schedule.routes';
 import installsRoutes from './modules/installs/installs.routes';
 import financeRoutes from './modules/finance/finance.routes';
-import maintenanceRoutes from './modules/maintenance/backup.routes';
+import plataformaRoutes from './modules/plataforma/plataforma.routes';
 import healthRoutes from './modules/health/health.routes';
 import auditRoutes from './modules/audit/audit.routes';
 import gdprRoutes from './modules/gdpr/gdpr.routes';
@@ -106,6 +106,9 @@ app.delete('/api/attachments/:attachmentId', authenticate, authorize(['ADMIN', '
 app.put('/api/budget-items/:id', authenticate, authorize(['ADMIN', 'GERENTE', 'VENDEDOR']), auditMiddleware('budget_items', 'budget_items'), budgetController.updateItem);
 
 // Routes
+// Painel da plataforma: antes do `app.use('/api', budgetImagesRoutes)`, que
+// pede o login de empresa para qualquer caminho em /api.
+app.use('/api/plataforma', plataformaRoutes);
 app.use('/api/arquivos', arquivosRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/audit', auditRoutes);
@@ -123,7 +126,6 @@ app.use('/api/schedule', scheduleRoutes);
 app.use('/api/installs', installsRoutes);
 app.use('/api/finance', financeRoutes);
 app.use('/api/notifications', notificationsRoutes);
-app.use('/api/maintenance', maintenanceRoutes);
 app.use('/api/fiscal', fiscalRoutes);
 app.use('/api/ai', aiRoutes);
 

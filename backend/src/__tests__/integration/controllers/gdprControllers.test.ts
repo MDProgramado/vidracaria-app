@@ -30,21 +30,21 @@ describe('GDPR & Health Controller HTTP endpoints', () => {
       expect(res.body).toHaveProperty('status');
     });
 
-    // Etapa 4: a saúde detalhada é da plataforma; para usuário de empresa a rota não existe.
-    it('GET /health/detailed - 404 para usuário de empresa', async () => {
+    // Etapa 5: a saúde detalhada é da plataforma; token de empresa não passa (401).
+    it('GET /api/plataforma/saude - 401 para usuário de empresa', async () => {
       const res = await request(app)
-        .get('/health/detailed')
+        .get('/api/plataforma/saude')
         .set(authHeader);
 
-      expect(res.status).toBe(404);
+      expect(res.status).toBe(401);
     });
 
-    it('GET /health/metrics - 404 para usuário de empresa', async () => {
+    it('GET /api/plataforma/saude/metricas - 401 para usuário de empresa', async () => {
       const res = await request(app)
-        .get('/health/metrics')
+        .get('/api/plataforma/saude/metricas')
         .set(authHeader);
 
-      expect(res.status).toBe(404);
+      expect(res.status).toBe(401);
     });
   });
 });

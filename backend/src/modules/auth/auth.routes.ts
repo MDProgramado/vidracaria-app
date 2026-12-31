@@ -11,5 +11,7 @@ router.post('/logout', AuthController.logout);
 
 // Protected routes
 router.get('/me', authenticate, AuthController.getMe);
+// O limite do login também vale aqui: a senha atual não pode ser adivinhada.
+router.post('/trocar-senha', loginRateLimiter, authenticate, AuthController.trocarSenha);
 
 export default router;

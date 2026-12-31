@@ -7,7 +7,7 @@ interface PrivateRouteProps {
 }
 
 export function PrivateRoute({ children }: PrivateRouteProps) {
-  const { isAuthenticated, isInitializing } = useAuthStore();
+  const { isAuthenticated, isInitializing, user } = useAuthStore();
 
   // Show spinner while checking session on page reload (F5)
   if (isInitializing) {
@@ -23,6 +23,11 @@ export function PrivateRoute({ children }: PrivateRouteProps) {
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
+  }
+
+  // Senha temporária: nada abre antes da troca (etapa 5).
+  if (user?.precisaTrocarSenha) {
+    return <Navigate to="/trocar-senha" replace />;
   }
 
   return <>{children}</>;
