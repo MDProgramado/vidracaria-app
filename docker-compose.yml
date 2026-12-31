@@ -103,6 +103,8 @@ services:
       VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:contato@vidracaria.com}
     volumes:
       - uploads:/app/uploads
+      # Certificados fiscais, por empresa, fora de qualquer rota (etapa 4).
+      - privado:/app/privado
       # Backups automáticos (02:00). Sem volume, somem a cada recriação do container.
       - app_backups:/app/backups
     ports:
@@ -164,6 +166,8 @@ volumes:
   app_backups:
     driver: local
   uploads:
+    driver: local
+  privado:
     driver: local
   backups:
     driver: local

@@ -189,17 +189,12 @@ async function resolveLogoBuffer(logo: string | Buffer): Promise<{ buffer?: Buff
     return { buffer: logo, source: 'buffer' };
   }
   if (!logo) return { source: '' };
+  // Só arquivo da empresa do contexto (storage). O logo_url é texto livre: lido
+  // como caminho no disco, traria arquivo de outra empresa para o PDF (etapa 4).
   try {
     const file = await storage.getFile(logo as string);
     if (file && file.buffer && file.buffer.length > 0) {
       return { buffer: file.buffer, source: logo as string };
-    }
-  } catch {
-    // tenta como path de arquivo local
-  }
-  try {
-    if (fs.existsSync(logo as string)) {
-      return { buffer: fs.readFileSync(logo as string), source: logo as string };
     }
   } catch {
     // mantém vazio — chamador loga

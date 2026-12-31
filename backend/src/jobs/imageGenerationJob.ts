@@ -77,7 +77,7 @@ export async function processarGeracaoDeImagem(data: { itemId: string; companyId
         buffer,
         originalname: `item_${itemId.substring(0, 8)}_preview.${extFromMime(result.contentType)}`,
         mimetype: result.contentType,
-      });
+      }, 'imagens');
 
       if (!url) {
         throw new Error('Falha ao persistir a imagem gerada');

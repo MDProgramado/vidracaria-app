@@ -820,11 +820,12 @@ export const CompanyPage: React.FC = () => {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-3">
                   <div>
                     <label className="block text-sm font-semibold text-neutral-700 mb-1">Caminho do Certificado (.pfx)</label>
+                    {/* Preenchido pelo envio do arquivo: o certificado fica numa pasta privada da empresa. */}
                     <input 
-                      type="text" placeholder="/uploads/certs/certificado.pfx"
+                      type="text" placeholder="Preenchido ao enviar o certificado"
                       value={fiscalForm.certificado_digital_path || ''}
-                      onChange={e => setFiscalForm({...fiscalForm, certificado_digital_path: e.target.value})}
-                      className="w-full px-3 py-2 border border-neutral-200 rounded-lg text-sm" 
+                      readOnly
+                      className="w-full px-3 py-2 border border-neutral-200 rounded-lg text-sm bg-neutral-50 text-neutral-500" 
                     />
                   </div>
                   <div>

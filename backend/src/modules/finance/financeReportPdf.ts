@@ -1,3 +1,4 @@
+import { storage } from '../../shared/storage';
 import PDFDocument from 'pdfkit';
 import { formatCurrency, formatDate } from '../../shared/formatters';
 
@@ -103,7 +104,7 @@ function ensureSpace(doc: PDFKit.PDFDocument, y: number, needed: number): number
 }
 
 // ─── HEADER ───────────────────────────────────────────────────────────────────
-function drawHeader(doc: PDFKit.PDFDocument, y: number, filters: any, company: any, logo?: string): number {
+function drawHeader(doc: PDFKit.PDFDocument, y: number, filters: any, company: any, logo?: Buffer): number {
   const logoMaxW = Math.round(40 * MM);
   const logoMaxH = Math.round(15 * MM);
   let textX = MARGIN;
@@ -313,10 +314,13 @@ function drawFooter(doc: PDFKit.PDFDocument, company: any, generatedAt: Date): v
 // MAIN EXPORT
 // ═══════════════════════════════════════
 export async function generateFinanceReportPdf(data: FinanceReportData): Promise<Buffer> {
+  // O logo vem só do storage, da empresa do contexto. O logo_url é texto livre:
+  // passado direto ao pdfkit, seria lido do disco e podia ser de outra empresa.
+  const arquivoDoLogo = data.company?.logo_url ? await storage.getFile(data.company.logo_url).catch(() => null) : null;
   return new Promise((resolve, reject) => {
     try {
       const co      = data.company || {};
-      const logo    = co.logo_url;
+      const logo    = arquivoDoLogo?.buffer;
       const genAt   = new Date();
 
       const doc = new PDFDocument({

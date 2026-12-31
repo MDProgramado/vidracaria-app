@@ -2,41 +2,55 @@ import cron from 'node-cron';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { logger } from '../shared/logger';
+import { PASTA_DOS_ARQUIVOS } from '../shared/storage';
 
-const UPLOADS_DIR = path.join(__dirname, '..', '..', 'uploads');
-const RAW_DIR = path.join(UPLOADS_DIR, 'raw');
+const TRINTA_DIAS_MS = 30 * 24 * 60 * 60 * 1000;
 
 /**
- * Job para limpar imagens originais ("raw") após 30 dias de retenção.
- * Limpa arquivos criados há mais de 30 dias para otimizar espaço de disco.
+ * Apaga as fotos originais ("raw") com mais de 30 dias. Desde a etapa 4 elas
+ * ficam em uploads/companies/<id>/fotos/raw, uma pasta por empresa. Mexe só
+ * no disco, então não precisa de empresa no contexto. Devolve quantas apagou.
  */
+export async function limparFotosOriginaisAntigas(agora = Date.now()): Promise<number> {
+  const pastaDasEmpresas = path.join(PASTA_DOS_ARQUIVOS, 'companies');
+  let empresas: string[];
+  try {
+    empresas = await fs.readdir(pastaDasEmpresas);
+  } catch (error: any) {
+    if (error.code === 'ENOENT') return 0;
+    throw error;
+  }
+
+  let apagadas = 0;
+  for (const empresa of empresas) {
+    const pastaRaw = path.join(pastaDasEmpresas, empresa, 'fotos', 'raw');
+    let arquivos: string[];
+    try {
+      arquivos = await fs.readdir(pastaRaw);
+    } catch {
+      continue;
+    }
+    for (const arquivo of arquivos) {
+      const caminho = path.join(pastaRaw, arquivo);
+      const stats = await fs.stat(caminho);
+      if (stats.isFile() && agora - stats.mtimeMs > TRINTA_DIAS_MS) {
+        await fs.unlink(caminho);
+        apagadas++;
+      }
+    }
+  }
+  return apagadas;
+}
+
+/** Roda a limpeza todo domingo às 02:00. */
 export function startImageCleanupJob() {
-  // Roda todo domingo às 02:00 da manhã
   cron.schedule('0 2 * * 0', async () => {
     logger.info('[ImageCleanupJob] Iniciando limpeza semanal de imagens raw antigas...');
     try {
-      const files = await fs.readdir(RAW_DIR);
-      const now = Date.now();
-      const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
-      let deletedCount = 0;
-
-      for (const file of files) {
-        const filePath = path.join(RAW_DIR, file);
-        const stats = await fs.stat(filePath);
-        
-        if (now - stats.mtimeMs > THIRTY_DAYS_MS) {
-          await fs.unlink(filePath);
-          deletedCount++;
-        }
-      }
-
-      logger.info(`[ImageCleanupJob] Concluído. ${deletedCount} imagens raw deletadas.`);
+      const apagadas = await limparFotosOriginaisAntigas();
+      logger.info(`[ImageCleanupJob] Concluído. ${apagadas} imagens raw deletadas.`);
     } catch (error: any) {
-      if (error.code === 'ENOENT') {
-        logger.info('[ImageCleanupJob] Pasta raw não existe. Pulando.');
-      } else {
-        logger.error(`[ImageCleanupJob] Erro durante a limpeza: ${error.message}`);
-      }
+      logger.error(`[ImageCleanupJob] Erro durante a limpeza: ${error.message}`);
     }
   });
 }
