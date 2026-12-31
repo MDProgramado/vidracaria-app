@@ -61,7 +61,7 @@ export const AuthController = {
         return;
       }
 
-      const user = await AuthService.getMe(userId);
+      const user = await AuthService.getMe(userId, Boolean((req as any).user?.supportBy));
       res.status(200).json({ user });
     } catch (error) {
       next(error);

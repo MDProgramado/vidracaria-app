@@ -48,6 +48,10 @@ export const notificationsController = {
   },
 
   async subscribe(req: Request, res: Response) {
+    // O suporte da plataforma não recebe notificações da vidraçaria (seção 7.7).
+    if ((req as any).user?.supportBy) {
+      return res.status(403).json({ error: 'O suporte não recebe notificações.' });
+    }
     try {
       const userId = (req as any).user?.userId as string | null ?? null;
       const subscription = req.body;

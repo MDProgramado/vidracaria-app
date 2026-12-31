@@ -22,5 +22,6 @@ router.get('/empresas', empresasController.listar);
 router.post('/empresas', empresasController.cadastrar);
 router.post('/empresas/:id/bloquear', empresasController.bloquear);
 router.post('/empresas/:id/desbloquear', empresasController.desbloquear);
+router.post('/empresas/:id/suporte', empresasController.entrarParaSuporte);
 
 export default router;

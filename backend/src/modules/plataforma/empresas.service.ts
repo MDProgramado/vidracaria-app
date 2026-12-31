@@ -35,7 +35,7 @@ type LinhaDaEmpresa = {
 
 const COLUNAS = ['id', 'name', 'cnpj', 'status', 'blocked_reason', 'is_template'];
 
-class EmpresaNaoEncontrada extends NotFoundError {
+export class EmpresaNaoEncontrada extends NotFoundError {
   constructor() {
     super('Empresa');
     this.message = 'Empresa não encontrada';
