@@ -43,13 +43,16 @@ class EmpresaNaoEncontrada extends NotFoundError {
 }
 
 async function contar(tabela: string): Promise<number> {
-  const [{ n }] = await scoped(tabela).whereNull('deleted_at').count({ n: '*' });
+  const consulta = scoped(tabela).whereNull('deleted_at');
+  // O usuário oculto de suporte não conta (seção 7.7).
+  if (tabela === 'users') consulta.where({ is_platform_support: false });
+  const [{ n }] = await consulta.count({ n: '*' });
   return Number(n);
 }
 
 async function comTotais(empresa: LinhaDaEmpresa): Promise<EmpresaDoPainel> {
   return runAsCompany(empresa.id, async () => {
-    const [{ ultimo }] = await scoped('users').whereNull('deleted_at').max({ ultimo: 'last_login_at' });
+    const [{ ultimo }] = await scoped('users').whereNull('deleted_at').where({ is_platform_support: false }).max({ ultimo: 'last_login_at' });
     return {
       id: empresa.id,
       nome: empresa.name,

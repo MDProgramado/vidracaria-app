@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import db from '../../config/database';
 import { TABELAS_COM_TRAVA } from '../migrations/20261230_trava_por_empresa';
+import { TABELAS_COM_TRAVA_DO_SUPORTE } from '../migrations/20270102_suporte_da_plataforma';
 import { conexaoComoUsuarioDoApp } from '../../__tests__/helpers/usuarioDoApp';
 
 const ARQUIVO = path.resolve(__dirname, '../../../../scripts/sql/conferir-trava.sql');
@@ -21,7 +22,7 @@ describe('conferência da trava (etapa 3b)', () => {
     const resultados = (await db.raw(fs.readFileSync(ARQUIVO, 'utf8'))) as unknown as Resultado[];
     const final = resultados.find((r) => r.command === 'SELECT' && r.fields?.some((f) => f.name === 'ok'));
     expect(final).toBeDefined();
-    expect(final!.rows).toHaveLength(TABELAS_COM_TRAVA.length);
+    expect(final!.rows).toHaveLength(TABELAS_COM_TRAVA.length + TABELAS_COM_TRAVA_DO_SUPORTE.length);
     const falhas = final!.rows.filter((r) => r.ok !== true);
     expect(falhas).toEqual([]);
   });

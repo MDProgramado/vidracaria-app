@@ -12,13 +12,18 @@ async function emailEmUso(email: string, exceto: string | null): Promise<boolean
   return rows[0].em_uso === true;
 }
 
+/** Os usuários da empresa, sem os apagados e sem o oculto de suporte (seção 7.7). */
+function semSuporte() {
+  return scoped('users').whereNull('deleted_at').where({ is_platform_support: false });
+}
+
 export const usersService = {
   async getAll() {
-    return scoped('users').whereNull('deleted_at').select('id', 'name', 'email', 'role', 'team_member_id', 'created_at');
+    return semSuporte().select('id', 'name', 'email', 'role', 'team_member_id', 'created_at');
   },
 
   async getById(id: string) {
-    const user = await scoped('users').where({ id }).whereNull('deleted_at').first('id', 'name', 'email', 'role', 'team_member_id', 'created_at');
+    const user = await semSuporte().where({ id }).first('id', 'name', 'email', 'role', 'team_member_id', 'created_at');
     if (!user) throw new Error('Usuário não encontrado');
     return user;
   },
@@ -90,9 +95,8 @@ export const usersService = {
 
     if (Object.keys(updateData).length === 0) return this.getById(id);
 
-    const [user] = await scoped('users')
+    const [user] = await semSuporte()
       .where({ id })
-      .whereNull('deleted_at')
       .update(updateData)
       .returning(['id', 'name', 'email', 'role', 'team_member_id', 'created_at']);
       
@@ -101,7 +105,7 @@ export const usersService = {
   },
 
   async delete(id: string) {
-    const updatedCount = await scoped('users').where({ id }).whereNull('deleted_at').update({ deleted_at: db.fn.now() });
+    const updatedCount = await semSuporte().where({ id }).update({ deleted_at: db.fn.now() });
     if (updatedCount === 0) throw new Error('Usuário não encontrado');
     return { success: true };
   }
