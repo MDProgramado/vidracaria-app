@@ -93,6 +93,8 @@ describe('Health Service', () => {
       env.S3_ACCESS_KEY = undefined;
       const res = await HealthService.checkStorage();
       expect(res.status).toBe('ok');
+      expect(res.error).toBeUndefined();
+      expect(res.detalhe).toBe('Arquivos no servidor (sem S3)');
       env.S3_ENDPOINT = origEnd;
       env.S3_ACCESS_KEY = origKey;
     });
