@@ -5,7 +5,7 @@ import { companyIsActive } from '../shared/companyStatus';
 import { TEMPLATE_COMPANY_ID } from '../shared/companies';
 import { EmpresaBloqueadaError } from '../shared/errors';
 import { env } from '../config/env';
-import { acessoDeSuporteAberto } from './suporte';
+import { acessoDeSuporteAberto, registrarGravacaoDoSuporte } from './suporte';
 
 const JWT_SECRET = env.JWT_SECRET || 'super-secret-key';
 
@@ -120,6 +120,7 @@ export const authenticate = async (req: AuthRequest, res: Response, next: NextFu
     context.companyId = user.companyId;
     if (user.supportBy) context.supportBy = user.supportBy;
   }
+  registrarGravacaoDoSuporte(req, res);
   next();
 };
 

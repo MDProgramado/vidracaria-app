@@ -2,6 +2,7 @@ import db from '../../config/database';
 import { logger } from '../../shared/logger';
 import { asyncContext } from '../../shared/asyncContext';
 import { scoped, withCompany } from '../../shared/companyScope';
+import { marcaDeSuporte } from '../../middleware/suporte';
 
 export class AuditService {
   /**
@@ -29,6 +30,7 @@ export class AuditService {
         entity_id: entityId,
         old_values: oldValues ? JSON.stringify(oldValues) : null,
         new_values: newValues ? JSON.stringify(newValues) : null,
+        ...marcaDeSuporte(),
       });
     } catch (err: any) {
       logger.error(`Failed to save audit log for ${action} on ${entity}: ${err.message}`, { action, entity, entityId, error: err.message });
