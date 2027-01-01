@@ -13,6 +13,10 @@ export interface User {
   companyId?: string;
   /** Ainda com a senha temporária: precisa trocar antes de usar o sistema (etapa 5). */
   precisaTrocarSenha?: boolean;
+  /** Sessão do suporte da plataforma (etapa 6): token de 1 hora, sem renovação. */
+  suporte?: boolean;
+  /** Quando o acesso de suporte vence (ISO). */
+  expiraEm?: string;
 }
 
 interface AuthState {
@@ -24,6 +28,8 @@ interface AuthState {
   setAccessToken: (accessToken: string) => void;
   setInitializing: (isInitializing: boolean) => void;
   logout: () => void;
+  /** Encerra a sessão de suporte sem chamar /auth/logout, que apagaria o cookie de uma sessão normal. */
+  encerrarSuporte: () => void;
   checkAuthSession: () => Promise<void>;
 }
 
@@ -61,8 +67,26 @@ export const useAuthStore = create<AuthState>()(
         set({ user: null, accessToken: null, isAuthenticated: false, isInitializing: false });
       },
 
+      encerrarSuporte: () => {
+        localStorage.removeItem('auth-storage');
+        set({ user: null, accessToken: null, isAuthenticated: false, isInitializing: false });
+      },
+
       checkAuthSession: async () => {
         const { user, accessToken, setAuth } = get();
+
+        // Suporte: não há renovação. Confere o token atual; se não vale mais, encerra.
+        if (user?.suporte) {
+          try {
+            const meRes = await axios.get(`${API_URL}/auth/me`, {
+              headers: { Authorization: `Bearer ${accessToken}` },
+            });
+            setAuth({ ...user, ...meRes.data?.user, suporte: true, expiraEm: user.expiraEm }, accessToken as string);
+          } catch {
+            get().encerrarSuporte();
+          }
+          return;
+        }
 
         try {
           // Refresh the access token through the shared single-flight queue

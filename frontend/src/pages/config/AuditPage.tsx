@@ -5,6 +5,8 @@ import { ClipboardList, RefreshCw, X, Eye } from 'lucide-react';
 interface AuditLog {
   id: number;
   user_id: string | null;
+  /** Admin da plataforma, quando a gravação veio de um acesso de suporte (etapa 6). */
+  support_by?: string | null;
   action: string;
   entity: string;
   entity_id: string;
@@ -80,6 +82,7 @@ export const AuditPage: React.FC = () => {
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-900 font-medium">{new Date(log.created_at).toLocaleString()}</td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-600">
                       {log.user_id ? <span className="bg-primary-50 text-primary-700 px-2 py-0.5 rounded text-xs font-semibold">{log.user_id}</span> : <span className="text-neutral-400 italic">Sistema</span>}
+                      {log.support_by && <span className="ml-2 bg-amber-100 text-amber-900 px-2 py-0.5 rounded text-xs font-semibold">Suporte</span>}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <span className="text-xs font-bold uppercase tracking-wider text-neutral-600 bg-neutral-100 px-2 py-0.5 rounded">{log.action}</span>

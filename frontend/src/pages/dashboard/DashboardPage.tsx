@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { api } from '../../services/api';
+import { AcessosDoSuporte } from '../../components/dashboard/AcessosDoSuporte';
 import { 
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer,
   PieChart, Pie, Cell, Legend
@@ -64,7 +65,8 @@ export function DashboardPage() {
 
   return (
     <div className="max-w-7xl mx-auto space-y-6">
-      
+      <AcessosDoSuporte />
+
       {/* Cabeçalho e Filtro */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>

@@ -7,6 +7,7 @@ import {
   Menu, X, ChevronDown, Settings2, BarChart3, Package, Receipt, Bot, Images
 } from 'lucide-react';
 import { NotificationBell } from './NotificationBell';
+import { FaixaDeSuporte } from './FaixaDeSuporte';
 import { getPageTitle } from '../../config/routeTitles';
 
 interface NavItemProps {
@@ -258,6 +259,7 @@ export function AppShell() {
         currentPath={location.pathname} 
       />
       <main className="flex-1 flex flex-col min-w-0 overflow-hidden">
+        <FaixaDeSuporte />
         <AppHeader 
           onToggleSidebar={toggleSidebar} 
           pathname={location.pathname} 

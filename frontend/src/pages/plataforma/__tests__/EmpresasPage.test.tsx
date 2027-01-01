@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { EmpresasPage } from '../EmpresasPage';
+import { useAuthStore } from '../../../stores/authStore';
 
 const apiPlataforma = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('../../../services/apiPlataforma', () => ({ apiPlataforma }));
@@ -106,5 +107,32 @@ describe('EmpresasPage', () => {
     apiPlataforma.get.mockResolvedValue({ data: [] });
     abrir();
     expect(await screen.findByText('Nenhuma vidraçaria cadastrada ainda.')).toBeInTheDocument();
+  });
+
+  it('entrar para suporte guarda a sessão e abre o sistema', async () => {
+    apiPlataforma.get.mockResolvedValue({ data: [ATIVA, BLOQUEADA] });
+    apiPlataforma.post.mockResolvedValue({
+      data: {
+        accessToken: 'token-de-suporte',
+        user: { id: 'u9', name: 'Suporte da plataforma', email: 'suporte-e1@plataforma.invalid', role: 'ADMIN', companyId: 'e1', suporte: true },
+        expiraEm: '2026-12-31T18:00:00.000Z',
+      },
+    });
+    const abrirAba = vi.spyOn(window, 'open').mockReturnValue(null);
+    abrir();
+
+    const sol = (await screen.findByText('Vidraçaria Sol')).closest('tr')!;
+    const lua = screen.getByText('Vidraçaria Lua').closest('tr')!;
+    expect(within(lua).queryByRole('button', { name: 'Entrar para suporte' })).not.toBeInTheDocument();
+    fireEvent.click(within(sol).getByRole('button', { name: 'Entrar para suporte' }));
+
+    await waitFor(() => expect(abrirAba).toHaveBeenCalledWith('/', '_blank'));
+    expect(apiPlataforma.post).toHaveBeenCalledWith('/empresas/e1/suporte');
+    const sessao = useAuthStore.getState();
+    expect(sessao.accessToken).toBe('token-de-suporte');
+    expect(sessao.user?.suporte).toBe(true);
+    expect(sessao.user?.expiraEm).toBe('2026-12-31T18:00:00.000Z');
+    abrirAba.mockRestore();
+    useAuthStore.setState({ user: null, accessToken: null, isAuthenticated: false });
   });
 });
