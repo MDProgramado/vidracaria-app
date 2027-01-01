@@ -376,7 +376,7 @@ npm run test:setup
 
 ### 2. Testes de Unidade no Frontend (Vitest)
 
-Localizados em `frontend/src/**/__tests__/`. Hoje há **16 arquivos com 72 testes**: `budgetStore`, a landing page (botão de demonstração, capítulos, versão sem 3D, vidro parado se o 3D falhar), a recarga da página depois de um deploy, a checagem de que o site público não tem mais a marca da KM, o reconhecimento da resposta de empresa bloqueada, a imagem e o anexo que abrem com login, a página pública do pedido de exclusão de dados, a troca da senha temporária o painel da plataforma (login, lista, cadastro, bloqueio, saúde e "Entrar para suporte") e a sessão de suporte (faixa, aviso dos acessos, marca na auditoria e o 401 que volta para o painel sem renovar).
+Localizados em `frontend/src/**/__tests__/`. Hoje há **16 arquivos com 73 testes**: `budgetStore`, a landing page (botão de demonstração, capítulos, versão sem 3D, vidro parado se o 3D falhar), a recarga da página depois de um deploy, a checagem de que o site público não tem mais a marca da KM, o reconhecimento da resposta de empresa bloqueada, a imagem e o anexo que abrem com login, a página pública do pedido de exclusão de dados, a troca da senha temporária, o painel da plataforma (login, lista, cadastro, bloqueio, saúde e "Entrar para suporte") e a sessão de suporte (faixa, aviso dos acessos, marca na auditoria e o 401 que volta para o painel sem renovar).
 A cobertura do front-end ainda é pequena.
 
 #### Rodar testes do frontend:

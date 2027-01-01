@@ -51,4 +51,21 @@ describe('a sessão de suporte no api', () => {
     expect(post).toHaveBeenCalledWith('/api/auth/refresh', {}, { withCredentials: true });
     expect(navegacao.irPara).not.toHaveBeenCalledWith('/plataforma');
   });
+
+  it('"Sair do Sistema" no suporte encerra o acesso, sem apagar o cookie de outra sessão', async () => {
+    const post = vi.spyOn(axios, 'post').mockResolvedValue({ status: 204 });
+    useAuthStore.setState({
+      user: { id: 'u9', name: 'Suporte da plataforma', email: 's@plataforma.invalid', role: 'ADMIN', suporte: true },
+      accessToken: 'token-de-suporte',
+      isAuthenticated: true,
+    });
+    useAuthStore.getState().logout();
+    await vi.waitFor(() => expect(navegacao.irPara).toHaveBeenCalledWith('/plataforma'));
+    const urls = post.mock.calls.map((c) => String(c[0]));
+    expect(urls.some((u) => u.endsWith('/suporte/sair'))).toBe(true);
+    expect(urls.some((u) => u.endsWith('/auth/logout'))).toBe(false);
+    const sair = post.mock.calls.find((c) => String(c[0]).endsWith('/suporte/sair'))!;
+    expect(sair[2]).toEqual(expect.objectContaining({ headers: { Authorization: 'Bearer token-de-suporte' } }));
+    expect(useAuthStore.getState().user).toBeNull();
+  });
 });

@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import axios from 'axios';
 import { performRefresh } from '../services/api';
+import { irPara } from '../services/navegacao';
 
 export interface User {
   id: string;
@@ -60,6 +61,18 @@ export const useAuthStore = create<AuthState>()(
       setInitializing: (isInitializing) => set({ isInitializing }),
 
       logout: () => {
+        // No suporte, "Sair do Sistema" faz o mesmo que "Sair do suporte": fecha o
+        // acesso e volta ao painel. O /auth/logout apagaria o cookie de renovação
+        // de uma sessão normal do mesmo navegador.
+        const { user, accessToken } = get();
+        if (user?.suporte) {
+          axios
+            .post(`${API_URL}/suporte/sair`, {}, { headers: { Authorization: `Bearer ${accessToken}` } })
+            .catch(() => {});
+          get().encerrarSuporte();
+          irPara('/plataforma');
+          return;
+        }
         try {
           axios.post(`${API_URL}/auth/logout`, {}, { withCredentials: true }).catch(() => {});
         } catch {}

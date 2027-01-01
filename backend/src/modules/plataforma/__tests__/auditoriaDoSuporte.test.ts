@@ -11,6 +11,10 @@ import db from '../../../config/database';
 import { criarOuTrocarAdmin } from '../../../database/scripts/criarAdminDaPlataforma';
 import { apagarEmpresaDeTeste, criarEmpresaDeTeste } from '../../../__tests__/helpers/empresaDeTeste';
 import { carregarComoUsuarioDoApp } from '../../../__tests__/helpers/appComoUsuarioDoApp';
+import { EventEmitter } from 'node:events';
+import type { Response } from 'express';
+import type { AuthRequest } from '../../../middleware/auth';
+import { registrarGravacaoDoSuporte } from '../../../middleware/suporte';
 
 const SUFIXO = Date.now();
 const EMAIL_ADMIN = `auditoria-suporte-${SUFIXO}@teste.local`;
@@ -130,6 +134,38 @@ describe('auditoria durante o suporte', () => {
     const res = await request(app).put(`/api/budget-items/${item}`).set(comToken(tokenDeSuporte)).send({ unit_price: 90 });
     expect(res.status).toBe(200);
     const linha = await esperarLinha((l) => l.entity === 'budget_items' && l.entity_id === item, desde);
+    expect(linha).toBeDefined();
+    expect(linha!.support_by).toBe(adminId);
+  });
+
+  it('uma gravação vira uma linha só, também nas rotas montadas depois de /api', async () => {
+    const desde = new Date(Date.now() - 1000);
+    // /api/schedule passa pelo authenticate do router montado em /api e pelo dele.
+    // Corpo vazio: a gravação é recusada (400), e mesmo assim vira uma linha.
+    const res = await request(app).post('/api/schedule').set(comToken(tokenDeSuporte)).send({});
+    expect(res.status).toBeGreaterThanOrEqual(400);
+    await esperarLinha((l) => doSuporte(l, 'POST', '/api/schedule'), desde);
+    // Espera um pouco mais: uma segunda linha chegaria logo depois da primeira.
+    await new Promise((r) => setTimeout(r, 300));
+    const linhas: Linha[] = await db('audit_logs').where('created_at', '>=', desde);
+    expect(linhas.filter((l) => doSuporte(l, 'POST', '/api/schedule'))).toHaveLength(1);
+  });
+
+  it('a gravação fica registrada mesmo se a conexão cair antes do fim da resposta', async () => {
+    const desde = new Date(Date.now() - 1000);
+    const { acessoId } = JSON.parse(Buffer.from(tokenDeSuporte.split('.')[1], 'base64url').toString());
+    const suporte = await db('users').where({ company_id: empresa.companyId, is_platform_support: true }).first('id');
+    const req = {
+      method: 'POST',
+      originalUrl: '/api/clients/caiu',
+      ip: '127.0.0.1',
+      user: { userId: suporte.id, role: 'ADMIN', companyId: empresa.companyId, supportBy: adminId, acessoId },
+    } as unknown as AuthRequest;
+    const res = Object.assign(new EventEmitter(), { statusCode: 201 }) as unknown as Response;
+    registrarGravacaoDoSuporte(req, res);
+    // Conexão caída: o Node emite 'close' sem 'finish'.
+    (res as unknown as EventEmitter).emit('close');
+    const linha = await esperarLinha((l) => doSuporte(l, 'POST', '/api/clients/caiu'), desde);
     expect(linha).toBeDefined();
     expect(linha!.support_by).toBe(adminId);
   });
