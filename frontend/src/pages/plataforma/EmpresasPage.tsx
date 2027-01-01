@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { apiPlataforma } from '../../services/apiPlataforma';
+import { useAuthStore, type User } from '../../stores/authStore';
 import { CadastrarEmpresaModal } from './CadastrarEmpresaModal';
 import { BloquearEmpresaModal } from './BloquearEmpresaModal';
 import { AVISO_DE_ERRO, BOTAO_PRINCIPAL, BOTAO_SECUNDARIO, mensagemDoErro } from './estilos';
@@ -37,6 +38,7 @@ export function EmpresasPage() {
   const [cadastrando, setCadastrando] = useState(false);
   const [bloqueando, setBloqueando] = useState<EmpresaDoPainel | null>(null);
   const [desbloqueando, setDesbloqueando] = useState<string | null>(null);
+  const [entrando, setEntrando] = useState<string | null>(null);
 
   const carregar = useCallback(
     () =>
@@ -63,6 +65,20 @@ export function EmpresasPage() {
       setErro(mensagemDoErro(err));
     } finally {
       setDesbloqueando(null);
+    }
+  };
+
+  /** "Entrar para suporte" (seção 7.7): guarda a sessão de suporte e abre o sistema numa aba nova. */
+  const entrarParaSuporte = async (empresa: EmpresaDoPainel) => {
+    setEntrando(empresa.id);
+    try {
+      const { data } = await apiPlataforma.post<{ accessToken: string; user: User; expiraEm: string }>(`/empresas/${empresa.id}/suporte`);
+      useAuthStore.getState().setAuth({ ...data.user, suporte: true, expiraEm: data.expiraEm }, data.accessToken);
+      window.open('/', '_blank');
+    } catch (err) {
+      setErro(mensagemDoErro(err));
+    } finally {
+      setEntrando(null);
     }
   };
 
@@ -124,7 +140,12 @@ export function EmpresasPage() {
                   <td className={`${CELULA} whitespace-nowrap`}>{formatarAcesso(empresa.ultimoAcesso)}</td>
                   <td className={`${CELULA} text-right`}>
                     {empresa.status === 'ATIVA' ? (
-                      <button type="button" onClick={() => setBloqueando(empresa)} className={BOTAO_SECUNDARIO}>Bloquear</button>
+                      <div className="flex justify-end gap-2">
+                        <button type="button" onClick={() => entrarParaSuporte(empresa)} disabled={entrando === empresa.id} className={BOTAO_SECUNDARIO}>
+                          Entrar para suporte
+                        </button>
+                        <button type="button" onClick={() => setBloqueando(empresa)} className={BOTAO_SECUNDARIO}>Bloquear</button>
+                      </div>
                     ) : (
                       <button type="button" onClick={() => desbloquear(empresa)} disabled={desbloqueando === empresa.id} className={BOTAO_SECUNDARIO}>
                         Desbloquear

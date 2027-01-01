@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { useAuthStore } from '../stores/authStore';
 import { ehEmpresaBloqueada } from './empresaBloqueada';
+import { irPara } from './navegacao';
 
 const API_URL = '/api';
 
@@ -89,6 +90,14 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     const originalRequest = error.config;
+
+    // Suporte da plataforma (etapa 6): sem renovação. Num 401 (acesso encerrado
+    // ou vencido) ou com a empresa bloqueada, encerra e volta para o painel.
+    if (useAuthStore.getState().user?.suporte && (error.response?.status === 401 || ehEmpresaBloqueada(error))) {
+      useAuthStore.getState().encerrarSuporte();
+      irPara('/plataforma');
+      return Promise.reject(error);
+    }
 
     // Empresa bloqueada: não adianta renovar o token. A tela de login mostra o
     // erro do próprio login, então só redireciona nas outras requisições.

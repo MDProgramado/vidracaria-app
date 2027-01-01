@@ -18,6 +18,7 @@ import { currentCompanyId, runAsCompany } from '../../shared/companyContext';
 import { scoped } from '../../shared/companyScope';
 import { ConflictError } from '../../shared/errors';
 import type { DadosDoCadastro } from './empresas.schema';
+import { garantirUsuarioDeSuporte } from './usuarioDeSuporte';
 
 type Linha = Record<string, unknown> & { id?: string };
 
@@ -152,6 +153,7 @@ export async function cadastrarEmpresa(
         await trx('companies').insert({ id, name: dados.nome, cnpj });
         await trx('company_settings').insert({ company_id: id, name: dados.nome, cnpj, owner_name: dados.dono.nome });
         await tabelaInicial.copiar(trx, origem);
+        await garantirUsuarioDeSuporte(trx, id);
         await trx('users').insert({
           company_id: id,
           name: dados.dono.nome,

@@ -35,7 +35,3 @@ DELETE FROM company_settings;
 INSERT INTO company_settings (company_id, name, phone)
 VALUES ('00000000-0000-4000-8000-000000000001', 'Minha Vidraçaria', '(00) 00000-0000');
 
--- Numeração de orçamento, OS e código de cliente recomeça do 1.
-ALTER SEQUENCE IF EXISTS budget_number_seq RESTART WITH 1;
-ALTER SEQUENCE IF EXISTS order_number_seq RESTART WITH 1;
-ALTER SEQUENCE IF EXISTS client_code_seq RESTART WITH 1;

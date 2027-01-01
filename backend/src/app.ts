@@ -16,6 +16,7 @@ import scheduleRoutes from './modules/schedule/schedule.routes';
 import installsRoutes from './modules/installs/installs.routes';
 import financeRoutes from './modules/finance/finance.routes';
 import plataformaRoutes from './modules/plataforma/plataforma.routes';
+import suporteRoutes from './modules/suporte/suporte.routes';
 import healthRoutes from './modules/health/health.routes';
 import auditRoutes from './modules/audit/audit.routes';
 import gdprRoutes from './modules/gdpr/gdpr.routes';
@@ -109,6 +110,7 @@ app.put('/api/budget-items/:id', authenticate, authorize(['ADMIN', 'GERENTE', 'V
 // Painel da plataforma: antes do `app.use('/api', budgetImagesRoutes)`, que
 // pede o login de empresa para qualquer caminho em /api.
 app.use('/api/plataforma', plataformaRoutes);
+app.use('/api/suporte', suporteRoutes);
 app.use('/api/arquivos', arquivosRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/audit', auditRoutes);

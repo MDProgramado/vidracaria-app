@@ -16,7 +16,7 @@ export async function avisarSenhaFracaDoAdmin(): Promise<number> {
   let empresasComSenhaFraca = 0;
   await paraCadaEmpresa('SenhaFracaDoAdmin', async (companyId) => {
     const admins: Array<{ password_hash: string | null }> = await scoped('users')
-      .where({ role: 'ADMIN' })
+      .where({ role: 'ADMIN', is_platform_support: false })
       .whereNull('deleted_at')
       .select('password_hash');
     for (const admin of admins) {

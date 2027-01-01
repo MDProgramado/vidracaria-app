@@ -3,6 +3,7 @@ import db from '../config/database';
 import { asyncContext } from '../shared/asyncContext';
 import { scoped, withCompany } from '../shared/companyScope';
 import { logger } from '../shared/logger';
+import { marcaDeSuporte } from './suporte';
 
 export const auditMiddleware = (entityName: string, tableName: string) => {
   return async (req: Request, res: Response, next: NextFunction) => {
@@ -39,6 +40,7 @@ export const auditMiddleware = (entityName: string, tableName: string) => {
               old_values: oldValues,
               new_values: newValues,
               ip_address: req.ip,
+              ...marcaDeSuporte(),
             });
 
             db('audit_logs').insert(linha).catch(err => {

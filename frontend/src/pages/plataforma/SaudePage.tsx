@@ -7,6 +7,8 @@ interface Verificacao {
   status: string;
   response_ms?: number;
   error?: string;
+  /** Observação sem alarme (ex.: arquivos no servidor, sem S3). */
+  detalhe?: string;
 }
 
 interface Saude {
@@ -138,6 +140,7 @@ export function SaudePage() {
                     {verificacao.response_ms !== undefined && (
                       <p className="text-xs text-neutral-500 mt-2">Resposta em {verificacao.response_ms} ms</p>
                     )}
+                    {verificacao.detalhe && <p className="text-xs text-neutral-500 mt-2">{verificacao.detalhe}</p>}
                     {verificacao.error && <p className="text-xs text-red-700 mt-2">{verificacao.error}</p>}
                   </li>
                 );

@@ -9,6 +9,8 @@ export interface HealthCheckResult {
   response_ms?: number;
   last_run?: string;
   error?: string;
+  /** Observação sem alarme, como os arquivos guardados no servidor sem S3. */
+  detalhe?: string;
   metrics?: any;
 }
 
@@ -66,7 +68,7 @@ export class HealthService {
   public static async checkStorage(): Promise<HealthCheckResult> {
     const start = Date.now();
     if (!env.S3_ENDPOINT && !env.S3_ACCESS_KEY) {
-      return { status: 'ok', response_ms: 0, error: 'S3 não configurado' };
+      return { status: 'ok', response_ms: 0, detalhe: 'Arquivos no servidor (sem S3)' };
     }
 
     try {

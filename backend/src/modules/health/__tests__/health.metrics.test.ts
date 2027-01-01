@@ -46,4 +46,16 @@ describe('HealthMetrics unit tests', () => {
 
     jest.useRealTimers();
   });
+
+  it('4xx não conta como erro', () => {
+    // Uma cópia nova do módulo, sem as requisições dos testes de cima.
+    jest.isolateModules(() => {
+      const { healthMetrics: novo } = require('../health.metrics');
+      novo.recordRequest(10, 200);
+      novo.recordRequest(10, 401);
+      novo.recordRequest(10, 403);
+      novo.recordRequest(10, 500);
+      expect(novo.getMetrics().error_rate_percentage).toBe(25);
+    });
+  });
 });

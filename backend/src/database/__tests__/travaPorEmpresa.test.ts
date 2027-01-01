@@ -6,6 +6,7 @@
 import { Knex } from 'knex';
 import db from '../../config/database';
 import * as migration from '../migrations/20261230_trava_por_empresa';
+import { TABELAS_COM_TRAVA_DO_SUPORTE } from '../migrations/20270102_suporte_da_plataforma';
 import { criarEmpresaDeTeste, apagarEmpresaDeTeste } from '../../__tests__/helpers/empresaDeTeste';
 import { conexaoComoUsuarioDoApp } from '../../__tests__/helpers/usuarioDoApp';
 
@@ -74,7 +75,8 @@ describe('trava por empresa (etapa 3b)', () => {
 
   it('toda tabela com company_id tem a trava', async () => {
     const tabelas = await tabelasComEmpresa();
-    expect(tabelas).toEqual([...migration.TABELAS_COM_TRAVA].sort());
+    // As tabelas com company_id das migrations depois da 3b entram com a trava delas.
+    expect(tabelas).toEqual([...migration.TABELAS_COM_TRAVA, ...TABELAS_COM_TRAVA_DO_SUPORTE].sort());
 
     const ligadas = new Set(await tabelasComTravaLigada(db));
     const { rows: politicas } = await db.raw(

@@ -3,6 +3,8 @@ import { AppError } from '../../shared/errors';
 import { logger } from '../../shared/logger';
 import { bloquearSchema, cadastroSchema } from './empresas.schema';
 import { cadastrarEmpresa } from './cadastroDeEmpresa';
+import { entrarParaSuporte } from './acessoDeSuporte';
+import type { PlataformaRequest } from './plataforma.auth';
 import * as empresas from './empresas.service';
 
 /**
@@ -49,6 +51,15 @@ export const empresasController = {
     }
     try {
       res.json(await empresas.bloquear(String(req.params.id), dados.data.motivo));
+    } catch (erro) {
+      responderErro(erro, res);
+    }
+  },
+
+  /** "Entrar para suporte" (seção 7.7): token de 1 hora, sem cookie de renovação. */
+  async entrarParaSuporte(req: PlataformaRequest, res: Response): Promise<void> {
+    try {
+      res.status(201).json(await entrarParaSuporte(String(req.params.id), String(req.admin?.adminId), req.ip));
     } catch (erro) {
       responderErro(erro, res);
     }

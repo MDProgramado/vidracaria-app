@@ -53,7 +53,7 @@ function emitirTokens(user: UsuarioDoBanco, trocarSenha: boolean) {
   };
 }
 
-function usuarioDaResposta(user: UsuarioDoBanco, trocarSenha: boolean) {
+export function usuarioDaResposta(user: UsuarioDoBanco, trocarSenha: boolean) {
   return {
     id: user.id,
     name: user.name,
@@ -64,6 +64,8 @@ function usuarioDaResposta(user: UsuarioDoBanco, trocarSenha: boolean) {
     precisaTrocarSenha: trocarSenha,
   };
 }
+
+export type UsuarioDaResposta = ReturnType<typeof usuarioDaResposta>;
 
 export const AuthService = {
   async login(data: LoginInput) {
@@ -94,6 +96,8 @@ export const AuthService = {
   async refreshToken(token: string) {
     try {
       const decoded = jwt.verify(token, JWT_REFRESH_SECRET) as any;
+      // O suporte não tem renovação (etapa 6). Esse token nunca é emitido; é uma defesa.
+      if (decoded.supportBy) throw new Error('Acesso de suporte não renova');
 
       // Função do banco: a renovação também roda sem empresa no contexto.
       const { rows } = await db.raw('SELECT * FROM app_usuario_por_id(?)', [decoded.userId]);
@@ -121,14 +125,15 @@ export const AuthService = {
     }
   },
 
-  async getMe(userId: string) {
+  async getMe(userId: string, suporte = false) {
     // Roda dentro da requisição: o authenticate já pôs a empresa no contexto.
     const user = await db('users').where({ id: userId }).first();
     if (!user) {
       throw new Error('Usuário não encontrado');
     }
 
-    return usuarioDaResposta(user, Boolean(user.must_change_password));
+    const resposta = usuarioDaResposta(user, Boolean(user.must_change_password));
+    return suporte ? { ...resposta, suporte: true as const } : resposta;
   },
 
   /** Troca a senha de quem está logado e desliga a senha temporária. */

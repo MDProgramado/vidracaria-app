@@ -5,6 +5,7 @@ import { companyIsActive } from '../shared/companyStatus';
 import { TEMPLATE_COMPANY_ID } from '../shared/companies';
 import { EmpresaBloqueadaError } from '../shared/errors';
 import { env } from '../config/env';
+import { acessoDeSuporteAberto, registrarGravacaoDoSuporte } from './suporte';
 
 const JWT_SECRET = env.JWT_SECRET || 'super-secret-key';
 
@@ -16,6 +17,9 @@ export interface AuthRequest extends Request {
     companyId: string;
     /** Ainda com a senha temporária (etapa 5). */
     trocarSenha?: boolean;
+    /** Acesso de suporte (etapa 6): o admin da plataforma e a linha de platform_access_logs. */
+    supportBy?: string;
+    acessoId?: string;
   };
 }
 
@@ -26,6 +30,8 @@ type TokenPayload = {
   companyId?: string;
   scope?: 'platform';
   trocarSenha?: boolean;
+  supportBy?: string;
+  acessoId?: string;
 };
 
 /** Com a senha temporária, só estas rotas abrem (etapa 5). */
@@ -58,7 +64,25 @@ function lerTokenDeEmpresa(token: string): UsuarioDoToken | null {
     teamMemberId: decoded.teamMemberId,
     companyId: decoded.companyId,
     ...(decoded.trocarSenha ? { trocarSenha: true } : {}),
+    ...(decoded.supportBy ? { supportBy: decoded.supportBy, acessoId: decoded.acessoId } : {}),
   };
+}
+
+/**
+ * Responde e devolve `true` quando a requisição não segue: acesso de suporte
+ * encerrado ou vencido (401), ou empresa bloqueada (403).
+ */
+async function barrarAcesso(user: UsuarioDoToken, res: Response): Promise<boolean> {
+  if (user.supportBy && !(user.acessoId && (await acessoDeSuporteAberto(user.companyId, user.acessoId)))) {
+    res.status(401).json({ error: 'O acesso de suporte terminou.' });
+    return true;
+  }
+  if (!(await companyIsActive(user.companyId))) {
+    const erro = new EmpresaBloqueadaError();
+    res.status(erro.statusCode).json({ error: erro.message, code: erro.code });
+    return true;
+  }
+  return false;
 }
 
 export const authenticate = async (req: AuthRequest, res: Response, next: NextFunction) => {
@@ -83,11 +107,7 @@ export const authenticate = async (req: AuthRequest, res: Response, next: NextFu
   }
 
   try {
-    if (!(await companyIsActive(user.companyId))) {
-      const erro = new EmpresaBloqueadaError();
-      res.status(erro.statusCode).json({ error: erro.message, code: erro.code });
-      return;
-    }
+    if (await barrarAcesso(user, res)) return;
   } catch (error) {
     next(error);
     return;
@@ -98,7 +118,9 @@ export const authenticate = async (req: AuthRequest, res: Response, next: NextFu
   if (context) {
     context.userId = user.userId;
     context.companyId = user.companyId;
+    if (user.supportBy) context.supportBy = user.supportBy;
   }
+  registrarGravacaoDoSuporte(req, res);
   next();
 };
 

@@ -13,7 +13,9 @@ class HealthMetrics {
    */
   public recordRequest(durationMs: number, statusCode: number): void {
     const now = Date.now();
-    const isError = statusCode >= 400;
+    // Só falha do servidor conta como erro. 401, 403 e 404 são respostas normais
+    // (sessão vencida, sem permissão, não achou) e deixavam a taxa alta sem motivo.
+    const isError = statusCode >= 500;
 
     this.metrics.push({
       timestamp: now,
