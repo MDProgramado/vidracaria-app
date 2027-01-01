@@ -10,8 +10,6 @@ describe('Budgets Service', () => {
   const phone = `119${Math.floor(Math.random() * 100000000).toString().padStart(8, '0')}`;
 
   beforeEach(async () => {
-    await db.raw('CREATE SEQUENCE IF NOT EXISTS budget_number_seq START 100');
-
     await db('budget_items').del();
     await db('schedule_events').del();
     await db('payments').del();

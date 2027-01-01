@@ -26,9 +26,6 @@ const MANTIDAS = [
   // Etapa 5: a limpeza não apaga os admins da plataforma.
   'platform_admins',
 ];
-// client_code_seq só existe em bancos antigos; o código do cliente sai de MAX(code) + 1.
-const SEQUENCIAS_POSSIVEIS = ['budget_number_seq', 'order_number_seq', 'client_code_seq'];
-let SEQUENCIAS: string[] = [];
 
 async function contagens(conn: Knex | Knex.Transaction): Promise<Record<string, number>> {
   const { rows } = await conn.raw(`
@@ -50,25 +47,9 @@ async function emTransacaoDesfeita(fn: (trx: Knex.Transaction) => Promise<void>)
 
 describe('limpar-dados-teste.sql', () => {
   let sql: string;
-  const sequenciasAntes: Record<string, { last_value: string; is_called: boolean }> = {};
 
   beforeAll(async () => {
     sql = fs.readFileSync(SQL, 'utf8');
-    const { rows: seqs } = await db.raw('select sequencename from pg_sequences where schemaname = ?', ['public']);
-    SEQUENCIAS = SEQUENCIAS_POSSIVEIS.filter((s) => seqs.some((r: { sequencename: string }) => r.sequencename === s));
-    expect(SEQUENCIAS).toEqual(expect.arrayContaining(['budget_number_seq', 'order_number_seq']));
-    for (const s of SEQUENCIAS) {
-      const { rows } = await db.raw(`select last_value, is_called from ${s}`);
-      sequenciasAntes[s] = rows[0];
-    }
-  });
-
-  afterAll(async () => {
-    // Mexer em sequência pode não ser desfeito pelo rollback: devolve o valor de antes.
-    for (const s of SEQUENCIAS) {
-      const { last_value, is_called } = sequenciasAntes[s];
-      await db.raw(`select setval('${s}', ?, ?)`, [last_value, is_called]);
-    }
   });
 
   it('apaga os dados de teste e mantém preços, modelos e parâmetros', async () => {
@@ -103,13 +84,14 @@ describe('limpar-dados-teste.sql', () => {
     });
   });
 
-  it('zera as sequências de numeração', async () => {
+  // Sem as sequências globais (etapa 6), a numeração recomeça do 1 porque os
+  // contadores de cada empresa (company_counters) são apagados.
+  it('a numeração recomeça do 1', async () => {
     await emTransacaoDesfeita(async (trx) => {
+      await trx('company_counters').insert({ company_id: TEMPLATE_COMPANY_ID, name: 'budget', value: 41 }).onConflict(['company_id', 'name']).merge();
       await trx.raw(sql);
-      for (const s of SEQUENCIAS) {
-        const { rows } = await trx.raw(`select last_value, is_called from ${s}`);
-        expect({ s, ...rows[0] }).toEqual({ s, last_value: '1', is_called: false });
-      }
+      const [{ n }] = await trx('company_counters').count({ n: '*' });
+      expect(Number(n)).toBe(0);
     });
   });
 
